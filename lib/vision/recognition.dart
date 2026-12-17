@@ -1,0 +1,245 @@
+import 'dart:math';
+
+import 'motion.dart';
+import 'tracking.dart';
+
+class RestTimer {
+  int seconds = 60;
+  int? end;
+  void start(int now) => end = now + seconds * 1000;
+  int remaining(int now) => max(0, ((end ?? now) - now) / 1000).ceil();
+  void skip() => end = null;
+}
+
+// Each side must independently complete a cycle. Never splice two limbs.
+class Cycle {
+  Cycle(this.lift);
+  final Lift lift;
+  int stage = 0, stable = 0, started = 0, last = -1, gripVotes = 0, votes = 0;
+  double? degrees;
+  double wrist = 0, shoulder = 0, scale = 1, score = 0;
+  String phase = 'Get ready';
+  void reset() {
+    stage = stable = gripVotes = votes = 0;
+    last = -1;
+    degrees = null;
+    phase = 'Get ready';
+  }
+
+  bool step(Features f, int ms, bool manual) {
+    final q = f.quality(lift);
+    if (last >= 0 && (ms - last > 550 || ms <= last)) reset();
+    if (q < .45 || !f.matches(lift, false, manual)) {
+      stable = 0;
+      degrees = null;
+      phase = 'Adjust position';
+      return false;
+    }
+    last = ms;
+    final angle = f.value(lift);
+    degrees = angle;
+    final progress = (angle - lift.home) / (lift.target - lift.home);
+    final home = progress <= 0, peak = progress >= 1;
+    if (stage == 1 && home) {
+      wrist = f.wrist.y;
+      shoulder = f.shoulder.y;
+      scale = f.length;
+      started = ms;
+      gripVotes = votes = 0;
+      score = q;
+    }
+    if (stage != 0 && ms - started > 12000) {
+      reset();
+      return false;
+    }
+    if (stage == 1 &&
+        lift.pattern == Pattern.curl &&
+        progress > .2 &&
+        f.grip != null) {
+      votes++;
+      if (f.grip == lift) gripVotes++;
+    }
+    phase = switch (stage) {
+      0 => 'Find start position',
+      1 => home ? 'Ready' : lift.outward,
+      _ => peak ? 'At target' : lift.inward,
+    };
+    if (!(stage == 1 ? peak : home)) {
+      stable = 0;
+      return false;
+    }
+    if (++stable < 2) return false;
+    stable = 0;
+    if (stage == 0) {
+      stage = 1;
+      started = ms;
+      score = q;
+      wrist = f.wrist.y;
+      shoulder = f.shoulder.y;
+      scale = f.length;
+      phase = 'Ready';
+      return false;
+    }
+    if (stage == 1) {
+      if (ms - started < 100 || !f.matches(lift, true, manual)) return false;
+      final handTravel = (wrist - f.wrist.y) / scale,
+          bodyTravel = (shoulder - f.shoulder.y) / scale;
+      if (!manual) {
+        if (lift == Lift.press &&
+            (handTravel < .42 || bodyTravel.abs() > .32)) {
+          return false;
+        }
+        if (lift == Lift.pull && (bodyTravel < .24 || handTravel.abs() > .32)) {
+          return false;
+        }
+        if (lift == Lift.push && bodyTravel > -.10) return false;
+        if (lift.pattern == Pattern.legs && bodyTravel > -.12) return false;
+      }
+      score = (score + q) / 2;
+      stage = 2;
+      phase = 'At target';
+      return false;
+    }
+    final valid = ms - started >= 300;
+    score = (score + q) / 2;
+    stage = 1;
+    phase = 'Ready';
+    started = ms;
+    wrist = f.wrist.y;
+    shoulder = f.shoulder.y;
+    scale = f.length;
+    return valid;
+  }
+}
+
+class ExerciseEngine {
+  ExerciseEngine([this.manual]);
+  Lift? manual, detected, suggestion;
+  Lift? get selected => manual ?? detected;
+  final cycles = {
+    for (final l in Lift.values)
+      if (!l.timed) l: [Cycle(l), Cycle(l)],
+  };
+  final counts = <Lift, int>{}, lastRep = <Lift, int>{};
+  int holdMs = 0, continuous = 0;
+  int? previousHold, firstFrame;
+  int get reps => counts[selected ?? suggestion] ?? 0;
+  double confidence = 0;
+  String phase = 'Move through a full rep';
+  double? degrees;
+  void interrupt() {
+    for (final pair in cycles.values) {
+      for (final c in pair) {
+        c.reset();
+      }
+    }
+    previousHold = null;
+    continuous = 0;
+    degrees = null;
+    phase = 'Get ready';
+  }
+
+  void choose(Lift? l) {
+    firstFrame = null;
+    manual = l;
+    detected = suggestion = null;
+    confidence = 0;
+    interrupt();
+  }
+
+  void update(Tracking p, int ms) {
+    if (!p.visible) {
+      interrupt();
+      phase = 'Step into view';
+      return;
+    }
+    firstFrame ??= ms;
+    final sides = [Features(p, 0), Features(p, 1)];
+    final hits = <Lift, double>{};
+    for (final e in cycles.entries) {
+      final l = e.key;
+      if (manual != null && manual != l) continue;
+      if (manual == null && l == Lift.extension) continue;
+      for (int i = 0; i < 2; i++) {
+        final c = e.value[i];
+        if (!c.step(sides[i], ms, manual != null)) continue;
+        if (ms - (lastRep[l] ?? -1000) < 380) continue;
+        lastRep[l] = ms;
+        counts[l] = (counts[l] ?? 0) + 1;
+        double score = .52 + .43 * c.score;
+        if (l.pattern == Pattern.curl && manual == null) {
+          score = c.votes >= 2 && c.gripVotes / c.votes >= .75
+              ? score * .91
+              : .48;
+        }
+        hits[l] = score;
+      }
+    }
+    final hold = sides
+        .where(
+          (f) =>
+              f.quality(Lift.plank) >= .45 &&
+              f.matches(Lift.plank, false, false),
+        )
+        .toList();
+    if (hold.isNotEmpty && (manual == null || manual == Lift.plank)) {
+      final gap = ms - (previousHold ?? ms);
+      if (gap > 0 && gap <= 350) {
+        continuous += gap;
+        holdMs += gap;
+      } else {
+        continuous = 0;
+      }
+      previousHold = ms;
+      if (continuous >= 2500 && detected == null && manual == null) {
+        detected = Lift.plank;
+        confidence = .5 + .43 * hold.first.quality(Lift.plank);
+      }
+    } else {
+      previousHold = null;
+      continuous = 0;
+    }
+    if (manual == null && hits.isNotEmpty) {
+      final ranked = hits.keys.toList()
+        ..sort((a, b) => hits[b]!.compareTo(hits[a]!));
+      final best = ranked.first;
+      if (detected == null || detected == Lift.plank || detected == best) {
+        suggestion = best;
+        confidence = hits[best]!;
+        if (ranked.length > 1 && confidence - hits[ranked[1]]! < .09) {
+          confidence = .48;
+        }
+        if (confidence >= .71) {
+          detected = best;
+        } else if (detected != best) {
+          detected = null;
+        }
+      }
+    }
+    final l = selected;
+    if (l == null) {
+      degrees = null;
+      phase = suggestion == null
+          ? (ms - firstFrame! > 5500
+                ? 'No clear match • select above'
+                : 'Complete one rep or hold a plank')
+          : suggestion!.pattern == Pattern.curl
+          ? 'Choose curl grip above'
+          : 'Uncertain • choose exercise above';
+    } else if (l.timed) {
+      degrees = null;
+      phase = previousHold == null
+          ? 'Align shoulders, hips and ankles'
+          : 'Holding';
+    } else {
+      final pair = cycles[l]!;
+      final c =
+          pair[1].degrees != null &&
+              (pair[0].degrees == null || pair[1].stage > pair[0].stage)
+          ? pair[1]
+          : pair[0];
+      phase = c.phase;
+      degrees = c.degrees;
+    }
+  }
+}

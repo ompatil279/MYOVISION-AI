@@ -95,7 +95,7 @@ class _Figure extends CustomPainter {
       volume(s * 14, -85, 14, 15, 13, 'Chest', s * .12);
       volume(s * 14, -74, -13, 14, 28, 'Back', s * .23);
       for (int i = 0; i < 4; i++) {
-        volume(s * 7, -64 + i * 12, 16, 6.7, 6);
+        volume(s * 7, -64 + i * 12, 16, 6.7, 6, "Core");
       }
       volume(s * 34, -88, 0, 12, 14, 'Shoulders');
       volume(s * 42, -64, 6, 8, 18, 'Biceps', -s * .34);

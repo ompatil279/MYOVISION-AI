@@ -46,7 +46,7 @@ class Tracking {
       ? 'Too bright • avoid glare'
       : 'Light OK';
   String get guidance {
-    if (!visible) return 'Step into view • face sideways';
+    if (!visible) return 'Step into view • show your torso';
     if (!seen(0) || (!seen(27) && !seen(28))) {
       return 'Step back • include head and feet';
     }
@@ -59,12 +59,13 @@ class Tracking {
     if (((joints[23].x + joints[24].x) / 2 - .5).abs() > .14 * min(1, aspect)) {
       return 'Move to the centre of the frame';
     }
-    if ((joints[0].y - max(joints[27].y, joints[28].y)).abs() <
-        .34 * min(1, 1 / aspect)) {
+    final nose = screen(joints[0], aspect, false);
+    final foot = screen(joints[seen(27) ? 27 : 28], aspect, false);
+    if (nose.distanceTo(foot) < .34) {
       return 'Move closer • keep feet in view';
     }
     if (!seen(15) && !seen(16)) return 'Keep your wrists visible';
-    return 'Body in view • keep a side view';
+    return 'Body in view';
   }
 
   // Adapt MediaPipe indices to the existing exercise counter.

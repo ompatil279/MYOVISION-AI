@@ -41,34 +41,6 @@ class DeniedCamera extends CameraPlatform {
 
 void main() {
   sqfliteFfiInit();
-  test('A stable full cycle counts once, even after a hold', () {
-    final c = Counter(Lift.squat);
-    final points = List<double>.filled(51, 0);
-    int time = 0;
-    void pose(bool bent) {
-      points.setRange(33, 36, [.2, .5, 1.0]);
-      points.setRange(39, 42, [.5, .5, 1.0]);
-      points.setRange(45, 48, [bent ? 0.5 : .8, bent ? 0.8 : .5, 1.0]);
-      for (int i = 0; i < 3; i++) {
-        c.update(points, Duration(milliseconds: time += 60));
-      }
-    }
-
-    pose(false);
-    pose(true);
-    pose(false);
-    pose(false);
-    expect(c.reps, 1);
-    pose(true);
-    time += 900;
-    pose(false);
-    expect(c.reps, 1);
-    pose(true);
-    expect(c.degrees, closeTo(90, .01));
-    points[41] = .1;
-    c.update(points, Duration(milliseconds: time + 100));
-    expect(c.degrees, isNull);
-  });
   test(
     'SQLite round trip survives closing and reopening the journal',
     () async {

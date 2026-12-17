@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../data/journal.dart';
 import '../vision/motion.dart';
+import '../vision/recognition.dart';
 import '../vision/pose.dart';
 import 'body.dart';
 import 'skeleton.dart';
@@ -26,7 +27,7 @@ String clock(int s) => '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
 class Live extends StatefulWidget {
   const Live(this.journal, this.lift, {super.key});
   final Journal journal;
-  final Lift lift;
+  final Lift? lift;
   @override
   State<Live> createState() => _LiveState();
 }
@@ -35,7 +36,21 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   CameraController? camera;
   PoseEngine? engine;
   final watch = Stopwatch();
-  late final counter = Counter(widget.lift);
+  late ExerciseEngine counter = ExerciseEngine(widget.lift);
+  final rest = RestTimer();
+  int sets = 0;
+  bool resting = false;
+  int get seconds => counter.selected == Lift.plank
+      ? counter.holdMs ~/ 1000
+      : watch.elapsed.inSeconds;
+  void nextSet() {
+    rest.skip();
+    setState(() {
+      resting = false;
+    });
+    start();
+  }
+
   late final Timer timer;
   bool loading = false, busy = false, saving = false;
   int generation = 0;
@@ -57,7 +72,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted && watch.isRunning) setState(() {});
+      if (mounted && (watch.isRunning || resting)) setState(() {});
     });
     start();
   }
@@ -65,7 +80,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   void stop() {
     generation++;
     watch.stop();
-    counter.resetTracking();
+    counter.interrupt();
     pose = null;
     if (camera != null) closing = camera!.dispose();
     camera = null;
@@ -83,6 +98,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (resting || saving) return;
     if (state != AppLifecycleState.resumed && !loading) {
       stop();
       setState(() => error = 'Workout paused. Resume when ready.');
@@ -162,11 +178,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
             setState(() {
               pose = points;
               if (watch.isRunning) {
-                if (points.visible) {
-                  counter.update(points.movement, watch.elapsed);
-                } else {
-                  counter.resetTracking();
-                }
+                counter.update(points, watch.elapsedMilliseconds);
               }
             });
           }
@@ -197,17 +209,25 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   }
 
   Future<void> save() async {
-    if (saving) return;
+    if (saving || counter.selected == null || seconds < 1) return;
     stop();
     setState(() => saving = true);
     try {
       await widget.journal.save((
-        lift: widget.lift,
-        seconds: watch.elapsed.inSeconds,
+        lift: counter.selected!,
+        seconds: seconds,
         reps: counter.reps,
         time: DateTime.now(),
       ));
-      if (mounted) Navigator.pop(context, true);
+      if (!mounted) return;
+      setState(() {
+        sets++;
+        saving = false;
+        resting = true;
+        rest.start(frameClock.elapsedMilliseconds);
+        counter = ExerciseEngine(counter.manual);
+        watch.reset();
+      });
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -221,12 +241,65 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final active = watch.isRunning;
+    final view = switch (counter.selected) {
+      Lift.lateral || Lift.press || Lift.pull => 'Face the camera',
+      null => 'Keep hands and feet in view',
+      _ => 'Use a side or diagonal view',
+    };
+    if (resting) {
+      final left = rest.remaining(frameClock.elapsedMilliseconds);
+      return Scaffold(
+        appBar: AppBar(title: Text('Set $sets saved')),
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    left > 0 ? 'Rest' : 'Ready for another set?',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  Text(
+                    clock(left),
+                    style: Theme.of(context).textTheme.displayLarge,
+                  ),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final n in [30, 60, 90, 120])
+                        ChoiceChip(
+                          label: Text('${n}s'),
+                          selected: rest.seconds == n,
+                          onSelected: (_) => setState(() {
+                            rest.seconds = n;
+                            rest.start(frameClock.elapsedMilliseconds);
+                          }),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  FilledButton(
+                    onPressed: nextSet,
+                    child: Text(left > 0 ? 'Skip rest & continue' : 'Next set'),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    child: const Text('Finish workout'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     return PopScope(
       canPop: !saving && watch.elapsed.inSeconds == 0,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop || saving) return;
         watch.stop();
-        counter.resetTracking();
+        counter.interrupt();
         setState(() {});
         final discard = await showDialog<bool>(
           context: context,
@@ -251,7 +324,35 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         appBar: AppBar(
           backgroundColor: Colors.black,
           foregroundColor: Colors.white,
-          title: Text(widget.lift.title),
+          title: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              isExpanded: true,
+              dropdownColor: const Color(0xff17232a),
+              style: const TextStyle(color: Colors.white, fontSize: 16),
+              value: counter.manual?.name ?? 'auto',
+              items: [
+                DropdownMenuItem(
+                  value: 'auto',
+                  child: Text(
+                    counter.detected == null
+                        ? 'Auto • choose exercise'
+                        : 'Auto • ${counter.detected!.title}',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                for (final l in Lift.values)
+                  DropdownMenuItem(value: l.name, child: Text(l.title)),
+              ],
+              onChanged: saving
+                  ? null
+                  : (v) => setState(() {
+                      epoch++;
+                      counter.choose(
+                        v == 'auto' ? null : Lift.values.byName(v!),
+                      );
+                    }),
+            ),
+          ),
           actions: [
             if (canFlip && camera != null)
               IconButton(
@@ -301,7 +402,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                 child: Column(
                   children: [
                     Text(
-                      '${clock(watch.elapsed.inSeconds)}    •    ${counter.reps} reps    •    ${counter.degrees?.round() ?? "—"}°',
+                      'Set ${sets + 1}  ·  ${clock(seconds)}  ·  ${counter.selected == Lift.plank ? "hold" : "${counter.reps} reps"}${counter.degrees == null ? "" : "  ·  ${counter.degrees!.round()}°"}',
                       style: const TextStyle(
                         fontSize: 21,
                         color: mint,
@@ -309,6 +410,12 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                       ),
                     ),
                     const SizedBox(height: 8),
+                    if (error == null)
+                      Text(
+                        '${counter.manual == null ? "Match ${(counter.confidence * 100).round()}%" : "Manual"}  ·  ${active ? counter.phase : "Press Start to track"}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white),
+                      ),
                     if (pose != null) ...[
                       Text(
                         '${pose!.count}/33 visible   •   ${pose!.lighting}',
@@ -316,7 +423,9 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                         style: const TextStyle(color: Colors.white),
                       ),
                       Text(
-                        pose!.guidance,
+                        pose!.guidance == 'Body in view'
+                            ? view
+                            : pose!.guidance,
                         textAlign: TextAlign.center,
                         style: const TextStyle(color: Colors.white70),
                       ),
@@ -326,10 +435,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                           style: TextStyle(color: Colors.white70, fontSize: 12),
                         ),
                     ] else if (error == null)
-                      const Text(
-                        'Use a side view. Frames stay on device.',
-                        style: TextStyle(color: Colors.white70),
-                      ),
+                      Text(view, style: const TextStyle(color: Colors.white70)),
                     const SizedBox(height: 6),
                     Row(
                       children: [
@@ -343,7 +449,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                                     epoch++;
                                     if (active) {
                                       watch.stop();
-                                      counter.resetTracking();
+                                      counter.interrupt();
                                     } else {
                                       watch.start();
                                     }
@@ -368,7 +474,10 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                               disabledForegroundColor: Colors.white54,
                               disabledBackgroundColor: Colors.white12,
                             ),
-                            onPressed: saving || watch.elapsed.inSeconds < 1
+                            onPressed:
+                                saving ||
+                                    seconds < 1 ||
+                                    counter.selected == null
                                 ? null
                                 : save,
                             child: const Text('Save set'),

@@ -41,7 +41,7 @@ class _ShellState extends State<Shell> {
   Future<void> live() async {
     final saved = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (_) => Live(j, lift)),
+      MaterialPageRoute(builder: (_) => Live(j, page == 0 ? null : lift)),
     );
     if (mounted && saved == true) go(3);
   }
@@ -114,7 +114,11 @@ class _ShellState extends State<Shell> {
               for (final e in rows)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: CircleAvatar(child: Text('${e.reps}')),
+                  leading: CircleAvatar(
+                    child: e.lift.timed
+                        ? const Icon(Icons.timer_outlined)
+                        : Text('${e.reps}'),
+                  ),
                   title: Text(e.lift.title),
                   subtitle: Text(
                     '${MaterialLocalizations.of(context).formatShortDate(e.time)}  ·  ${TimeOfDay.fromDateTime(e.time).format(context)}',
@@ -179,7 +183,9 @@ class _ShellState extends State<Shell> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        '${lift.joint} angle & reps',
+                        lift.timed
+                            ? 'Timed hold'
+                            : '${lift.joint} angle & reps',
                         style: const TextStyle(color: Colors.white70),
                       ),
                       TextButton(
@@ -203,6 +209,13 @@ class _ShellState extends State<Shell> {
             ),
             const SizedBox(height: 12),
             start(),
+            TextButton(
+              onPressed: () => go(2),
+              child: Text(
+                'Track ${lift.title} manually',
+                style: const TextStyle(color: mint),
+              ),
+            ),
           ],
         ),
         hero: true,
@@ -286,7 +299,9 @@ class _ShellState extends State<Shell> {
             contentPadding: EdgeInsets.zero,
             leading: CircleAvatar(
               child: Icon(
-                x.start == 11 ? Icons.directions_walk : Icons.fitness_center,
+                x.metric == Metric.knee
+                    ? Icons.directions_walk
+                    : Icons.fitness_center,
               ),
             ),
             title: Text(x.title),
