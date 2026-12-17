@@ -1,0 +1,28 @@
+name: myovision
+description: Private on-device movement journal
+publish_to: none
+version: 0.1.0+1
+environment:
+  sdk: ^3.13.0
+dependencies:
+  flutter:
+    sdk: flutter
+  camera: ^0.12.0
+  tflite_flutter: ^0.12.1
+  sqflite: ^2.4.2
+  material_ui: ^1.13.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  sqflite_common_ffi: ^2.3.6
+  camera_platform_interface: ^2.15.1
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/movenet.tflite
+    - assets/Apache-2.0.txt
+hooks:
+  user_defines:
+    sqlite3:
+      source: system
