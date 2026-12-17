@@ -14,6 +14,31 @@ class EmptyCamera extends CameraPlatform {
   Future<List<CameraDescription>> availableCameras() async => [];
 }
 
+class DeniedCamera extends CameraPlatform {
+  @override
+  Future<List<CameraDescription>> availableCameras() async => [
+    const CameraDescription(
+      name: 'test',
+      lensDirection: CameraLensDirection.front,
+      sensorOrientation: 270,
+    ),
+  ];
+  @override
+  Stream<DeviceOrientationChangedEvent> onDeviceOrientationChanged() =>
+      const Stream.empty();
+  @override
+  Future<int> createCameraWithSettings(
+    CameraDescription description,
+    MediaSettings settings,
+  ) async {
+    expect(settings.enableAudio, isFalse);
+    throw CameraException('CameraAccessDenied', 'Denied');
+  }
+
+  @override
+  Future<void> dispose(int cameraId) async {}
+}
+
 void main() {
   sqfliteFfiInit();
   test('A stable full cycle counts once, even after a hold', () {
@@ -103,6 +128,9 @@ void main() {
       await t.pump(const Duration(milliseconds: 500));
       expect(find.text('Save set'), findsOneWidget);
       expect(find.text('Retry'), findsOneWidget);
+      CameraPlatform.instance = DeniedCamera();
+      await tap('Retry');
+      expect(find.textContaining('Camera permission denied'), findsOneWidget);
       await t.pageBack();
       await t.pumpAndSettle();
       await tap('Library');

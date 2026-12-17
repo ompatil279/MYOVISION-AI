@@ -9,6 +9,17 @@ import '../data/journal.dart';
 import '../vision/motion.dart';
 import '../vision/pose.dart';
 import 'body.dart';
+import 'skeleton.dart';
+import '../vision/tracking.dart';
+
+String cameraError(String code) => switch (code) {
+  'CameraAccessDenied' =>
+    'Camera permission denied. Allow camera access and retry.',
+  'CameraAccessDeniedWithoutPrompt' =>
+    'Enable Camera in device settings, then retry.',
+  'CameraAccessRestricted' => 'Camera access is restricted on this device.',
+  _ => 'Camera unavailable. Check camera access in device settings.',
+};
 
 String clock(int s) => '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
 
@@ -29,6 +40,18 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   bool loading = false, busy = false, saving = false;
   int generation = 0;
   String? error;
+  Tracking? pose;
+  late bool front = widget.journal.front;
+  bool canFlip = false;
+  final frameClock = Stopwatch()..start();
+  int nextFrame = 0, epoch = 0;
+  Future<void>? closing;
+  Future<void> flip() async {
+    stop();
+    front = !front;
+    await start();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -43,7 +66,8 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     generation++;
     watch.stop();
     counter.resetTracking();
-    camera?.dispose();
+    pose = null;
+    if (camera != null) closing = camera!.dispose();
     camera = null;
     engine?.close();
     engine = null;
@@ -78,15 +102,20 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
       error = null;
     });
     try {
+      await closing;
       final devices = await availableCameras();
       if (token != generation) return;
-      final direction = widget.journal.front
+      final direction = front
           ? CameraLensDirection.front
           : CameraLensDirection.back;
       final device = devices.firstWhere(
         (d) => d.lensDirection == direction,
         orElse: () => devices.first,
       );
+      front = device.lensDirection == CameraLensDirection.front;
+      canFlip =
+          devices.any((d) => d.lensDirection == CameraLensDirection.front) &&
+          devices.any((d) => d.lensDirection == CameraLensDirection.back);
       final c = CameraController(
         device,
         ResolutionPreset.medium,
@@ -105,7 +134,14 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
       }
       engine = model;
       await c.startImageStream((frame) async {
-        if (busy || token != generation || !watch.isRunning) return;
+        if (busy ||
+            token != generation ||
+            frameClock.elapsedMilliseconds < nextFrame) {
+          return;
+        }
+        nextFrame =
+            frameClock.elapsedMilliseconds + (watch.isRunning ? 30 : 95);
+        final cycle = epoch;
         busy = true;
         try {
           final offset = switch (c.value.deviceOrientation) {
@@ -122,8 +158,17 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                             : -offset)) %
                     360;
           final points = await model.run(frame, rotation);
-          if (token == generation && watch.isRunning) {
-            setState(() => counter.update(points, watch.elapsed));
+          if (token == generation && cycle == epoch) {
+            setState(() {
+              pose = points;
+              if (watch.isRunning) {
+                if (points.visible) {
+                  counter.update(points.movement, watch.elapsed);
+                } else {
+                  counter.resetTracking();
+                }
+              }
+            });
           }
         } catch (_) {
           if (token == generation) {
@@ -144,7 +189,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         setState(() {
           loading = false;
           error = e is CameraException
-              ? 'Camera unavailable. Check camera access in device settings.'
+              ? cameraError(e.code)
               : 'Could not start the camera or pose model.';
         });
       }
@@ -207,6 +252,14 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
           backgroundColor: Colors.black,
           foregroundColor: Colors.white,
           title: Text(widget.lift.title),
+          actions: [
+            if (canFlip && camera != null)
+              IconButton(
+                tooltip: front ? 'Use rear camera' : 'Use front camera',
+                onPressed: loading || saving ? null : flip,
+                icon: const Icon(Icons.cameraswitch_outlined),
+              ),
+          ],
         ),
         body: SafeArea(
           child: Column(
@@ -223,11 +276,28 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                             style: const TextStyle(color: Colors.white),
                           ),
                         )
-                      : CameraPreview(camera!),
+                      : CameraPreview(
+                          camera!,
+                          child: pose == null
+                              ? null
+                              : ClipRect(
+                                  child: RepaintBoundary(
+                                    child: CustomPaint(
+                                      painter: Skeleton(
+                                        pose!,
+                                        front && Platform.isAndroid,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                        ),
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 child: Column(
                   children: [
                     Text(
@@ -239,15 +309,28 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                       ),
                     ),
                     const SizedBox(height: 8),
-                    Text(
-                      active
-                          ? (counter.degrees == null
-                                ? 'Keep your full body visible, side-on'
-                                : '${widget.lift.joint} angle estimate')
-                          : 'Use a side view. Frames stay on device.',
-                      style: const TextStyle(color: Colors.white70),
-                    ),
-                    const SizedBox(height: 14),
+                    if (pose != null) ...[
+                      Text(
+                        '${pose!.count}/33 visible   •   ${pose!.lighting}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                      Text(
+                        pose!.guidance,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                      if (pose!.visible)
+                        const Text(
+                          'Mint ≥75%   •   Amber 45–74%',
+                          style: TextStyle(color: Colors.white70, fontSize: 12),
+                        ),
+                    ] else if (error == null)
+                      const Text(
+                        'Use a side view. Frames stay on device.',
+                        style: TextStyle(color: Colors.white70),
+                      ),
+                    const SizedBox(height: 6),
                     Row(
                       children: [
                         Expanded(
@@ -257,6 +340,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                                 : error != null
                                 ? start
                                 : () => setState(() {
+                                    epoch++;
                                     if (active) {
                                       watch.stop();
                                       counter.resetTracking();

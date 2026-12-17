@@ -45,6 +45,9 @@ void main() {
     );
     expect(prepare(frame, 0).take(3), [3, 2, 1]);
     expect(prepare(frame, 90).take(3), [9, 8, 7]);
+    expect(prepare(frame, 180).take(3), [12, 11, 10]);
+    expect(prepare(frame, 270).take(3), [6, 5, 4]);
+    expect(luminance(frame), lessThan(15));
   });
   test('Android neutral YUV frame is letterboxed', () {
     final frame = CameraImage.fromPlatformInterface(
@@ -60,6 +63,7 @@ void main() {
       ),
     );
     final result = prepare(frame, 0);
+    expect(luminance(frame), 235);
     expect(result.length, 192 * 192 * 3);
     expect(result.take(3), [0, 0, 0]);
     expect(result.skip(192 * 96 * 3).take(3), [255, 255, 255]);

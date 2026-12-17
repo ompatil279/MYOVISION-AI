@@ -21,6 +21,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/movenet.tflite
+    - assets/pose_landmarks_detector.tflite
     - assets/Apache-2.0.txt
 hooks:
   user_defines:
