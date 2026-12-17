@@ -4,7 +4,7 @@ A local-first Flutter workout journal with an optional Python summary service. T
 
 ## Start
 
-For Android testing, install MYOVISION-AI-Recognition-debug.apk on a test device. The app runs without a Python server, account or API key.
+For Android testing, install MYOVISION-Phase4-debug.apk on a test device. The app runs without a Python server, account or API key.
 
 For development, install Flutter 3.50.3 and check `flutter doctor`. Use JDK 21 and Android SDK 36 for Android. For iOS use macOS with Xcode, CocoaPods and a configured signing team for physical devices. Attach an authorized device or start an emulator. Double-click **START-MYOVISION.cmd** on Windows or run **./Start.command** on macOS. Both restore locked dependencies and launch Flutter. With multiple targets, select one or pass `-d DEVICE_ID`.
 
@@ -15,6 +15,21 @@ For development, install Flutter 3.50.3 and check `flutter doctor`. Use JDK 21 a
 3. Tap Start. Perform one complete cycle. For shoulder presses begin with elbows bent. For lateral raises begin with arms down. For deadlifts begin standing. For planks hold for at least 2.5 seconds. The match percentage is a heuristic based on pose quality and movement checks. It is uncalibrated. Choosing a grip manually can recover the first ambiguous curl count.
 4. Use one exercise per set. The selected exercise stays locked until you save or change selection. A sustained high plank may resolve to a push-up on completion of the first rep. Pause and lens switching cancel partial reps. Planks record tracked hold time. Other sets record active duration and estimated reps.
 5. Save set writes to local history, releases the camera and starts a 60-second rest. Choose 30, 60, 90 or 120 seconds to restart the countdown. Skip rest or start the next set when ready. Finish workout opens History.
+
+## Phase 4 of 14 • Biomechanics
+
+Enter height in centimetres, weight and total external resistance in kilograms under Profile → Body & resistance or the ruler icon before each set. Fields are optional. Each report retains the values used for that set. Weight and resistance provide context only. Clearing defaults leaves existing reports intact. Clearing sets deletes reports and trajectory samples.
+
+Before Start, stand upright in frame with straight arms and knees. Keep the camera fixed. Calibration takes the median of 15 qualifying samples of the nose-to-ankle span and bilateral limb lengths. Moving the camera or changing subject distance invalidates the scale assumption. Start a fresh set to recalibrate. Calibration is optional for 2D analysis. Tap the chart icon during tracking to pause and inspect the report. After saving, open Movement report on the rest screen or tap the set in History. Earlier sets remain readable but have no report.
+
+### Calculation references
+
+- Observations include sampled camera brightness and monotonic arrival times of processed frames. The interval excludes pauses and gaps above 350 ms. It is not the sensor frame rate.
+- Camera-plane angles use the dot product of two projected segments after upright rotation, crop inversion and speed-adaptive landmark smoothing. One distance unit equals the longer frame dimension. A joint needs all three scores at or above 0.55. ROM is max minus min of valid angles. Angular velocity is signed angle change divided by elapsed seconds. Segment angular speed uses the shortest wrapped heading change. Alignment is trunk tilt from image vertical. Symmetry is the largest simultaneous left/right angle difference, with no assumption that asymmetry is harmful.
+- Wrist, hip and ankle paths sum consecutive displacements. Vector velocity uses consecutive positions. Acceleration uses the velocity difference divided by the separation between the two interval midpoints. Pauses and missing points break derivatives. Each trace stores up to 120 recent continuous positions. Peaks can exaggerate noise.
+- Model depth supplies shoulder and pelvis headings in the horizontal XZ plane. Their wrapped difference estimates twist about the camera vertical, which is less useful when lying down. Two-link inverse kinematics estimates included elbow and knee angles from endpoint separation and calibrated 3D segment lengths via the cosine law. Small reach violations clamp to end range. Larger violations are discarded. The metre conversion assumes nose-to-ankle span equals 85% of entered height, a provisional approximation that varies with proportions and perspective.
+- Timing consistency is 100 times one minus population standard deviation divided by mean interval, floored at zero. It requires at least two uninterrupted completion intervals. It measures tempo variation only.
+- test/biomechanics_test.dart uses analytical fixtures, including a 3–4–5 triangle, a 90° turn over 250 ms, a 45° torso twist, constant acceleration at unequal time steps, invalid landmarks, calibration and database migration. These validate software calculations. Physical accuracy against motion capture and performance on phones are unverified.
 
 ## Recognition and extension
 
@@ -31,7 +46,7 @@ Automatic candidates include both curls, push-ups, squats, lunges, shoulder pres
 - lib/vision/pose.dart converts YUV420 or BGRA frames on a worker isolate. MoveNet locates the person at 192 × 192 on acquisition. The MediaPipe Lite landmark network processes a rotated 256 × 256 crop and supplies the next crop. Only one frame is in flight. Preview analysis is throttled, while counting targets up to 33 updates per second depending on hardware.
 - lib/vision/tracking.dart decodes 33 landmarks and filters image and hip-relative world coordinates with a time- and speed-sensitive exponential filter. The overlay and rep angles use the projected positions. Depth is a monocular estimate, not calibrated distance. Exposure hints use sampled frame brightness and can be misleading in backlight. The app processes one person and keeps frames and landmarks in memory only.
 - lib/vision/recognition.dart runs independent side-specific state machines. Endpoints require two observations. Cycles shorter than 300 ms are rejected, completions within 380 ms are merged, and gaps over 550 ms invalidate partial cycles. Hold samples separated by over 350 ms do not accrue time.
-- lib/data/journal.dart owns SQLite schema version 1. The local database holds a display name, settings and set summaries. No frames or audio are stored by the app. Storage uses OS protection without additional database encryption.
+- lib/data/journal.dart owns SQLite schema version 2. The local database holds a display name, settings, optional user measurements, set summaries and short landmark trajectories. No frames or audio are stored by the app. Storage uses OS protection without additional database encryption.
 - service is a standalone, stateless FastAPI process. The mobile client does not send data to it.
 
 MoveNet SinglePose Lightning int8 v4 is included unchanged under Apache 2.0. Model source [TensorFlow Hub](https://tfhub.dev/google/lite-model/movenet/singlepose/lightning/tflite/int8/4). SHA-256 is cd7cc22fa946e5d146a7b98d496853e1923e22828d3972d579973f27f91bb105. See assets/Apache-2.0.txt.
@@ -58,7 +73,7 @@ On macOS run `flutter build ios --simulator --debug`. GitHub Actions defines And
 
 ## Release checklist
 
-The Android debug APK built and passed signature verification. Flutter analysis, 28 Flutter tests and three API tests passed. Tests use synthetic landmarks, pixel buffers, a camera-unavailable scenario and actual SQLite. The model was separately smoke-tested on synthetic inputs. No live hardware validation or iOS build was performed here.
+The Android debug APK built and passed signature verification. Flutter analysis, 35 Flutter tests and three API tests passed. Tests use synthetic landmarks, pixel buffers, a camera-unavailable scenario and actual SQLite. The model was separately smoke-tested on synthetic inputs. No live hardware validation or iOS build was performed here.
 
 Before distribution, test both lenses, permission denial and recovery, orientation, background interruption and saved history after a restart on Android and iOS. Compare counts with manually annotated sets for every exercise and validate latency and heat on target phones. The thresholds are provisional. Occlusions, perspective and tempo affect the estimates. This software cannot measure muscle tension, activation or injury risk. Replace template icons, finalize application identifiers and configure production signing before store submission.
 

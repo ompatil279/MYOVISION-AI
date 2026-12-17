@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -12,14 +14,47 @@ class Journal extends ChangeNotifier {
   ThemeMode theme = ThemeMode.system;
   bool front = false;
   List<Entry> entries = [];
+  final ids = <Entry, int>{};
+  double? height, weight, resistance;
+  Future<void> measurements(double? cm, double? kg, double? load) async {
+    final b = db.batch();
+    for (final e in {'height': cm, 'weight': kg, 'resistance': load}.entries) {
+      b.insert('prefs', {
+        'key': e.key,
+        'value': e.value?.toString() ?? '',
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+    await b.commit(noResult: true);
+    height = cm;
+    weight = kg;
+    resistance = load;
+    notifyListeners();
+  }
+
+  Future<Map<String, dynamic>?> report(Entry e) async {
+    final rows = await db.query(
+      'sessions',
+      columns: ['metrics'],
+      where: 'id=?',
+      whereArgs: [ids[e]],
+    );
+    final raw = rows.isEmpty ? null : rows.first['metrics'] as String?;
+    return raw == null ? null : jsonDecode(raw) as Map<String, dynamic>;
+  }
+
   static Future<Journal> open({DatabaseFactory? factory, String? path}) async {
     final db = await (factory ?? databaseFactory).openDatabase(
       path ?? '${await getDatabasesPath()}/journal.db',
       options: OpenDatabaseOptions(
-        version: 1,
+        version: 2,
+        onUpgrade: (db, from, to) async {
+          if (from < 2) {
+            await db.execute('ALTER TABLE sessions ADD COLUMN metrics TEXT');
+          }
+        },
         onCreate: (db, v) async {
           await db.execute(
-            'CREATE TABLE sessions(id INTEGER PRIMARY KEY, lift TEXT NOT NULL, seconds INTEGER NOT NULL, reps INTEGER NOT NULL, stamp INTEGER NOT NULL)',
+            'CREATE TABLE sessions(id INTEGER PRIMARY KEY, lift TEXT NOT NULL, seconds INTEGER NOT NULL, reps INTEGER NOT NULL, stamp INTEGER NOT NULL, metrics TEXT)',
           );
           await db.execute(
             'CREATE TABLE prefs(key TEXT PRIMARY KEY, value TEXT NOT NULL)',
@@ -31,6 +66,9 @@ class Journal extends ChangeNotifier {
     final p = {
       for (final row in await db.query('prefs')) row['key']: row['value'],
     };
+    j.height = double.tryParse(p['height'] as String? ?? '');
+    j.weight = double.tryParse(p['weight'] as String? ?? '');
+    j.resistance = double.tryParse(p['resistance'] as String? ?? '');
     j.name = p['name'] as String? ?? '';
     j.front = p['front'] == 'true';
     j.theme = ThemeMode.values.byName(p['theme'] as String? ?? 'system');
@@ -62,9 +100,10 @@ class Journal extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> save(Entry e) async {
+  Future<void> save(Entry e, {Map<String, dynamic>? metrics}) async {
     await db.insert('sessions', {
       'lift': e.lift.name,
+      'metrics': metrics == null ? null : jsonEncode(metrics),
       'seconds': e.seconds,
       'reps': e.reps,
       'stamp': e.time.millisecondsSinceEpoch,
@@ -78,18 +117,22 @@ class Journal extends ChangeNotifier {
   }
 
   Future<void> reload() async {
-    entries = [
-      for (final row in await db.query(
-        'sessions',
-        orderBy: 'stamp DESC, id DESC',
-      ))
-        (
-          lift: Lift.values.byName(row['lift'] as String),
-          seconds: row['seconds'] as int,
-          reps: row['reps'] as int,
-          time: DateTime.fromMillisecondsSinceEpoch(row['stamp'] as int),
-        ),
-    ];
+    final rows = await db.query(
+      'sessions',
+      columns: ['id', 'lift', 'seconds', 'reps', 'stamp'],
+      orderBy: 'stamp DESC, id DESC',
+    );
+    ids.clear();
+    entries = rows.map((row) {
+      final entry = (
+        lift: Lift.values.byName(row['lift'] as String),
+        seconds: row['seconds'] as int,
+        reps: row['reps'] as int,
+        time: DateTime.fromMillisecondsSinceEpoch(row['stamp'] as int),
+      );
+      ids[entry] = row['id'] as int;
+      return entry;
+    }).toList();
     notifyListeners();
   }
 }

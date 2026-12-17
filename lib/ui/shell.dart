@@ -1,3 +1,5 @@
+import 'metrics.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/journal.dart';
@@ -113,6 +115,21 @@ class _ShellState extends State<Shell> {
             children: [
               for (final e in rows)
                 ListTile(
+                  onTap: () async {
+                    final r = await j.report(e);
+                    if (!mounted) return;
+                    if (r != null) {
+                      await showMetrics(context, r);
+                    } else {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'No movement report for this earlier set.',
+                          ),
+                        ),
+                      );
+                    }
+                  },
                   contentPadding: EdgeInsets.zero,
                   leading: CircleAvatar(
                     child: e.lift.timed
@@ -123,7 +140,13 @@ class _ShellState extends State<Shell> {
                   subtitle: Text(
                     '${MaterialLocalizations.of(context).formatShortDate(e.time)}  ·  ${TimeOfDay.fromDateTime(e.time).format(context)}',
                   ),
-                  trailing: Text(clock(e.seconds)),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(clock(e.seconds)),
+                      const Icon(Icons.chevron_right),
+                    ],
+                  ),
                 ),
             ],
           ),
@@ -379,6 +402,11 @@ class _ShellState extends State<Shell> {
             onFieldSubmitted: (v) => update(j.preferences(user: v.trim())),
             onChanged: (v) => draft = v,
           ),
+          TextButton.icon(
+            onPressed: () => editBody(context, j),
+            icon: const Icon(Icons.straighten),
+            label: const Text('Body & resistance'),
+          ),
           FilledButton(
             onPressed: () async {
               FocusScope.of(context).unfocus();
@@ -432,7 +460,7 @@ class _ShellState extends State<Shell> {
         children: [
           headline('Privacy'),
           const Text(
-            'Video is processed on this device and discarded. Your journal stores exercise names, dates, times and estimated reps locally.',
+            'Video is processed on this device and discarded. Your journal stores set reports, trajectory samples and entered measurements locally. Clearing sets removes reports. Clear measurements separately in Profile.',
           ),
           TextButton(
             onPressed: j.entries.isEmpty

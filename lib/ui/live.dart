@@ -1,3 +1,6 @@
+import 'metrics.dart';
+import '../vision/biomechanics.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -38,6 +41,35 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   final watch = Stopwatch();
   late ExerciseEngine counter = ExerciseEngine(widget.lift);
   final rest = RestTimer();
+  Calibration calibration = Calibration();
+  late Biomechanics bio = Biomechanics(calibration, widget.journal.height);
+  Report? savedReport;
+  int? lastRotation;
+  double? previousAspect;
+  Report snapshot() => bio.report(
+    weight: widget.journal.weight,
+    resistance: widget.journal.resistance,
+  );
+  void resetCalibration() {
+    calibration = Calibration();
+    bio = Biomechanics(calibration, widget.journal.height);
+  }
+
+  Future<void> details() async {
+    if (watch.elapsed == Duration.zero) {
+      final changed = await editBody(context, widget.journal);
+      if (mounted && changed == true) setState(resetCalibration);
+      return;
+    }
+    setState(() {
+      epoch++;
+      watch.stop();
+      counter.interrupt();
+      bio.gap();
+    });
+    await showMetrics(context, snapshot());
+  }
+
   int sets = 0;
   bool resting = false;
   int get seconds => counter.selected == Lift.plank
@@ -63,6 +95,11 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   Future<void>? closing;
   Future<void> flip() async {
     stop();
+    if (watch.elapsed == Duration.zero) {
+      resetCalibration();
+    } else {
+      calibration.baseline = null;
+    }
     front = !front;
     await start();
   }
@@ -81,6 +118,8 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     generation++;
     watch.stop();
     counter.interrupt();
+    bio.gap();
+    if (watch.elapsed == Duration.zero) resetCalibration();
     pose = null;
     if (camera != null) closing = camera!.dispose();
     camera = null;
@@ -173,12 +212,27 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                             ? offset
                             : -offset)) %
                     360;
+          final captureMs = frameClock.elapsedMilliseconds;
           final points = await model.run(frame, rotation);
           if (token == generation && cycle == epoch) {
             setState(() {
               pose = points;
+              if (lastRotation != null &&
+                  (lastRotation != rotation ||
+                      previousAspect != points.aspect)) {
+                calibration.baseline = null;
+                calibration.samples.clear();
+                bio.gap();
+                counter.interrupt();
+              }
+              lastRotation = rotation;
+              previousAspect = points.aspect;
+              if (watch.elapsed == Duration.zero && !watch.isRunning) {
+                calibration.add(points);
+              }
               if (watch.isRunning) {
                 counter.update(points, watch.elapsedMilliseconds);
+                bio.add(points, captureMs, counter.reps);
               }
             });
           }
@@ -213,12 +267,13 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     stop();
     setState(() => saving = true);
     try {
+      savedReport = snapshot();
       await widget.journal.save((
         lift: counter.selected!,
         seconds: seconds,
         reps: counter.reps,
         time: DateTime.now(),
-      ));
+      ), metrics: savedReport);
       if (!mounted) return;
       setState(() {
         sets++;
@@ -227,6 +282,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         rest.start(frameClock.elapsedMilliseconds);
         counter = ExerciseEngine(counter.manual);
         watch.reset();
+        resetCalibration();
       });
     } catch (_) {
       if (mounted) {
@@ -278,6 +334,11 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                         ),
                     ],
                   ),
+                  TextButton.icon(
+                    onPressed: () => showMetrics(context, savedReport!),
+                    icon: const Icon(Icons.insights),
+                    label: const Text('Movement report'),
+                  ),
                   const SizedBox(height: 24),
                   FilledButton(
                     onPressed: nextSet,
@@ -300,6 +361,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         if (didPop || saving) return;
         watch.stop();
         counter.interrupt();
+        bio.gap();
         setState(() {});
         final discard = await showDialog<bool>(
           context: context,
@@ -354,6 +416,17 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
             ),
           ),
           actions: [
+            IconButton(
+              onPressed: saving ? null : details,
+              tooltip: watch.elapsed == Duration.zero
+                  ? 'Body & resistance'
+                  : 'Pause and view report',
+              icon: Icon(
+                watch.elapsed == Duration.zero
+                    ? Icons.straighten
+                    : Icons.insights,
+              ),
+            ),
             if (canFlip && camera != null)
               IconButton(
                 tooltip: front ? 'Use rear camera' : 'Use front camera',
@@ -423,9 +496,13 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                         style: const TextStyle(color: Colors.white),
                       ),
                       Text(
-                        pose!.guidance == 'Body in view'
-                            ? view
-                            : pose!.guidance,
+                        watch.elapsed == Duration.zero && !active
+                            ? (calibration.ready
+                                  ? 'Calibrated • $view'
+                                  : 'Optional calibration ${calibration.samples.length}/15 • stand tall, arms down')
+                            : (pose!.guidance == 'Body in view'
+                                  ? view
+                                  : pose!.guidance),
                         textAlign: TextAlign.center,
                         style: const TextStyle(color: Colors.white70),
                       ),
@@ -450,6 +527,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                                     if (active) {
                                       watch.stop();
                                       counter.interrupt();
+                                      bio.gap();
                                     } else {
                                       watch.start();
                                     }
