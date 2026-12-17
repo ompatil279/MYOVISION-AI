@@ -1,3 +1,4 @@
+import '../vision/loading.dart';
 import 'metrics.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -365,6 +366,13 @@ class _ShellState extends State<Shell> {
       ),
       hero: true,
     ),
+    for (final role in Role.values)
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(
+          '${role.name.toUpperCase()}  ·  ${anatomy[lift]!.where((m) => m.$2 == role).map((m) => m.$1).join(", ")}',
+        ),
+      ),
     const Text(
       'Exercise targets only. The model highlights primary and supporting muscles. It cannot measure muscle tension or activation.',
     ),

@@ -1,3 +1,5 @@
+import 'package:myovision/vision/loading.dart';
+
 import 'dart:math';
 import 'dart:convert';
 import 'dart:io';
@@ -135,13 +137,15 @@ void main() {
     await db.close();
     final j = await Journal.open(factory: factory, path: file);
     expect(await j.report(j.entries.single), isNull);
-    await j.measurements(177, 72, 12);
+    await j.measurements(177, 72, 12, equipment: Setup.pair, aligned: true);
     await j.save(
       (lift: Lift.curl, seconds: 12, reps: 4, time: DateTime.now()),
       metrics: {'weight': 72.0},
     );
     await j.db.close();
     final next = await Journal.open(factory: factory, path: file);
+    expect(next.setup, Setup.pair);
+    expect(next.plane, isFalse);
     expect(next.entries.length, 2);
     expect([next.height, next.weight, next.resistance], [177, 72, 12]);
     await next.measurements(null, null, null);

@@ -1,3 +1,6 @@
+import '../vision/loading.dart';
+import 'load_report.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/journal.dart';
@@ -7,6 +10,8 @@ Future<bool?> editBody(BuildContext context, Journal j) async {
   final key = GlobalKey<FormState>();
   final values = [j.height, j.weight, j.resistance];
   bool busy = false;
+  var equipment = j.setup;
+  bool aligned = false;
   String? error;
   return showModalBottomSheet<bool>(
     context: context,
@@ -64,6 +69,36 @@ Future<bool?> editBody(BuildContext context, Journal j) async {
                     return null;
                   },
                 ),
+              DropdownButtonFormField<Setup>(
+                initialValue: equipment,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Resistance setup',
+                ),
+                items: [
+                  for (final x in Setup.values)
+                    DropdownMenuItem(
+                      value: x,
+                      child: Text(x.label, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: (v) => refresh(() {
+                  equipment = v!;
+                  aligned = false;
+                }),
+              ),
+              if (equipment == Setup.pair)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: aligned,
+                  title: const Text(
+                    'Level camera, fixed distance, both weights moving parallel to the image',
+                  ),
+                  subtitle: const Text(
+                    'Confirm for this set only to enable projected moments after calibration.',
+                  ),
+                  onChanged: (v) => refresh(() => aligned = v!),
+                ),
               if (error != null) Text(error!),
               const SizedBox(height: 16),
               FilledButton(
@@ -73,7 +108,22 @@ Future<bool?> editBody(BuildContext context, Journal j) async {
                         if (!key.currentState!.validate()) return;
                         refresh(() => busy = true);
                         try {
-                          await j.measurements(values[0], values[1], values[2]);
+                          if (equipment == Setup.body &&
+                              values[2] != null &&
+                              values[2] != 0) {
+                            refresh(() {
+                              error = 'Clear resistance or enter zero for body weight only.';
+                              busy = false;
+                            });
+                            return;
+                          }
+                          await j.measurements(
+                            values[0],
+                            values[1],
+                            values[2],
+                            equipment: equipment,
+                            aligned: aligned,
+                          );
                           if (ctx.mounted) Navigator.pop(ctx, true);
                         } catch (_) {
                           if (ctx.mounted) {
@@ -160,6 +210,7 @@ Future<void> showMetrics(BuildContext context, Report r) async {
             Text(
               'Observed • ${r['frames']} usable frames\nSampled brightness (0–255)   ${fmt(r['lightMin'])}–${fmt(r['lightMax'])}\nFrame arrival interval   ${fmt(r['gapMin'])}–${fmt(r['gapMax'])} ms\n\nThe pose model estimates all joint positions. A dash means insufficient data.',
             ),
+            if (r['loading'] != null) LoadReport(r['loading']),
             title('Projected movement · 2D'),
             const Text(
               'Angles use the camera view. ROM is the largest minus smallest angle. Negative velocity means the angle is closing. Swipe tables sideways for more.',
@@ -254,7 +305,7 @@ Future<void> showMetrics(BuildContext context, Report r) async {
             ],
             title('Entered values'),
             Text(
-              "Height ${fmt(r['height'], ' cm')}   •   Weight ${fmt(r['weight'], ' kg')}\nResistance ${fmt(r['resistance'], ' kg')}\nLoad is recorded for context. The camera cannot measure muscle force.",
+              "Height ${fmt(r['height'], ' cm')}   •   Weight ${fmt(r['weight'], ' kg')}\nResistance ${fmt(r['resistance'], ' kg')}\nThe camera cannot measure muscle force.",
             ),
           ],
         ),

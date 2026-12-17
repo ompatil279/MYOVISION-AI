@@ -1,3 +1,5 @@
+import '../vision/loading.dart';
+
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
@@ -16,7 +18,15 @@ class Journal extends ChangeNotifier {
   List<Entry> entries = [];
   final ids = <Entry, int>{};
   double? height, weight, resistance;
-  Future<void> measurements(double? cm, double? kg, double? load) async {
+  Setup setup = Setup.unknown;
+  bool plane = false;
+  Future<void> measurements(
+    double? cm,
+    double? kg,
+    double? load, {
+    Setup equipment = Setup.unknown,
+    bool aligned = false,
+  }) async {
     final b = db.batch();
     for (final e in {'height': cm, 'weight': kg, 'resistance': load}.entries) {
       b.insert('prefs', {
@@ -24,7 +34,13 @@ class Journal extends ChangeNotifier {
         'value': e.value?.toString() ?? '',
       }, conflictAlgorithm: ConflictAlgorithm.replace);
     }
+    b.insert('prefs', {
+      'key': 'equipment',
+      'value': equipment.name,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
     await b.commit(noResult: true);
+    setup = equipment;
+    plane = aligned && equipment == Setup.pair;
     height = cm;
     weight = kg;
     resistance = load;
@@ -66,6 +82,10 @@ class Journal extends ChangeNotifier {
     final p = {
       for (final row in await db.query('prefs')) row['key']: row['value'],
     };
+    j.setup = Setup.values.firstWhere(
+      (e) => e.name == p['equipment'],
+      orElse: () => Setup.unknown,
+    );
     j.height = double.tryParse(p['height'] as String? ?? '');
     j.weight = double.tryParse(p['weight'] as String? ?? '');
     j.resistance = double.tryParse(p['resistance'] as String? ?? '');

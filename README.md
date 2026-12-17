@@ -4,7 +4,7 @@ A local-first Flutter workout journal with an optional Python summary service. T
 
 ## Start
 
-For Android testing, install MYOVISION-Phase4-debug.apk on a test device. The app runs without a Python server, account or API key.
+For Android testing, install MYOVISION-Phase5-debug.apk on a test device. The app runs without a Python server, account or API key.
 
 For development, install Flutter 3.50.3 and check `flutter doctor`. Use JDK 21 and Android SDK 36 for Android. For iOS use macOS with Xcode, CocoaPods and a configured signing team for physical devices. Attach an authorized device or start an emulator. Double-click **START-MYOVISION.cmd** on Windows or run **./Start.command** on macOS. Both restore locked dependencies and launch Flutter. With multiple targets, select one or pass `-d DEVICE_ID`.
 
@@ -16,9 +16,13 @@ For development, install Flutter 3.50.3 and check `flutter doctor`. Use JDK 21 a
 4. Use one exercise per set. The selected exercise stays locked until you save or change selection. A sustained high plank may resolve to a push-up on completion of the first rep. Pause and lens switching cancel partial reps. Planks record tracked hold time. Other sets record active duration and estimated reps.
 5. Save set writes to local history, releases the camera and starts a 60-second rest. Choose 30, 60, 90 or 120 seconds to restart the countdown. Skip rest or start the next set when ready. Finish workout opens History.
 
+## Phase 5 of 14 · Relative muscle demand
+
+Select the resistance setup before starting. See [Loading model and validation](LOADING.md) for the supported exercises, input requirements, confidence rules and evidence limits.
+
 ## Phase 4 of 14 • Biomechanics
 
-Enter height in centimetres, weight and total external resistance in kilograms under Profile → Body & resistance or the ruler icon before each set. Fields are optional. Each report retains the values used for that set. Weight and resistance provide context only. Clearing defaults leaves existing reports intact. Clearing sets deletes reports and trajectory samples.
+Enter height in centimetres, weight and total external resistance in kilograms under Profile → Body & resistance or the ruler icon before each set. Fields are optional. Each report retains the values used for that set. Weight and resistance are inputs to the optional relative loading model. Clearing defaults leaves existing reports intact. Clearing sets deletes reports and trajectory samples.
 
 Before Start, stand upright in frame with straight arms and knees. Keep the camera fixed. Calibration takes the median of 15 qualifying samples of the nose-to-ankle span and bilateral limb lengths. Moving the camera or changing subject distance invalidates the scale assumption. Start a fresh set to recalibrate. Calibration is optional for 2D analysis. Tap the chart icon during tracking to pause and inspect the report. After saving, open Movement report on the rest screen or tap the set in History. Earlier sets remain readable but have no report.
 
@@ -73,7 +77,7 @@ On macOS run `flutter build ios --simulator --debug`. GitHub Actions defines And
 
 ## Release checklist
 
-The Android debug APK built and passed signature verification. Flutter analysis, 35 Flutter tests and three API tests passed. Tests use synthetic landmarks, pixel buffers, a camera-unavailable scenario and actual SQLite. The model was separately smoke-tested on synthetic inputs. No live hardware validation or iOS build was performed here.
+The Android debug APK built and passed signature verification. Flutter analysis, 44 Flutter tests and three API tests passed. Tests use synthetic landmarks, pixel buffers, a camera-unavailable scenario and actual SQLite. The model was separately smoke-tested on synthetic inputs. No live hardware validation or iOS build was performed here.
 
 Before distribution, test both lenses, permission denial and recovery, orientation, background interruption and saved history after a restart on Android and iOS. Compare counts with manually annotated sets for every exercise and validate latency and heat on target phones. The thresholds are provisional. Occlusions, perspective and tempo affect the estimates. This software cannot measure muscle tension, activation or injury risk. Replace template icons, finalize application identifiers and configure production signing before store submission.
 
