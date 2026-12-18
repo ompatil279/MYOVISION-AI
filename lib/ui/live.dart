@@ -46,6 +46,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   Calibration calibration = Calibration();
   late Biomechanics bio = Biomechanics(calibration, widget.journal.height);
   StabilityEngine stability = StabilityEngine();
+  bool showAtlas = false;
   LoadEngine loadingModel = LoadEngine();
   Inputs get inputs => Inputs(
     widget.journal.setup,
@@ -62,6 +63,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
           weight: widget.journal.weight,
           resistance: widget.journal.resistance,
         )
+        ..['heat'] = loadingModel.tape.report()
         ..['stability'] = stability.report()
         ..['loading'] = loadingModel.set?.report(
           inputs,
@@ -265,7 +267,13 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                   counter.selected,
                   counter.reps,
                 );
-                loadingModel.add(points, captureMs, counter.selected, inputs);
+                loadingModel.add(
+                  points,
+                  captureMs,
+                  counter.selected,
+                  inputs,
+                  reps: counter.reps,
+                );
               }
             });
           }
@@ -457,6 +465,11 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
           ),
           actions: [
             IconButton(
+              tooltip: showAtlas ? 'Show camera' : 'Show live muscle map',
+              onPressed: () => setState(() => showAtlas = !showAtlas),
+              icon: Icon(showAtlas ? Icons.videocam : Icons.view_in_ar),
+            ),
+            IconButton(
               onPressed: saving ? null : details,
               tooltip: watch.elapsed == Duration.zero
                   ? 'Body & resistance'
@@ -488,6 +501,22 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                           child: Text(
                             error!,
                             style: const TextStyle(color: Colors.white),
+                          ),
+                        )
+                      : showAtlas
+                      ? LayoutBuilder(
+                          builder: (context, box) => SingleChildScrollView(
+                            child: SizedBox(
+                              height: box.maxHeight.clamp(
+                                320.0,
+                                double.infinity,
+                              ),
+                              child: Body(
+                                counter.selected,
+                                guide: false,
+                                frame: active ? loadingModel.tape.live : null,
+                              ),
+                            ),
                           ),
                         )
                       : CameraPreview(

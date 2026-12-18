@@ -1,121 +1,417 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../vision/loading.dart';
 import '../vision/motion.dart';
+import 'atlas.dart';
 
 const mint = Color(0xff60f0c1), violet = Color(0xffb59aff);
+const functions = {
+  'Pectoralis major': 'Moves the upper arm across the chest.',
+  'Biceps brachii': 'Bends the elbow and turns the palm up.',
+  'Brachialis': 'Bends the elbow in different grip positions.',
+  'Brachioradialis': 'Helps bend the elbow with a neutral grip.',
+  'Wrist flexors': 'Bend the wrist towards the palm.',
+  'Finger flexors': 'Close the fingers around a handle.',
+  'Wrist extensors': 'Extend and stabilise the wrist.',
+  'Triceps': 'Straightens the elbow.',
+  'Anconeus': 'Assists elbow extension.',
+  'Anterior deltoid': 'Raises the arm forwards.',
+  'Middle deltoid': 'Raises the arm out to the side.',
+  'Rotator cuff': 'Helps centre the upper arm in the shoulder socket.',
+  'Supraspinatus': 'Assists arm elevation as part of the rotator cuff.',
+  'Upper trapezius': 'Elevates and rotates the shoulder blade.',
+  'Lower trapezius': 'Helps rotate and lower the shoulder blade.',
+  'Serratus anterior': 'Moves the shoulder blade around the rib cage.',
+  'Latissimus dorsi': 'Pulls the upper arm down and back.',
+  'Spinal erectors': 'Extend and support the spine.',
+  'Rectus abdominis': 'Flexes the trunk and helps resist arching.',
+  'Obliques': 'Rotate the trunk and resist twisting.',
+  'Gluteus medius': 'Moves the thigh outward and steadies the pelvis.',
+  'Gluteus maximus': 'Extends the hip.',
+  'Adductor magnus': 'Brings the thigh inward and assists hip extension.',
+  'Quadriceps': 'Straighten the knee.',
+  'Hamstrings': 'Bend the knee and assist hip extension.',
+  'Soleus': 'Points the foot down and controls forward shin travel.',
+  'Gastrocnemius': 'Raises the heel and assists knee flexion.',
+};
 
 class Body extends StatefulWidget {
-  const Body(this.lift, {super.key, this.compact = false});
-  final Lift lift;
-  final bool compact;
+  const Body(
+    this.lift, {
+    super.key,
+    this.compact = false,
+    this.guide = true,
+    this.frame,
+  });
+  final Lift? lift;
+  final HeatFrame? frame;
+  final bool compact, guide;
   @override
   State<Body> createState() => _BodyState();
 }
 
 class _BodyState extends State<Body> {
-  double yaw = 0;
+  double yaw = 0, zoom = 1, start = 1;
+  Offset pan = Offset.zero;
+  Surface? surface;
+  String? selected;
+  void reset(double angle) => setState(() {
+    yaw = angle;
+    zoom = 1;
+    pan = Offset.zero;
+  });
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onHorizontalDragUpdate: widget.compact
-        ? null
-        : (e) => setState(() => yaw += e.delta.dx * .018),
-    onDoubleTap: widget.compact ? null : () => setState(() => yaw = 0),
-    child: CustomPaint(
-      painter: _Figure(widget.lift, yaw),
-      child: const SizedBox.expand(),
+  void didUpdateWidget(Body oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.lift != widget.lift) selected = null;
+  }
+
+  Widget figure() => FutureBuilder<Atlas>(
+    future: Atlas.shared,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return const Center(child: Text('Model unavailable'));
+      }
+      if (!snapshot.hasData) return const SizedBox.shrink();
+      final mesh = surface ??= Surface(snapshot.requireData);
+      return ClipRect(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onDoubleTap: widget.compact ? null : () => reset(0),
+          onTapUp: widget.compact
+              ? null
+              : (e) {
+                  final name = mesh.pick(e.localPosition - pan)?.name;
+                  setState(
+                    () => selected =
+                        name == null || name.isEmpty || selected == name
+                        ? null
+                        : name,
+                  );
+                },
+          onScaleStart: widget.compact ? null : (_) => start = zoom,
+          onScaleUpdate: widget.compact
+              ? null
+              : (e) => setState(() {
+                  zoom = (start * e.scale).clamp(.7, 3.0);
+                  if (e.pointerCount == 1) {
+                    yaw += e.focalPointDelta.dx * .017;
+                  } else {
+                    pan += e.focalPointDelta;
+                  }
+                }),
+          child: Transform.translate(
+            offset: pan,
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: AtlasPainter(
+                  mesh,
+                  widget.lift,
+                  widget.frame,
+                  yaw,
+                  zoom,
+                  selected == null ? null : regionName(selected!, widget.lift),
+                  widget.guide,
+                ),
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+  @override
+  Widget build(BuildContext context) {
+    if (widget.compact) return figure();
+    final name = selected;
+    final key = name == null ? null : regionName(name, widget.lift);
+    final role = anatomy[widget.lift]
+        ?.where((m) => m.$1 == key)
+        .firstOrNull
+        ?.$2;
+    final values = widget.frame?.values[key];
+    final torso = rig(widget.frame)[0]!.rotation.storage;
+    final face = atan2(-torso[6], torso[8]);
+    return ColoredBox(
+      color: const Color(0xff101d2e),
+      child: DefaultTextStyle(
+        style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.35),
+        child: Column(
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  TextButton(
+                    onPressed: () => reset(face),
+                    child: const Text('Front', style: TextStyle(color: mint)),
+                  ),
+                  TextButton(
+                    onPressed: () => reset(face + pi),
+                    child: const Text('Back', style: TextStyle(color: mint)),
+                  ),
+                  IconButton(
+                    tooltip: 'Zoom out',
+                    color: Colors.white,
+                    onPressed: () => setState(() => zoom = max(.7, zoom - .25)),
+                    icon: const Icon(Icons.remove),
+                  ),
+                  IconButton(
+                    tooltip: 'Zoom in',
+                    color: Colors.white,
+                    onPressed: () => setState(() => zoom = min(3, zoom + .25)),
+                    icon: const Icon(Icons.add),
+                  ),
+                  IconButton(
+                    tooltip: 'Reset view',
+                    color: Colors.white,
+                    onPressed: () => reset(0),
+                    icon: const Icon(Icons.refresh),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(child: figure()),
+            if (!widget.guide) ...[
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (final color in palette)
+                    Expanded(child: Container(height: 5, color: Color(color))),
+                ],
+              ),
+              Text(
+                widget.frame?.values.isNotEmpty == true
+                    ? 'Estimated demand · no injury assessment'
+                    : 'No estimate · check tracking and resistance',
+                textAlign: TextAlign.center,
+              ),
+            ],
+            SizedBox(
+              height: 44,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: PopupMenuButton<String>(
+                      tooltip: 'Select muscle',
+                      onSelected: (v) => setState(() => selected = v),
+                      itemBuilder: (_) => [
+                        for (final n in functions.keys)
+                          PopupMenuItem(value: n, child: Text(n)),
+                      ],
+                      child: Center(
+                        child: Text(
+                          name == null
+                              ? 'Tap a muscle or select ▾'
+                              : '$name  ▾',
+                          style: const TextStyle(
+                            color: mint,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (name != null)
+                    IconButton(
+                      tooltip: 'Clear selection',
+                      onPressed: () => setState(() => selected = null),
+                      icon: const Icon(Icons.close, color: Colors.white),
+                    ),
+                  if (!widget.guide)
+                    IconButton(
+                      tooltip: 'Heatmap key',
+                      icon: const Icon(Icons.info_outline, color: Colors.white),
+                      onPressed: () => showModalBottomSheet(
+                        context: context,
+                        builder: (_) => const SafeArea(child: Legend()),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (name != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+                child: Text(
+                  [
+                    '${role?.name ?? "Reference"} · ${functions[name]}',
+                    if (!widget.guide)
+                      values == null
+                          ? 'Estimate unavailable'
+                          : values.length == 1
+                          ? 'Group ${values.first}/100 · sides unavailable'
+                          : 'Left ${values[0]}  ·  Right ${values[1]}  ·  Δ ${(values[0] - values[1]).abs()} pts',
+                  ].join('\n'),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class Legend extends StatelessWidget {
+  const Legend({super.key});
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    child: Padding(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Estimated relative demand',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          for (int i = 0; i < 6; i++)
+            Row(
+              children: [
+                Icon(Icons.circle, color: Color(palette[i])),
+                const SizedBox(width: 10),
+                Text(bands[i]),
+              ],
+            ),
+          const Text(
+            'Slate means unavailable. Colours describe estimated demand only. Red does not indicate injury or damage. A shared group value uses the highest available side. Compare sides only when separate values appear.',
+          ),
+          const Text(
+            'Drag to turn, pinch to zoom, move with two fingers. Double tap to reset. Hidden segments may use a neutral pose.',
+          ),
+        ],
+      ),
     ),
   );
 }
 
-// Perspective projection of bilateral muscle volumes, painted far to near.
-class _Figure extends CustomPainter {
-  _Figure(this.lift, this.yaw);
-  final Lift lift;
-  final double yaw;
+class HeatReplay extends StatefulWidget {
+  const HeatReplay(this.data, {super.key});
+  final Map<String, dynamic> data;
   @override
-  void paint(Canvas c, Size size) {
-    final scale = min(size.width / 180, size.height / 315);
-    c.translate(size.width / 2, size.height / 2);
-    c.scale(scale);
-    final ring = Paint()
-      ..style = PaintingStyle.stroke
-      ..color = Colors.white.withAlpha(32);
-    for (int i = 0; i < 4; i++) {
-      c.drawCircle(Offset.zero, 72 + i * 19, ring);
-    }
-    c.drawOval(const Rect.fromLTWH(-65, 138, 130, 16), ring);
-    final parts = <({double z, VoidCallback draw})>[];
-    void volume(
-      double x,
-      double y,
-      double z,
-      double w,
-      double h, [
-      String group = '',
-      double tilt = 0,
-    ]) {
-      final depth = z * cos(yaw) - x * sin(yaw), k = 520 / (520 - depth);
-      final center = Offset((x * cos(yaw) + z * sin(yaw)) * k, y * k);
-      final color = group == lift.primary
-          ? mint
-          : group == lift.secondary
-          ? violet
-          : const Color(0xff678398);
-      parts.add((
-        z: depth,
-        draw: () {
-          c.save();
-          c.translate(center.dx, center.dy);
-          c.rotate(tilt * cos(yaw));
-          c.scale(w * k, h * k);
-          final brush = Paint()
-            ..shader = RadialGradient(
-              center: const Alignment(-.28, -.35),
-              radius: .8,
-              colors: [
-                Color.lerp(color, Colors.white, .18)!,
-                color,
-                Color.lerp(color, const Color(0xff071620), .76)!,
-              ],
-            ).createShader(const Rect.fromLTWH(-1, -1, 2, 2));
-          c.drawCircle(Offset.zero, 1, brush);
-          c.restore();
-        },
-      ));
-    }
+  State<HeatReplay> createState() => _HeatReplayState();
+}
 
-    volume(0, -129, 0, 14, 19);
-    volume(0, -108, 0, 10, 14);
-    volume(0, -69, 0, 28, 42);
-    volume(0, -34, 0, 22, 32);
-    volume(0, -9, 0, 25, 19);
-    for (final s in [-1.0, 1.0]) {
-      volume(s * 14, -85, 14, 15, 13, 'Chest', s * .12);
-      volume(s * 14, -74, -13, 14, 28, 'Back', s * .23);
-      for (int i = 0; i < 4; i++) {
-        volume(s * 7, -64 + i * 12, 16, 6.7, 6, "Core");
-      }
-      volume(s * 34, -88, 0, 12, 14, 'Shoulders');
-      volume(s * 42, -64, 6, 8, 18, 'Biceps', -s * .34);
-      volume(s * 42, -64, -6, 8, 19, 'Triceps', -s * .34);
-      volume(s * 55, -31, 1, 7, 21, 'Forearms', -s * .4);
-      volume(s * 67, -3, 1, 6, 11, '', -s * .38);
-      volume(s * 13, -6, -14, 14, 16, 'Glutes');
-      volume(s * 15, 31, 7, 13, 34, 'Quadriceps', -s * .07);
-      volume(s * 15, 33, -6, 12, 32, 'Hamstrings', -s * .07);
-      volume(s * 18, 66, 1, 8, 10);
-      volume(s * 19, 99, -4, 9, 29, 'Calves');
-      volume(s * 20, 107, 3, 6, 31);
-      volume(s * 21, 139, 6, 9, 7);
+class _HeatReplayState extends State<HeatReplay> {
+  late final lift = Lift.values.byName(widget.data['lift']);
+  late final clips = widget.data['clips'] as Map;
+  late String rep = clips.keys.first;
+  late List<HeatFrame> frames = decode(rep);
+  List<HeatFrame> decode(String id) => [
+    for (final row in clips[id]) HeatFrame.read(row),
+  ];
+  int i = 0;
+  Timer? timer;
+  HeatFrame? between;
+  void step([int elapsed = 0]) {
+    if (i == frames.length - 1) {
+      timer = null;
+      return;
     }
-    parts.sort((a, b) => a.z.compareTo(b.z));
-    for (final p in parts) {
-      p.draw();
-    }
+    final a = frames[i], b = frames[i + 1];
+    final gap = b.time - a.time;
+    final duration = gap.clamp(30, 350);
+    final next = gap > 350 ? duration : min(elapsed + 33, duration);
+    timer = Timer(Duration(milliseconds: next - elapsed), () {
+      if (!mounted) return;
+      setState(() {
+        if (next == duration) {
+          i++;
+          between = null;
+          step();
+        } else {
+          // Only interpolate observed coordinates, retaining sampled load bands.
+          final xyz = List<int?>.generate(a.xyz.length, (k) {
+            final x = a.xyz[k], y = b.xyz[k];
+            if (x == null || y == null) return x;
+            return (x + (y - x) * next / duration).round();
+          });
+          between = HeatFrame(a.time + next, xyz, a.values);
+          step(next);
+        }
+      });
+    });
+  }
+
+  void pause() {
+    timer?.cancel();
+    between = null;
+    timer = null;
   }
 
   @override
-  bool shouldRepaint(_Figure old) => old.yaw != yaw || lift != old.lift;
+  void dispose() {
+    pause();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text('${lift.title} · replay')),
+    body: SafeArea(
+      child: LayoutBuilder(
+        builder: (context, box) => SingleChildScrollView(
+          child: Column(
+            children: [
+              SizedBox(
+                height: max(420, box.maxHeight - 120),
+                child: Body(lift, guide: false, frame: between ?? frames[i]),
+              ),
+              Row(
+                children: [
+                  IconButton(
+                    tooltip: timer == null ? 'Play' : 'Pause',
+                    icon: Icon(timer == null ? Icons.play_arrow : Icons.pause),
+                    onPressed: () => setState(() {
+                      if (timer != null) {
+                        pause();
+                        return;
+                      }
+                      if (i == frames.length - 1) i = 0;
+                      step();
+                    }),
+                  ),
+                  Expanded(
+                    child: Slider(
+                      value: i.toDouble(),
+                      max: (frames.length - 1).toDouble(),
+                      onChanged: (v) => setState(() {
+                        pause();
+                        i = v.round();
+                      }),
+                    ),
+                  ),
+                  DropdownButton<String>(
+                    value: rep,
+                    items: [
+                      for (final k in clips.keys)
+                        DropdownMenuItem<String>(
+                          value: k,
+                          child: Text(k == '0' ? 'Hold' : 'Rep $k'),
+                        ),
+                    ],
+                    onChanged: (v) => setState(() {
+                      pause();
+                      rep = v!;
+                      frames = decode(rep);
+                      i = 0;
+                    }),
+                  ),
+                ],
+              ),
+              if (widget.data['limited'] == true)
+                const Text('Showing retained samples only.'),
+              const Text('Sampled pose · tracking gaps shortened'),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }

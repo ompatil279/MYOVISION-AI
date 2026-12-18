@@ -346,9 +346,9 @@ class _ShellState extends State<Shell> {
     panel(
       Column(
         children: [
-          SizedBox(height: 305, child: Body(lift)),
+          SizedBox(height: 476, child: Body(lift)),
           const Text(
-            'Drag to rotate  ·  Double tap to reset',
+            'Drag to rotate · Pinch to zoom · Tap to inspect',
             style: TextStyle(color: Colors.white70),
           ),
           const SizedBox(height: 16),

@@ -16,6 +16,27 @@ For development, install Flutter 3.50.3 and check `flutter doctor`. Use JDK 21 a
 4. Use one exercise per set. The selected exercise stays locked until you save or change selection. A sustained high plank may resolve to a push-up on completion of the first rep. Pause and lens switching cancel partial reps. Planks record tracked hold time. Other sets record active duration and estimated reps.
 5. Save set writes to local history, releases the camera and starts a 60-second rest. Choose 30, 60, 90 or 120 seconds to restart the countdown. Skip rest or start the next set when ready. Finish workout opens History.
 
+## Phase 7 of 14 · Interactive muscle atlas
+
+Open Muscles to inspect exercise targets. Drag to turn, pinch or tap +/− to zoom, pan with two fingers and double-tap to reset. Front and Back orient to the torso at the time of the tap. Tap a visible region or choose its name to read the function and exercise role. The guide uses role colours.
+
+During a set, tap the 3D cube to switch from preview to live pose. Camera analysis continues locally. Tap the camera icon to return. Open the movement report after a completed repetition or hold and choose Replay muscle heatmap. Select a rep, play, pause or scrub. Earlier sets without pose samples retain their original reports.
+
+| Estimated relative demand | Index |
+|---|---|
+| Grey · minimal | 0–9 |
+| Blue · low | 10–29 |
+| Green · moderate | 30–49 |
+| Yellow · elevated | 50–69 |
+| Orange · high | 70–84 |
+| Red · very high | 85–100 |
+
+Slate marks reference anatomy or missing evidence. The bands are display choices. They cannot indicate muscle tension, activation, injury or damage. A group value paints both sides with the highest available estimate and does not establish symmetry. Separate left and right values require a calibrated and aligned equal-dumbbell exercise with bilateral moment estimates, confidence at least .75 and combined estimated moment above 1 Nm for a continuous second. Only main and elbow drivers qualify. See [model assumptions](LOADING.md).
+
+The original 154,568-byte GLB has 6,360 vertices and 12,288 triangles. Run `python3 tools/build_anatomy.py` from the project root to regenerate it. It represents 27 paired muscles or groups using simplified surface regions, including projected locations for deeper structures. Regions in mesh extras bind to torso and limb transforms in the Flutter renderer. Generic viewers display the rest mesh. The torso and eight rigid limb segments use 12 filtered world landmarks. Occluded segments can follow a parent or return to neutral. Hand, foot, head and muscle deformation are approximate. Depth ordering uses sorted triangle buckets, so intersections can show small artefacts.
+
+Saved sets include up to 900 local pose and load samples with a maximum of 240 pending samples per rep. Older clips or hold samples roll off when full. Playback interpolates adjacent visible coordinates, keeps sampled colour bands and shortens gaps over 350 ms. No camera image is saved. Run `flutter test test/atlas_test.dart` for mesh coverage, hit testing, pose transforms, heat bands, bilateral gating, storage and replay. Check frame pacing, temperature, occlusions and lens orientation on physical phones before release.
+
 ## Phase 6 of 14 · Movement stability
 
 During a set, watch for orange rings on the skeleton. Open the movement report to see the experimental score, scored duration and segment contributions. [Scoring details and limitations](STABILITY.md) explain when the app withholds a score. This camera estimate cannot measure physiological muscle stability.
@@ -52,9 +73,9 @@ Automatic candidates include both curls, push-ups, squats, lunges, shoulder pres
 - lib/main.dart owns initialization, appearance and notification wiring.
 - lib/ui contains the dashboard, navigation, search, history, profile, settings, live session and rotatable muscle guide. The guide projects schematic volumes in 3D. Highlights come from exercise metadata.
 - lib/vision/pose.dart converts YUV420 or BGRA frames on a worker isolate. MoveNet locates the person at 192 × 192 on acquisition. The MediaPipe Lite landmark network processes a rotated 256 × 256 crop and supplies the next crop. Only one frame is in flight. Preview analysis is throttled, while counting targets up to 33 updates per second depending on hardware.
-- lib/vision/tracking.dart decodes 33 landmarks and filters image and hip-relative world coordinates with a time- and speed-sensitive exponential filter. The overlay and rep angles use the projected positions. Depth is a monocular estimate, not calibrated distance. Exposure hints use sampled frame brightness and can be misleading in backlight. The app processes one person and keeps frames and landmarks in memory only.
+- lib/vision/tracking.dart decodes 33 landmarks and filters image and hip-relative world coordinates with a time- and speed-sensitive exponential filter. The overlay and rep angles use the projected positions. Depth is a monocular estimate, not calibrated distance. Exposure hints use sampled frame brightness and can be misleading in backlight. The app processes one person and keeps camera images in memory only.
 - lib/vision/recognition.dart runs independent side-specific state machines. Endpoints require two observations. Cycles shorter than 300 ms are rejected, completions within 380 ms are merged, and gaps over 550 ms invalidate partial cycles. Hold samples separated by over 350 ms do not accrue time.
-- lib/data/journal.dart owns SQLite schema version 2. The local database holds a display name, settings, optional user measurements, set summaries and short landmark trajectories. No frames or audio are stored by the app. Storage uses OS protection without additional database encryption.
+- lib/data/journal.dart owns SQLite schema version 2. The local database holds a display name, settings, optional user measurements, set summaries, short landmark trajectories and sampled 3D replay data. No frames or audio are stored by the app. Storage uses OS protection without additional database encryption.
 - service is a standalone, stateless FastAPI process. The mobile client does not send data to it.
 
 MoveNet SinglePose Lightning int8 v4 is included unchanged under Apache 2.0. Model source [TensorFlow Hub](https://tfhub.dev/google/lite-model/movenet/singlepose/lightning/tflite/int8/4). SHA-256 is cd7cc22fa946e5d146a7b98d496853e1923e22828d3972d579973f27f91bb105. See assets/Apache-2.0.txt.

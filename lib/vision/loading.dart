@@ -5,6 +5,8 @@ import 'biomechanics.dart';
 import 'motion.dart';
 import 'tracking.dart';
 
+part 'heat.dart';
+
 enum Setup {
   unknown('Unspecified / machine / bands'),
   pair('Two equal dumbbells • combined kg'),
@@ -239,6 +241,8 @@ class Summary {
 
 class LoadSet {
   LoadSet(this.lift);
+  Map<String, List<int>> heat = const {};
+  double pairedRun = 0;
   final Lift lift;
   final groups = <String, Summary>{}, phases = <String, Summary>{};
   final duration = <String, double>{};
@@ -252,6 +256,8 @@ class LoadSet {
   String phase = 'Waiting';
   int mask = 0;
   void gap() {
+    heat = const {};
+    pairedRun = 0;
     last = null;
     previous = current = null;
     mask = 0;
@@ -285,7 +291,9 @@ class LoadSet {
         lift == Lift.pull ||
         lift == Lift.push ||
         lift == Lift.press;
+    heat = const {};
     if (!continuous || !active) {
+      pairedRun = 0;
       current = null;
       return;
     }
@@ -296,11 +304,24 @@ class LoadSet {
         : lift.inward;
     seconds += dt;
     quality += dt * valid.map((e) => e.quality).reduce(min);
+    final paired =
+        sides.every((v) => v?.torque != null) &&
+        sides[0]!.torque! + sides[1]!.torque! > 1;
+    pairedRun = paired ? pairedRun + dt : 0;
+    heat = {};
     double main = 0;
     for (final (name, role, driver) in anatomy[lift]!) {
       final score = valid
           .map((e) => index(e.drives[driver]!, role))
           .reduce(max);
+      heat[name] =
+          pairedRun >= .999999 &&
+              (driver == Driver.main || driver == Driver.elbow)
+          ? [
+              for (final side in sides)
+                index(side!.drives[driver]!, role).round(),
+            ]
+          : [score.round()];
       groups.putIfAbsent(name, Summary.new).add(score, dt);
       final totals = phaseTotals.putIfAbsent(name, () => {});
       totals[phase] = (totals[phase] ?? 0) + dt * score;
@@ -413,26 +434,34 @@ class LoadSet {
 
 // Replay the start of the first repetition when automatic recognition settles.
 class LoadEngine {
+  HeatTape tape = HeatTape();
   LoadSet? set;
   final pending = Queue<(Tracking, int)>();
   void gap() {
     pending.clear();
     set?.gap();
+    tape.gap();
   }
 
-  void add(Tracking p, int ms, Lift? lift, Inputs input) {
+  void add(Tracking p, int ms, Lift? lift, Inputs input, {int reps = 0}) {
     if (lift == null) {
+      tape.live = p.visible ? HeatFrame.capture(p, ms, null) : null;
       pending.add((p, ms));
       while (pending.length > 360 || ms - pending.first.$2 > 12000) {
         pending.removeFirst();
       }
       return;
     }
-    if (set?.lift != lift) set = LoadSet(lift);
+    if (set?.lift != lift) {
+      set = LoadSet(lift);
+      tape = HeatTape();
+    }
     for (final (points, time) in pending) {
       set!.add(points, time, input);
+      tape.add(points, time, set!, 0);
     }
     pending.clear();
     set!.add(p, ms, input);
+    tape.add(p, ms, set!, reps);
   }
 }
