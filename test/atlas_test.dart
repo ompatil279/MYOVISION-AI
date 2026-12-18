@@ -83,10 +83,10 @@ void main() {
       expect(links[-2]!.rotation.isIdentity(), isTrue);
     },
   );
-  test('six heat bands include all boundaries', () {
+  test('four assessed bands reserve grey for missing estimates', () {
     expect([0, 9, 10, 29, 30, 49, 50, 69, 70, 84, 85, 100].map(band), [
-      0,
-      0,
+      1,
+      1,
       1,
       1,
       2,
@@ -95,8 +95,8 @@ void main() {
       3,
       4,
       4,
-      5,
-      5,
+      4,
+      4,
     ]);
   });
   test('auto recognition includes first rep, bilateral comparison needs uninterrupted evidence', () {

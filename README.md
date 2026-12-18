@@ -2,6 +2,12 @@
 
 A local-first Flutter workout journal with optional, manual sync of encrypted totals. The Android debug build targets Android 7.0 or later. The iOS project targets iOS 15 or later.
 
+## Camera coaching • December 2026
+
+[Setup, camera controls and biomechanics](docs/CAMERA_COACH.md) · [Test evidence and Android artifact](docs/CAMERA_TESTS.md)
+
+The camera now supports 15 exercise families plus a separate hammer curl variation. Open Layers for the optional goal, muscle estimates and independent overlays. The following phase notes preserve the development history. The camera guide supersedes older colour bands and recognition limits.
+
 ## Phase 14 of 14 · Engineering audit
 
 [User guide](docs/USER.md) · [Build and privacy design](docs/TECHNICAL.md) · [Audit and release gates](docs/AUDIT.md) · [Model validation](docs/VALIDATION.md)
@@ -97,14 +103,13 @@ During a set, tap the 3D cube to switch from preview to live pose. Camera analys
 
 | Estimated relative demand | Index |
 |---|---|
-| Grey · minimal | 0–9 |
-| Blue · low | 10–29 |
+| Grey | Unassessed |
+| Blue · low | 0–29 |
 | Green · moderate | 30–49 |
-| Yellow · elevated | 50–69 |
-| Orange · high | 70–84 |
-| Red · very high | 85–100 |
+| Yellow · high | 50–69 |
+| Orange · very high | 70–100 |
 
-Slate marks reference anatomy or missing evidence. The bands are display choices. They cannot indicate muscle tension, activation, injury or damage. A group value paints both sides with the highest available estimate and does not establish symmetry. Separate left and right values require a calibrated and aligned equal-dumbbell exercise with bilateral moment estimates, confidence at least .75 and combined estimated moment above 1 Nm for a continuous second. Only main and elbow drivers qualify. See [model assumptions](LOADING.md).
+The bands are display choices. They cannot indicate muscle tension, activation, injury or damage. A group value paints both sides with the highest available estimate and does not establish symmetry. Separate left and right values require a calibrated and aligned equal-dumbbell exercise with bilateral moment estimates, confidence at least .75 and combined estimated moment above 1 Nm for a continuous second. Only main and elbow drivers qualify. See [model assumptions](LOADING.md).
 
 The original 154,568-byte GLB has 6,360 vertices and 12,288 triangles. Run `python3 tools/build_anatomy.py` from the project root to regenerate it. It represents 27 paired muscles or groups using simplified surface regions, including projected locations for deeper structures. Regions in mesh extras bind to torso and limb transforms in the Flutter renderer. Generic viewers display the rest mesh. The torso and eight rigid limb segments use 12 filtered world landmarks. Occluded segments can follow a parent or return to neutral. Hand, foot, head and muscle deformation are approximate. Depth ordering uses sorted triangle buckets, so intersections can show small artefacts.
 
@@ -137,9 +142,9 @@ Before Start, stand upright in frame with straight arms and knees. Keep the came
 
 The offline pose networks supply landmarks. Exercise classification uses temporal rules. The small Vicon benchmark in research does not establish a superior live camera classifier. Before replacing rules, compare subject-disjoint videos using per-class precision and recall, abstention rate, rep count error, hold error and phone latency. Include unfamiliar movements and empty frames.
 
-The Lift registry in lib/vision/motion.dart defines stable storage keys, target muscles, angle metrics, posture patterns, thresholds and phases. Add a row using an existing pattern or extend Features for a new posture. Add a positive sequence and a confusable negative sequence in test/recognition_test.dart. The picker, guide and per-side state machines use the registry. Triceps extension remains available manually for compatibility.
+The Lift registry in lib/vision/motion.dart defines stable storage keys, target muscles, angle metrics, posture patterns, thresholds and phases. Add a row using an existing pattern or extend Features for a new posture. Add a positive sequence and a confusable negative sequence in test/recognition_test.dart. The picker, guide and per-side state machines use the registry. Triceps extension supports both manual and automatic selection.
 
-Automatic candidates include both curls, push-ups, squats, lunges, shoulder presses, lateral raises, deadlifts, pull-ups and planks. The engine compares shoulder and wrist travel for overhead movements and forward foot separation relative to the hip axis for lunges. Grip estimates use thumb and pinky projections and are sensitive to camera viewpoint. A hidden ankle or hip can prevent automatic squat or lunge selection. Choose manually when uncertain. No equipment detection is performed.
+Automatic candidates include both curls, push-ups, squats, lunges, shoulder presses, lateral raises, deadlifts, pull-ups, planks, triceps extensions, bench presses, bent-over rows, seated leg extensions, prone leg curls and calf raises. The engine compares shoulder and wrist travel for overhead movements and forward foot separation relative to the hip axis for lunges. Grip estimates use thumb and pinky projections and are sensitive to camera viewpoint. A hidden ankle or hip can prevent automatic squat or lunge selection. Choose manually when uncertain. No equipment detection is performed.
 
 ## Architecture
 

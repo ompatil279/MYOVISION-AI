@@ -9,6 +9,9 @@ import 'tracking.dart';
 typedef Profile = ({double lane, double tilt, bool paired});
 Profile profile(Lift l) => switch (l) {
   Lift.curl || Lift.hammer => (lane: .10, tilt: 10, paired: false),
+  Lift.bench || Lift.row => (lane: .18, tilt: 12, paired: true),
+  Lift.legExtension || Lift.legCurl => (lane: .13, tilt: 10, paired: false),
+  Lift.calf => (lane: .10, tilt: 9, paired: true),
   Lift.extension => (lane: .13, tilt: 12, paired: false),
   Lift.squat => (lane: .16, tilt: 12, paired: true),
   Lift.lunge => (lane: .22, tilt: 16, paired: false),
@@ -63,6 +66,7 @@ class StabilityEngine {
   final _intervals = <double>[];
   final _loss = <String, double>{}, _available = <String, double>{};
   Set<int> flagged = const {};
+  final assessed = <PatternFlag>{};
   final signals = <PatternFlag, Set<int>>{};
   int? get workingSide => _side;
   double? score;
@@ -73,6 +77,7 @@ class StabilityEngine {
     _side = null;
     _lastRep = null;
     _intervals.clear();
+    assessed.clear();
     signals.clear();
     flagged = const {};
     score = null;
@@ -123,11 +128,16 @@ class StabilityEngine {
       Lift.deadlift || Lift.press => 15,
       Lift.lateral || Lift.pull || Lift.push => 11,
       Lift.plank => 23,
+      Lift.bench || Lift.row => 15,
+      Lift.legExtension || Lift.legCurl => 25,
+      Lift.calf => 29,
     };
     final origin = switch (lift) {
       Lift.squat || Lift.lunge || Lift.deadlift => 27,
       Lift.lateral || Lift.pull => 23,
       Lift.push || Lift.plank => 15,
+      Lift.legExtension || Lift.legCurl => 23,
+      Lift.calf => 31,
       _ => 11,
     };
     final lean = floor
@@ -186,6 +196,7 @@ class StabilityEngine {
     }
     if (!lift.timed && _range(angles) < 10) {
       score = null;
+      assessed.clear();
       signals.clear();
       flagged = const {};
       status = 'Waiting for movement';
@@ -210,6 +221,7 @@ class StabilityEngine {
     ]..sort();
     final parts = <_Part>[];
     final joint = switch (lift.metric) {
+      Metric.ankle => 27,
       Metric.elbow => 13,
       Metric.shoulder => 11,
       Metric.knee => 25,
@@ -254,13 +266,15 @@ class StabilityEngine {
       {joint + side},
     );
     final front = _frames.every((v) => v.frontal);
-    if (!legs || lift == Lift.deadlift || front) {
+    // A rowing arc includes intentional horizontal travel.
+    if (lift != Lift.row && (!legs || lift == Lift.deadlift || front)) {
       final segment = const {
         11: 'shoulder',
         13: 'elbow',
         15: 'wrist',
         23: 'hip',
         25: 'knee',
+        29: 'heel',
       }[laneId];
       part(
         PatternFlag.path,
@@ -271,7 +285,7 @@ class StabilityEngine {
         20,
         {laneId + side},
       );
-    } else {
+    } else if (legs) {
       // Side-on knees intentionally advance. Estimate departures from the
       // local trajectory rather than penalising total horizontal travel.
       final residuals = <double>[];
@@ -302,15 +316,19 @@ class StabilityEngine {
         14,
         {11 + side, 23 + side},
       );
-      part(
-        PatternFlag.alignment,
-        floor ? '$prefix hip · possible bend' : '$prefix trunk · possible lean',
-        median(leanSeries.map((v) => v.abs()).toList()),
-        spec.tilt,
-        25,
-        18,
-        {11 + side, 23 + side},
-      );
+      if (lift != Lift.bench && lift != Lift.row && lift != Lift.legCurl) {
+        part(
+          PatternFlag.alignment,
+          floor
+              ? '$prefix hip · possible bend'
+              : '$prefix trunk · possible lean',
+          median(leanSeries.map((v) => v.abs()).toList()),
+          spec.tilt,
+          25,
+          18,
+          {11 + side, 23 + side},
+        );
+      }
     }
     if (_frames.every((v) => v.support != null)) {
       part(
@@ -348,6 +366,7 @@ class StabilityEngine {
     }
     if (parts.length < 3) {
       score = null;
+      assessed.clear();
       signals.clear();
       flagged = const {};
       status = 'Need another view or more reps';
@@ -357,10 +376,12 @@ class StabilityEngine {
     final total = parts.fold<int>(0, (s, p) => s + p.weight);
     _duration += dt;
     double penalty = 0, largest = 0;
+    assessed.clear();
     signals.clear();
     final alerts = <int>{};
     status = 'No persistent deviation';
     for (final item in parts) {
+      assessed.add(item.kind);
       final budget = 100 * item.weight / total;
       final loss = budget * item.severity;
       penalty += loss;

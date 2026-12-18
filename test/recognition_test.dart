@@ -61,6 +61,31 @@ Tracking sample(Lift l, bool bent, {bool grip = true}) {
       final straight = l == Lift.press ? bent : !bent;
       put(13, straight ? .4 : .54, straight ? y - .12 : y);
       put(15, .4, l == Lift.pull ? .14 : (straight ? .01 : .14));
+    case Pattern.bench:
+      put(11, .28, .55);
+      put(23, .51, .55);
+      put(13, bent ? .40 : .28, bent ? .56 : .41);
+      put(15, bent ? .4 : .28, bent ? .41 : .26);
+    case Pattern.row:
+      put(11, .28, .37);
+      put(23, .51, .47);
+      put(13, bent ? .43 : .28, bent ? .36 : .52);
+      put(15, bent ? .41 : .28, bent ? .51 : .67);
+    case Pattern.seated:
+      put(25, .60, .47);
+      put(27, bent ? .8 : .6, bent ? .49 : .67);
+    case Pattern.prone:
+      put(11, .18, .55);
+      put(23, .4, .55);
+      put(25, .6, .55);
+      put(27, bent ? .6 : .8, bent ? .35 : .55);
+    case Pattern.calf:
+      put(11, .4, bent ? .21 : .25);
+      put(23, .4, bent ? .43 : .47);
+      put(25, .4, bent ? .62 : .66);
+      put(27, .4, bent ? .81 : .85);
+      put(29, .37, bent ? .81 : .86);
+      put(31, .48, .86);
     case Pattern.extension:
       put(13, .4, .12);
       put(15, bent ? .53 : .4, bent ? .15 : .015);
@@ -71,7 +96,7 @@ Tracking sample(Lift l, bool bent, {bool grip = true}) {
 void main() {
   for (final lift in Lift.values.where((l) => !l.timed)) {
     test('${lift.title} completes two cycles without counting holds', () {
-      final e = ExerciseEngine(lift == Lift.extension ? lift : null);
+      final e = ExerciseEngine();
       int ms = 0;
       void frames(bool bent, int n) {
         for (int i = 0; i < n; i++) {

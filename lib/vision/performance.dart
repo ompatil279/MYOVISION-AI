@@ -11,6 +11,7 @@ bool loweringFirst(Lift lift) => switch (lift) {
   Lift.squat ||
   Lift.lunge ||
   Lift.deadlift ||
+  Lift.bench ||
   Lift.push ||
   Lift.extension => true,
   _ => false,

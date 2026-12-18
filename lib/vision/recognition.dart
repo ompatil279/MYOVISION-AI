@@ -17,12 +17,17 @@ class Cycle {
   final Lift lift;
   int stage = 0, stable = 0, started = 0, last = -1, gripVotes = 0, votes = 0;
   double? low, high;
-  bool tracked = false;
+  bool tracked = false, partial = false;
+  int excursion = 0, returnFrames = 0;
+  double toe = 0;
+
   Map<String, double>? detail;
   double? degrees;
   double wrist = 0, shoulder = 0, scale = 1, score = 0;
   String phase = 'Get ready';
   void reset() {
+    excursion = returnFrames = 0;
+    partial = false;
     stage = stable = gripVotes = votes = 0;
     last = -1;
     degrees = null;
@@ -32,12 +37,11 @@ class Cycle {
   }
 
   bool step(Features f, int ms, bool manual) {
+    partial = false;
     final q = f.quality(lift);
     if (last >= 0 && (ms - last > 550 || ms <= last)) reset();
-    if (q < .45 || !f.matches(lift, false, manual)) {
-      stable = 0;
-      degrees = null;
-      tracked = false;
+    if (!(q >= .45) || !f.matches(lift, false, manual)) {
+      reset();
       phase = 'Adjust position';
       return false;
     }
@@ -47,7 +51,26 @@ class Cycle {
     degrees = angle;
     final progress = (angle - lift.home) / (lift.target - lift.home);
     final home = progress <= 0, peak = progress >= 1;
+    if (stage == 1) {
+      if (q < .8 || ms - prior > 220) {
+        tracked = false;
+      }
+      if (progress >= .35 && !peak) {
+        excursion++;
+        returnFrames = 0;
+      }
+      if (peak) excursion = 0;
+      if (!home) returnFrames = 0;
+      if (home && excursion >= 2) {
+        if (++returnFrames < 2) return false;
+        partial = ms - started >= 300 && ms - started <= 12000 && tracked;
+        excursion = returnFrames = 0;
+      } else if (home) {
+        excursion = 0;
+      }
+    }
     if (stage == 1 && home) {
+      toe = f.j(31).y;
       wrist = f.wrist.y;
       shoulder = f.shoulder.y;
       scale = f.length;
@@ -91,6 +114,7 @@ class Cycle {
       stage = 1;
       started = ms;
       score = q;
+      toe = f.j(31).y;
       wrist = f.wrist.y;
       shoulder = f.shoulder.y;
       scale = f.length;
@@ -102,6 +126,21 @@ class Cycle {
       final handTravel = (wrist - f.wrist.y) / scale,
           bodyTravel = (shoulder - f.shoulder.y) / scale;
       if (!manual) {
+        if (lift == Lift.bench &&
+            (handTravel > -.20 || bodyTravel.abs() > .25)) {
+          return false;
+        }
+        if (lift == Lift.row && (handTravel < .22 || bodyTravel.abs() > .28)) {
+          return false;
+        }
+        if (lift == Lift.calf &&
+            ((toe - f.j(31).y).abs() > .10 * scale || bodyTravel < .045)) {
+          return false;
+        }
+        if (lift == Lift.extension &&
+            (bodyTravel.abs() > .22 || handTravel > -.23)) {
+          return false;
+        }
         if (lift == Lift.press &&
             (handTravel < .42 || bodyTravel.abs() > .32)) {
           return false;
@@ -132,6 +171,7 @@ class Cycle {
     stage = 1;
     phase = 'Ready';
     started = ms;
+    toe = f.j(31).y;
     wrist = f.wrist.y;
     shoulder = f.shoulder.y;
     scale = f.length;
@@ -149,6 +189,8 @@ class ExerciseEngine {
   };
   final details = <Lift, Map<String, Map<String, double>>>{};
   final counts = <Lift, int>{}, lastRep = <Lift, int>{};
+  final partials = <Lift, int>{}, lastPartial = <Lift, int>{};
+  int get incomplete => partials[selected] ?? 0;
   int holdMs = 0, continuous = 0;
   int? previousHold, firstFrame;
   int get reps => counts[selected ?? suggestion] ?? 0;
@@ -176,6 +218,11 @@ class ExerciseEngine {
   }
 
   void update(Tracking p, int ms) {
+    if (!(p.light >= 48 && p.light <= 222)) {
+      interrupt();
+      phase = p.lighting;
+      return;
+    }
     if (!p.visible) {
       interrupt();
       phase = 'Step into view';
@@ -187,11 +234,24 @@ class ExerciseEngine {
     for (final e in cycles.entries) {
       final l = e.key;
       if (manual != null && manual != l) continue;
-      if (manual == null && l == Lift.extension) continue;
+
       for (int i = 0; i < 2; i++) {
         final c = e.value[i];
-        if (!c.step(sides[i], ms, manual != null)) continue;
+        if (!c.step(sides[i], ms, manual != null)) {
+          if (c.partial &&
+              l == selected &&
+              ms - (lastPartial[l] ?? -1000) >= 380 &&
+              ms - (lastRep[l] ?? -1000) >= 380) {
+            partials[l] = (partials[l] ?? 0) + 1;
+            lastPartial[l] = ms;
+          }
+          continue;
+        }
         if (ms - (lastRep[l] ?? -1000) < 380) continue;
+        if (ms - (lastPartial[l] ?? -1000) < 380) {
+          partials[l] = (partials[l] ?? 1) - 1;
+          lastPartial.remove(l);
+        }
         lastRep[l] = ms;
         counts[l] = (counts[l] ?? 0) + 1;
         if (c.detail != null) {

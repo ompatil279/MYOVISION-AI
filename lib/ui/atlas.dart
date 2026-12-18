@@ -12,23 +12,15 @@ import '../vision/loading.dart';
 import '../vision/motion.dart';
 import '../vision/twin.dart';
 
-const palette = [
-  0xffa6abb1,
-  0xff309bff,
-  0xff31d590,
-  0xffffdc40,
-  0xffff8a26,
-  0xffff393d,
-];
+const palette = [0xffa6abb1, 0xff309bff, 0xff31d590, 0xffffdc40, 0xffff8a26];
 const bands = [
-  'Minimal 0–9',
-  'Low 10–29',
+  'Not assessed',
+  'Low 0–29',
   'Moderate 30–49',
-  'Elevated 50–69',
-  'High 70–84',
-  'Very high 85–100',
+  'High 50–69',
+  'Very high 70–100',
 ];
-int band(int v) => [10, 30, 50, 70, 85].where((n) => v >= n).length;
+int band(int v) => 1 + [30, 50, 70].where((n) => v >= n).length;
 typedef Region = ({int bone, int side, String name, int start, int count});
 typedef Link = ({Matrix3 rotation, Vector3 shift});
 
@@ -242,7 +234,7 @@ class AtlasPainter extends CustomPainter {
               Role.primary => 0xff54edce,
               Role.secondary => 0xffb196ff,
               Role.stabiliser => 0xff71bede,
-              _ => part.name.isEmpty ? 0xff465369 : 0xff71829a,
+              _ => part.name.isEmpty ? 0xff465369 : palette.first,
             };
       for (int i = part.start; i < part.start + part.count; i++) {
         final k = i * 3;

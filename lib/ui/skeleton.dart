@@ -8,10 +8,11 @@ class Skeleton extends CustomPainter {
     this.mirror, [
     this.flagged = const <int>{},
     this.cued = const <int>{},
+    this.bones = true,
   ]);
   final Set<int> flagged, cued;
   final Tracking pose;
-  final bool mirror;
+  final bool mirror, bones;
   static const paths = [
     [8, 6, 5, 4, 0, 1, 2, 3, 7],
     [9, 10],
@@ -29,7 +30,7 @@ class Skeleton extends CustomPainter {
       return Offset(p.x * size.width, p.y * size.height);
     }).toList();
     final pen = Paint()..strokeCap = StrokeCap.round;
-    for (final path in paths) {
+    for (final path in bones ? paths : const <List<int>>[]) {
       for (int k = 1; k < path.length; k++) {
         final a = path[k - 1], b = path[k];
         if (!pose.seen(a) || !pose.seen(b)) continue;
@@ -75,6 +76,7 @@ class Skeleton extends CustomPainter {
             ..color = const Color(0xffff603d),
         );
       }
+      if (!bones) continue;
       final r = Tracking.key.contains(i) ? 4.5 : 2.5;
       canvas.drawCircle(points[i], r + 1, pen..color = Colors.black87);
       canvas.drawCircle(
@@ -90,6 +92,7 @@ class Skeleton extends CustomPainter {
 
   @override
   bool shouldRepaint(Skeleton old) =>
+      old.bones != bones ||
       old.cued != cued ||
       old.flagged != flagged ||
       old.pose != pose ||

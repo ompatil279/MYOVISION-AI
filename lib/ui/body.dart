@@ -192,7 +192,7 @@ class _BodyState extends State<Body> {
               ),
               Text(
                 widget.frame?.values.isNotEmpty == true
-                    ? 'Estimated demand · no injury assessment'
+                    ? 'Estimated Muscle Activation'
                     : 'No estimate · check tracking and resistance',
                 textAlign: TextAlign.center,
               ),
@@ -277,10 +277,10 @@ class Legend extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Estimated relative demand',
+            'Estimated Muscle Activation',
             style: Theme.of(context).textTheme.titleMedium,
           ),
-          for (int i = 0; i < 6; i++)
+          for (int i = 0; i < palette.length; i++)
             Row(
               children: [
                 Icon(Icons.circle, color: Color(palette[i])),
@@ -289,7 +289,7 @@ class Legend extends StatelessWidget {
               ],
             ),
           const Text(
-            'Slate means unavailable. Colours describe estimated demand only. Red does not indicate injury or damage. A shared group value uses the highest available side. Compare sides only when separate values appear.',
+            'Grey means unassessed. Colours show a movement-based estimate only, never EMG, measured force or injury risk. A shared group value uses the highest available side. Compare sides only when separate values appear.',
           ),
           const Text(
             'Drag to turn, pinch to zoom, move with two fingers. Double tap to reset. Hidden segments may use a neutral pose.',

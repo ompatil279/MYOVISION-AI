@@ -1,4 +1,6 @@
 import 'design.dart';
+import 'lens.dart';
+import 'atlas.dart' show bands, palette;
 import 'workout.dart';
 import '../vision/performance.dart';
 import '../vision/coach.dart';
@@ -55,7 +57,204 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   Performance performance = Performance();
   Coach coach = Coach();
   final voice = CoachVoice();
-  Timer? stale;
+  bool bones = true, muscles = true, guides = true;
+  Tracking? previous;
+  int? lostSince;
+  int nextPrompt = 0;
+  int lastSample = -1000, goal = 0;
+  Timer? stale, expiry;
+  void options() {
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, refresh) {
+          void change(VoidCallback fn) {
+            setState(fn);
+            refresh(() {});
+          }
+
+          return SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(18, 20, 18, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Camera layers',
+                    style: Theme.of(ctx).textTheme.titleLarge,
+                  ),
+                  SwitchListTile(
+                    title: const Text('Skeleton'),
+                    value: bones,
+                    onChanged: (v) => change(() => bones = v),
+                  ),
+                  SwitchListTile(
+                    title: const Text('Estimated Muscle Activation'),
+                    value: muscles,
+                    onChanged: (v) => change(() => muscles = v),
+                  ),
+                  SwitchListTile(
+                    title: const Text('Visual coaching'),
+                    subtitle: const Text('Voice has its own switch.'),
+                    value: guides,
+                    onChanged: (v) => change(() => guides = v),
+                  ),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 6,
+                    children: [
+                      for (int i = 0; i < palette.length; i++)
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.circle,
+                              size: 13,
+                              color: Color(palette[i]),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(bands[i]),
+                          ],
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Regions show estimated demand, never EMG or measured tension. A shared estimate applies to both sides. Set body weight or paired dumbbells in Body & resistance before starting. Arrows show observed movement. The form score covers movement stability only.',
+                  ),
+                  const Divider(height: 28),
+                  const Text(
+                    'Save automatically after full reps or plank seconds',
+                  ),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final n in [0, 5, 8, 10, 12, 15, 30, 60])
+                        ChoiceChip(
+                          label: Text(n == 0 ? 'Off' : '$n'),
+                          selected: n == goal,
+                          onSelected: (_) => change(() => goal = n),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  const Text(
+                    'Stop if you feel pain, discomfort or dizziness. Rest safely and seek medical advice if symptoms persist. This is fitness guidance only.',
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: FilledButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Done'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget layers(Tracking p, bool active) {
+    final mirror = front && Platform.isAndroid;
+    final l = counter.selected;
+    final heat = active && (counter.manual != null || counter.confidence >= .78)
+        ? loadingModel.tape.live
+        : null;
+    final q = l == null || !p.visible
+        ? null
+        : [for (int i = 0; i < 2; i++) Features(p, i).quality(l)]
+              .reduce((a, b) => a > b ? a : b);
+    Widget tag(String text) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: Colors.black87,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          text,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w600,
+            fontSize: 12,
+          ),
+        ),
+      ),
+    );
+    return ClipRect(
+      child: RepaintBoundary(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (l != null && (muscles || guides))
+              CustomPaint(
+                painter: LensPainter(
+                  p,
+                  mirror,
+                  l,
+                  heat,
+                  muscles,
+                  guides,
+                  previous,
+                ),
+              ),
+            if (bones || guides)
+              CustomPaint(
+                painter: Skeleton(
+                  p,
+                  mirror,
+                  guides ? stability.flagged : const {},
+                  guides
+                      ? coach.current?.joints ?? const <int>{}
+                      : const <int>{},
+                  bones,
+                ),
+              ),
+            if (guides)
+              Positioned(
+                left: 5,
+                right: 5,
+                top: 5,
+                child: Column(
+                  children: [
+                    tag(
+                      '${l?.title ?? "Auto"}  ·  ${l?.timed == true ? "${counter.holdMs ~/ 1000}s" : "${counter.reps} full  ·  ${counter.incomplete} partial"}${goal > 0 ? "  /  $goal" : ""}',
+                    ),
+                    tag(
+                      'Tracking ${q == null ? "—" : "${(100 * q).round()}%"}  ·  Form (stability) ${active ? stability.score?.round() ?? "—" : "—"}/100',
+                    ),
+                    if (active && coach.current != null)
+                      tag(coach.current!.tip),
+                  ],
+                ),
+              ),
+            if (muscles)
+              Positioned(
+                left: 5,
+                right: 5,
+                bottom: 5,
+                child: Center(
+                  child: tag(
+                    'Estimated Muscle Activation  ·  ${heat == null || heat.values.isEmpty
+                        ? "Unassessed"
+                        : heat.values.values.any((v) => v.length == 2)
+                        ? "L/R where available"
+                        : "Shared"}',
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void clearCue() {
     stale?.cancel();
     coach.gap();
@@ -85,7 +284,24 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
       recognition: counter.manual == null ? counter.confidence : 1.0,
     );
     if (previous != null && coach.current == null) voice.stop();
-    if (cue != null) unawaited(voice.say(cue.tip));
+    if (cue != null) {
+      nextPrompt = captureMs + 6500;
+      unawaited(voice.say(cue.tip));
+    }
+    final poorLight = points.lighting != 'Light OK';
+    if (!points.visible ||
+        poorLight ||
+        (counter.selected != null &&
+            stability.workingSide == null &&
+            points.guidance != 'Body in view')) {
+      lostSince ??= captureMs;
+      if (captureMs - lostSince! >= 1600 && captureMs >= nextPrompt) {
+        nextPrompt = captureMs + 12000;
+        unawaited(voice.say(poorLight ? points.lighting : points.guidance));
+      }
+    } else {
+      lostSince = null;
+    }
     stale?.cancel();
     if (coach.reliable) {
       stale = Timer(const Duration(milliseconds: 350), () {
@@ -113,6 +329,8 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
           weight: widget.journal.weight,
           resistance: widget.journal.resistance,
         )
+        ..['partialReps'] = counter.incomplete
+        ..['fullReps'] = counter.reps
         ..['repMetrics'] = counter.details[counter.selected]
         ..['twin'] = widget.journal.twin.encode()
         ..['workout'] = workoutId
@@ -204,6 +422,9 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     stability.gap();
     clearCue();
     if (watch.elapsed == Duration.zero) resetCalibration();
+    expiry?.cancel();
+    lostSince = null;
+    previous = null;
     pose = null;
     if (camera != null) closing = camera!.dispose();
     camera = null;
@@ -303,6 +524,36 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
           final points = await model.run(frame, rotation);
           if (token == generation && cycle == epoch) {
             setState(() {
+              expiry?.cancel();
+              previous =
+                  captureMs - lastSample < 200 &&
+                      lastRotation == rotation &&
+                      previousAspect == points.aspect
+                  ? pose
+                  : null;
+              lastSample = captureMs;
+              expiry = Timer(const Duration(milliseconds: 550), () {
+                if (mounted && token == generation && cycle == epoch) {
+                  setState(() {
+                    pose = null;
+                    previous = null;
+                    counter.interrupt();
+                    stability.gap();
+                    loadingModel.gap();
+                    bio.gap();
+                    clearCue();
+                  });
+                }
+              });
+              if (frameClock.elapsedMilliseconds - captureMs > 300) {
+                pose = null;
+                counter.interrupt();
+                stability.gap();
+                loadingModel.gap();
+                bio.gap();
+                clearCue();
+                return;
+              }
               pose = points;
               if (lastRotation != null &&
                   (lastRotation != rotation ||
@@ -340,6 +591,20 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                   inputs,
                   reps: counter.reps,
                 );
+                if (goal > 0 &&
+                    counter.selected != null &&
+                    seconds >= 1 &&
+                    (counter.selected!.timed ? seconds : counter.reps) >=
+                        goal) {
+                  scheduleMicrotask(() {
+                    if (mounted &&
+                        watch.isRunning &&
+                        cycle == epoch &&
+                        token == generation) {
+                      unawaited(save());
+                    }
+                  });
+                }
               }
             });
           }
@@ -383,6 +648,13 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
       ), metrics: savedReport);
       if (!mounted) return;
       pulse(context, confirm: true);
+      unawaited(
+        voice.say(
+          counter.selected!.timed
+              ? 'Set saved. $seconds seconds. Rest.'
+              : 'Set saved. ${counter.reps} full, ${counter.incomplete} partial. Rest.',
+        ),
+      );
       setState(() {
         sets++;
         saving = false;
@@ -422,6 +694,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
             for (final l in <Lift?>[null, ...Lift.values])
               ListTile(
                 title: Text(l?.title ?? 'Automatic recognition'),
+                subtitle: l == null ? null : Text(l.view),
                 selected: counter.manual == l,
                 leading: Icon(
                   l == null
@@ -519,11 +792,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final active = watch.isRunning;
-    final view = switch (counter.selected) {
-      Lift.lateral || Lift.press || Lift.pull => 'Face the camera',
-      null => 'Keep hands and feet in view',
-      _ => 'Use a side or diagonal view',
-    };
+    final view = counter.selected?.view ?? 'Keep hands and feet in view';
     if (resting) {
       final left = rest.remaining(frameClock.elapsedMilliseconds);
       return Scaffold(
@@ -591,6 +860,12 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                         ),
                     ],
                   ),
+                  if (savedReport != null &&
+                      savedReport!['fullReps'] + savedReport!['partialReps'] >
+                          0)
+                    Text(
+                      "${savedReport!['fullReps']} full  ·  ${savedReport!['partialReps']} partial",
+                    ),
                   TextButton.icon(
                     onPressed: () => showMetrics(context, savedReport!),
                     icon: const Icon(Icons.insights),
@@ -675,6 +950,11 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
           ),
           actions: [
             IconButton(
+              tooltip: 'Camera layers and goal',
+              icon: const Icon(Icons.layers_outlined),
+              onPressed: options,
+            ),
+            IconButton(
               tooltip: showAtlas ? 'Show camera' : 'Show live muscle map',
               onPressed: () => setState(() => showAtlas = !showAtlas),
               icon: Icon(showAtlas ? Icons.videocam : Icons.view_in_ar),
@@ -700,15 +980,24 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         ),
         body: SafeArea(
           child: WorkoutDeck(
-            coach: CoachBar(
-              coach,
-              voice,
-              active: active,
-              onToggle: () => setState(voice.toggle),
-              onVariation: watch.elapsed == Duration.zero && !active
-                  ? (v) => setState(() => coach = Coach(v))
-                  : null,
-            ),
+            coach: !guides
+                ? IconButton(
+                    onPressed: () => setState(voice.toggle),
+                    tooltip: "Voice coaching",
+                    icon: Icon(
+                      voice.enabled ? Icons.volume_up : Icons.volume_off,
+                      color: Colors.white,
+                    ),
+                  )
+                : CoachBar(
+                    coach,
+                    voice,
+                    active: active,
+                    onToggle: () => setState(voice.toggle),
+                    onVariation: watch.elapsed == Duration.zero && !active
+                        ? (v) => setState(() => coach = Coach(v))
+                        : null,
+                  ),
             preview: loading || saving
                 ? const CircularProgressIndicator(color: mint)
                 : error != null
@@ -738,22 +1027,8 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                   )
                 : CameraPreview(
                     camera!,
-                    child: pose == null
-                        ? null
-                        : ClipRect(
-                            child: RepaintBoundary(
-                              child: CustomPaint(
-                                painter: Skeleton(
-                                  pose!,
-                                  front && Platform.isAndroid,
-                                  stability.flagged,
-                                  coach.current?.joints ?? const <int>{},
-                                ),
-                              ),
-                            ),
-                          ),
+                    child: pose == null ? null : layers(pose!, active),
                   ),
-
             reps: counter.reps,
             set: sets + 1,
             time: clock(seconds),
@@ -776,7 +1051,9 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                 ? 'Check camera access'
                 : pose != null && pose!.guidance != 'Body in view'
                 ? pose!.guidance
-                : active && stability.flagged.isNotEmpty
+                : pose != null && pose!.lighting != 'Light OK'
+                ? pose!.lighting
+                : guides && active && stability.flagged.isNotEmpty
                 ? stability.status
                 : active && counter.manual == null
                 ? 'Match ${(counter.confidence * 100).round()}%   ·   ${pose?.lighting ?? view}'

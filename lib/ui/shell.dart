@@ -1,3 +1,4 @@
+import 'guide.dart';
 import 'sync.dart';
 import 'design.dart';
 import 'analytics.dart';
@@ -503,7 +504,7 @@ class _ShellState extends State<Shell> {
                   }),
                 ),
                 title: Text(x.title),
-                subtitle: Text('${x.primary} · ${x.secondary}'),
+                subtitle: Text('${x.primary} · ${x.secondary}\n${x.view}'),
                 trailing: IconButton(
                   tooltip: 'Start ${x.title}',
                   icon: Icon(
@@ -526,6 +527,7 @@ class _ShellState extends State<Shell> {
 
   List<Widget> muscles() => [
     selector(),
+    MotionGuide(lift, key: ValueKey(lift)),
     const SizedBox(height: 16),
     panel(
       Column(

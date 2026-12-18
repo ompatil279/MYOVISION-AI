@@ -81,6 +81,11 @@ class _Travel {
 
 String pathTip(Lift lift) => switch (lift) {
   Lift.curl || Lift.hammer => 'Keep your upper arm steady as you curl.',
+  Lift.bench => 'Return the weights along a consistent path.',
+  Lift.row => 'Keep your torso still as you draw your elbows back.',
+  Lift.legExtension => 'Keep your thighs resting on the seat.',
+  Lift.legCurl => 'Keep your hips still while bending your knees.',
+  Lift.calf => 'Raise and lower your heels without bouncing.',
   Lift.extension => 'Keep your elbows steady as you straighten your arms.',
   Lift.squat ||
   Lift.lunge => 'Try following the same knee path on the way back.',
@@ -103,7 +108,11 @@ class Coach {
   int? _last, _sinceClear;
   int _until = 0, _next = 0, _usable = 0;
   bool reliable = false;
+  PatternFlag? recovery;
+  int? clearSince;
   void gap() {
+    recovery = null;
+    clearSince = null;
     _since.clear();
     for (final t in _travel) {
       t.clear();
@@ -167,7 +176,9 @@ class Coach {
       current = null;
     }
     Cue? candidate;
+    PatternFlag? issue;
     final joint = switch (lift.metric) {
+      Metric.ankle => 27,
       Metric.elbow => 13,
       Metric.knee => 25,
       Metric.shoulder => 11,
@@ -246,6 +257,7 @@ class Coach {
         ),
         _ => (elbow ? 'Elbow drift' : 'Path change', pathTip(lift)),
       };
+      if (candidate == null) issue = kind;
       candidate ??= (
         title: title,
         tip: tip,
@@ -255,7 +267,29 @@ class Coach {
             : '${side == 0 ? "Left" : "Right"} side · repeated across frames',
       );
     }
-    if (candidate == null) return null;
+    if (candidate == null) {
+      if (recovery == null ||
+          !stability.assessed.contains(recovery) ||
+          stability.score == null ||
+          stability.signals.isNotEmpty ||
+          stability.score! < 85) {
+        clearSince = null;
+        return null;
+      }
+      clearSince ??= ms;
+      if (ms < _next || ms - clearSince! < 1600) return null;
+      recovery = null;
+      clearSince = null;
+      _until = ms + 1800;
+      _next = ms + 2000;
+      return current = (
+        title: 'Steadier movement',
+        tip: 'Better control. Keep that rhythm.',
+        joints: <int>{},
+        evidence: 'Stable tracking after correction',
+      );
+    }
+    clearSince = null;
     final cue = candidate;
     final item = _findings.putIfAbsent(
       cue.title,
@@ -272,6 +306,7 @@ class Coach {
     }
     item['last'] = ms;
     if (ms < _next) return null;
+    recovery = issue;
     current = cue;
     _until = ms + 3500;
     _next = ms + 6500;

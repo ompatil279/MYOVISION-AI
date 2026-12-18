@@ -108,6 +108,33 @@ const anatomy = <Lift, List<Muscle>>{
     ('Rotator cuff', t, brace),
     ('Quadriceps', t, brace),
   ],
+  Lift.bench: [
+    ('Pectoralis major', p, mainDrive),
+    ('Triceps', s, Driver.elbow),
+    ('Anterior deltoid', s, mainDrive),
+    ('Rotator cuff', t, brace),
+  ],
+  Lift.row: [
+    ('Latissimus dorsi', p, mainDrive),
+    ('Biceps brachii', s, Driver.elbow),
+    ('Lower trapezius', s, mainDrive),
+    ('Spinal erectors', t, brace),
+  ],
+  Lift.legExtension: [
+    ('Quadriceps', p, mainDrive),
+    ('Abdominals', s, brace),
+    ('Obliques', t, brace),
+  ],
+  Lift.legCurl: [
+    ('Hamstrings', p, mainDrive),
+    ('Gastrocnemius', s, mainDrive),
+    ('Abdominals', t, brace),
+  ],
+  Lift.calf: [
+    ('Gastrocnemius', p, mainDrive),
+    ('Soleus', s, mainDrive),
+    ('Gluteus medius', t, brace),
+  ],
   Lift.extension: [
     ('Triceps', p, mainDrive),
     ('Anconeus', s, mainDrive),
@@ -147,6 +174,16 @@ class Inputs {
       setup == Setup.pair && kg != null && kg!.isFinite && kg! > 0;
   double? mass(Lift l) {
     if (handLift(l)) return paired ? kg : null;
+    if (l == Lift.legCurl || l == Lift.legExtension) {
+      // Unresisted shank and foot only. Machine lever and pad forces are unknown.
+      return setup == Setup.body &&
+              (kg == null || kg == 0) &&
+              body != null &&
+              body!.isFinite &&
+              body! > 0
+          ? body
+          : null;
+    }
     if (body == null || !body!.isFinite || body! <= 0) return null;
     if (setup == Setup.body && (kg == null || kg == 0) && l != Lift.deadlift) {
       return body;
@@ -164,11 +201,15 @@ class Inputs {
   }
 }
 
+bool shoulderLoad(Lift l) =>
+    l == Lift.lateral || l == Lift.press || l == Lift.bench || l == Lift.row;
 bool handLift(Lift l) => const [
   Lift.curl,
   Lift.hammer,
   Lift.lateral,
   Lift.press,
+  Lift.bench,
+  Lift.row,
   Lift.extension,
 ].contains(l);
 
@@ -188,21 +229,17 @@ SideLoad? estimate(Features f, Lift l, Inputs input) {
   double drive, hip = 0, knee = 0, stability, grasp, elbow = 0;
   double? torque;
   if (handLift(l)) {
-    final pivot = l == Lift.lateral || l == Lift.press ? f.shoulder : f.elbow;
+    final pivot = shoulderLoad(l) ? f.shoulder : f.elbow;
     final dx = (f.wrist.x - pivot.x).abs();
-    final reach = l == Lift.lateral || l == Lift.press
+    final reach = shoulderLoad(l)
         ? xy(f.shoulder).distanceTo(xy(f.elbow)) +
               xy(f.elbow).distanceTo(xy(f.wrist))
         : xy(f.elbow).distanceTo(xy(f.wrist));
     if (reach < .035) return null;
     final ratio = unit(dx / reach);
     // Per-hand external mass relative to a 5 kg display reference.
-    drive =
-        mass /
-        10 *
-        ratio *
-        input.twin.lever(l == Lift.lateral || l == Lift.press, input.height);
-    if (l == Lift.press) {
+    drive = mass / 10 * ratio * input.twin.lever(shoulderLoad(l), input.height);
+    if (l == Lift.press || l == Lift.bench || l == Lift.row) {
       final forearm = xy(f.elbow).distanceTo(xy(f.wrist));
       if (forearm < .035) return null;
       elbow =
@@ -225,6 +262,14 @@ SideLoad? estimate(Features f, Lift l, Inputs input) {
       hip = ratio * (.7 * unit((175 - f.hinge) / 95) + .6 * trunk);
       knee = ratio * (.75 * unit((175 - f.knee) / 90) + .5 * shin);
       drive = max(hip, knee);
+    } else if (l == Lift.legExtension || l == Lift.legCurl) {
+      final shin = xy(f.j(25)).distanceTo(xy(f.ankle));
+      if (shin < .05) return null;
+      drive = ratio * unit((f.ankle.x - f.j(25).x).abs() / shin);
+    } else if (l == Lift.calf) {
+      final foot = xy(f.j(31)).distanceTo(xy(f.ankle));
+      if (foot < .035) return null;
+      drive = ratio * unit((f.j(31).x - f.ankle.x).abs() / foot);
     } else if (l == Lift.push) {
       drive = ratio * pushSupport(f.arm) * (.5 + progress);
     } else if (l == Lift.pull) {
@@ -283,7 +328,7 @@ class LoadSet {
   }
 
   void add(Tracking frame, int ms, Inputs input) {
-    if (!frame.visible) {
+    if (!frame.visible || !(frame.light >= 48 && frame.light <= 222)) {
       gap();
       return;
     }
@@ -311,7 +356,8 @@ class LoadSet {
         lift == Lift.push ||
         lift == Lift.press;
     heat = const {};
-    if (!continuous || !active) {
+    // Suppress fast jumps in normalized excursion instead of boosting demand.
+    if (!continuous || !active || delta.abs() / dt > 12) {
       pairedRun = 0;
       current = null;
       return;
@@ -428,9 +474,7 @@ class LoadSet {
             ],
       ],
       'trend': ok ? trend.toList() : <double>[],
-      'joint': lift == Lift.lateral || lift == Lift.press
-          ? 'Shoulder'
-          : 'Elbow',
+      'joint': shoulderLoad(lift) ? 'Shoulder' : 'Elbow',
       'moments': [
         for (final m in moments)
           ok && inputs.scale != null && inputs.plane ? m.high : null,

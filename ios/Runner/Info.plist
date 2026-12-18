@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>NSCameraUsageDescription</key>
-    <string>Estimate movement during a workout on this device.</string>
+    <string>Track your movement and display coaching cues on this device. Workout video is not saved.</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>Camera plugin compatibility. Audio recording is disabled.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

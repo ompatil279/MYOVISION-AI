@@ -2,9 +2,23 @@ import 'dart:math';
 
 import 'tracking.dart';
 
-enum Metric { elbow, knee, shoulder, hip, hold }
+enum Metric { elbow, knee, shoulder, hip, ankle, hold }
 
-enum Pattern { curl, push, legs, overhead, raise, hinge, plank, extension }
+enum Pattern {
+  curl,
+  push,
+  legs,
+  overhead,
+  raise,
+  hinge,
+  plank,
+  extension,
+  bench,
+  row,
+  seated,
+  prone,
+  calf,
+}
 
 // Stable enum names are persisted in SQLite. Each row supplies the two
 // endpoints, the posture predicate and the phase labels for a movement.
@@ -119,6 +133,61 @@ enum Lift {
     'Holding',
     'Rest',
   ),
+  bench(
+    'Bench press',
+    'Chest',
+    'Triceps',
+    Metric.elbow,
+    Pattern.bench,
+    150,
+    105,
+    'Lowering',
+    'Pressing',
+  ),
+  row(
+    'Bent-over row',
+    'Back',
+    'Biceps',
+    Metric.elbow,
+    Pattern.row,
+    148,
+    96,
+    'Rowing',
+    'Lowering',
+  ),
+  legExtension(
+    'Seated leg extension',
+    'Quadriceps',
+    'Core support',
+    Metric.knee,
+    Pattern.seated,
+    108,
+    153,
+    'Extending',
+    'Lowering',
+  ),
+  legCurl(
+    'Prone leg curl',
+    'Hamstrings',
+    'Calves',
+    Metric.knee,
+    Pattern.prone,
+    155,
+    108,
+    'Curling',
+    'Lowering',
+  ),
+  calf(
+    'Calf raise',
+    'Calves',
+    'Soleus',
+    Metric.ankle,
+    Pattern.calf,
+    101,
+    117,
+    'Rising',
+    'Lowering',
+  ),
   extension(
     'Triceps extension',
     'Triceps',
@@ -152,6 +221,20 @@ enum Lift {
     Metric.shoulder => 'Shoulder',
     Metric.hip => 'Hip',
     Metric.hold => 'Hold',
+    Metric.ankle => 'Ankle',
+  };
+  String get view => switch (this) {
+    Lift.lateral ||
+    Lift.press ||
+    Lift.pull => 'Front • show both hands overhead',
+    Lift.calf => 'Side • include heels and toes',
+    Lift.bench => 'Side • include bench, shoulders and wrists',
+    Lift.row => 'Side • show inclined torso and both weights',
+    Lift.legExtension => 'Side • show seated hip, knee and ankle',
+    Lift.legCurl => 'Side • lie face down, feet in view',
+    Lift.curl || Lift.hammer => 'Diagonal • keep hands and elbows visible',
+    Lift.extension => 'Side • include hands above head',
+    _ => 'Side • keep shoulders to feet visible',
   };
   bool get timed => metric == Metric.hold;
 }
@@ -218,13 +301,15 @@ class Features {
   double value(Lift l) => switch (l.metric) {
     Metric.elbow => arm,
     Metric.knee => knee,
+    Metric.ankle => bend(j(25), ankle, j(31)),
     Metric.hip => hinge,
     Metric.shoulder => raise,
     Metric.hold => hinge,
   };
   double quality(Lift l) {
     final ids = switch (l.pattern) {
-      Pattern.legs => [11, 23, 25, 27],
+      Pattern.calf => [11, 23, 25, 27, 29, 31],
+      Pattern.seated || Pattern.prone || Pattern.legs => [11, 23, 25, 27],
       Pattern.hinge => [11, 23, 25, 27, 15],
       Pattern.plank || Pattern.push => [11, 13, 15, 23, 25, 27],
       _ => [11, 13, 15, 23],
@@ -236,6 +321,28 @@ class Features {
   bool matches(Lift l, bool peak, bool manual) {
     final upright = vertical > .68;
     return switch (l.pattern) {
+      Pattern.bench =>
+        vertical.abs() < .43 && wrist.y < shoulder.y && wrist.y < elbow.y,
+      Pattern.row =>
+        vertical.abs() < .6 &&
+            (vertical > .13 || !straight) &&
+            wrist.y > shoulder.y &&
+            elbow.y > wrist.y - length * 1.15 &&
+            (!peak || elbow.y < wrist.y),
+      Pattern.seated =>
+        upright &&
+            hinge < 125 &&
+            (j(25).y - hip.y).abs() < length * .44 &&
+            (j(25).x - hip.x).abs() > length * .36,
+      Pattern.prone =>
+        vertical.abs() < .4 &&
+            hinge > 145 &&
+            (!peak || ankle.y < j(25).y - .32 * length),
+      Pattern.calf =>
+        upright &&
+            knee > 153 &&
+            (j(31).x - j(29).x).abs() > length * .18 &&
+            (!peak || j(29).y < j(31).y - length * .06),
       Pattern.curl =>
         upright && elbow.y > shoulder.y + length * .26 && raise < 50,
       Pattern.push => horizontal && wrist.y > shoulder.y,
