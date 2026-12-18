@@ -16,6 +16,22 @@ For development, install Flutter 3.50.3 and check `flutter doctor`. Use JDK 21 a
 4. Use one exercise per set. The selected exercise stays locked until you save or change selection. A sustained high plank may resolve to a push-up on completion of the first rep. Pause and lens switching cancel partial reps. Planks record tracked hold time. Other sets record active duration and estimated reps.
 5. Save set writes to local history, releases the camera and starts a 60-second rest. Choose 30, 60, 90 or 120 seconds to restart the countdown. Skip rest or start the next set when ready. Finish workout opens History.
 
+## Phase 8 of 14 · Workout coach
+
+Choose a movement variation from the sliders beside Coach before pressing Start. Standard uses the exercise defaults. Alternating sides suppresses simultaneous symmetry cues. Planned pauses suppresses tempo cues. Partial range suppresses shortening cues. These choices affect coach feedback only. The original counter and experimental stability report keep their own definitions.
+
+The camera view shows a mint ring for the current cue. The speaker toggles English speech during the workout. Android selects an installed voice declared to work offline. iOS uses system speech synthesis. If a voice cannot be prepared, read the on-screen cue. Only short cue text goes to speech synthesis. Saving a set stores the technique summary locally alongside the existing motion report. Tap Movement report during rest or open the saved session to review it.
+
+### How the coach decides
+
+- The existing on-device pose networks feed deterministic coaching rules. These use the projected view and cannot determine intent. Automatic matches below .78, exercise-specific joint scores below .80, poor lighting, incomplete geometry and stale frames suppress guidance. Manual selection skips only the automatic match gate.
+- The [stability engine](STABILITY.md) supplies typed torso, alignment, path, support and bilateral events. The coach waits for 850 ms of clear tracking and at least 320 ms of sustained signal. It displays one cue for up to 3.5 seconds and allows at least 6.5 seconds between spoken cues. Pause, tracking loss and session changes clear active feedback.
+- Each side learns its own median excursion and movement duration from the first three qualifying cycles in this set. A three-sample median filters landmark jitter. A cycle starts after 15% of the exercise's nominal excursion and ends after two observations back within 10% of the start. The reference requires at least 85% of the nominal excursion. Shorter returns can be analysed without changing the rep count. Holds have no rep baseline.
+- A shortening cue needs a drop greater than 24% and 12 degrees. A tempo cue needs a duration change greater than 32% and 350 ms. These are experimental sensitivity settings. Use the same camera position. Intentional changes, occlusion and projection can affect comparisons.
+- The review ranks cue episodes by frequency. A continuous signal counts once until it has been absent for four seconds. The report includes the first observation for each episode type's latest occurrence and a next-set suggestion. No cue does not establish good technique. The app cannot diagnose conditions or guarantee injury prevention.
+
+Run `flutter test test/coach_test.dart` for synthetic checks. On phones, check installed English speech in airplane mode, volume and mute, interruptions, camera occlusion, lens changes, automatic recognition and stored reports. Test expected variations against annotated exercise recordings before relying on the thresholds.
+
 ## Phase 7 of 14 · Interactive muscle atlas
 
 Open Muscles to inspect exercise targets. Drag to turn, pinch or tap +/− to zoom, pan with two fingers and double-tap to reset. Front and Back orient to the torso at the time of the tap. Tap a visible region or choose its name to read the function and exercise role. The guide uses role colours.

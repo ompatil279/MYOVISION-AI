@@ -1,3 +1,5 @@
+import '../vision/coach.dart';
+import 'coaching.dart';
 import '../vision/stability.dart';
 import '../vision/loading.dart';
 import 'metrics.dart';
@@ -46,6 +48,38 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   Calibration calibration = Calibration();
   late Biomechanics bio = Biomechanics(calibration, widget.journal.height);
   StabilityEngine stability = StabilityEngine();
+  Coach coach = Coach();
+  final voice = CoachVoice();
+  Timer? stale;
+  void clearCue() {
+    stale?.cancel();
+    coach.gap();
+    voice.stop();
+  }
+
+  void updateCoach(Tracking points, int captureMs) {
+    final previous = coach.current;
+    if (frameClock.elapsedMilliseconds - captureMs > 300) {
+      clearCue();
+      return;
+    }
+    final cue = coach.add(
+      points,
+      captureMs,
+      counter.selected,
+      stability,
+      recognition: counter.manual == null ? counter.confidence : 1.0,
+    );
+    if (previous != null && coach.current == null) voice.stop();
+    if (cue != null) unawaited(voice.say(cue.tip));
+    stale?.cancel();
+    if (coach.reliable) {
+      stale = Timer(const Duration(milliseconds: 350), () {
+        if (mounted) setState(clearCue);
+      });
+    }
+  }
+
   bool showAtlas = false;
   LoadEngine loadingModel = LoadEngine();
   Inputs get inputs => Inputs(
@@ -63,6 +97,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
           weight: widget.journal.weight,
           resistance: widget.journal.resistance,
         )
+        ..['coach'] = coach.report()
         ..['heat'] = loadingModel.tape.report()
         ..['stability'] = stability.report()
         ..['loading'] = loadingModel.set?.report(
@@ -87,6 +122,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
       bio.gap();
       loadingModel.gap();
       stability.gap();
+      clearCue();
     });
     await showMetrics(context, snapshot());
   }
@@ -129,6 +165,9 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    voice.prepare().then((_) {
+      if (mounted) setState(() {});
+    });
     WidgetsBinding.instance.addObserver(this);
     timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted && (watch.isRunning || resting)) setState(() {});
@@ -143,6 +182,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     bio.gap();
     loadingModel.gap();
     stability.gap();
+    clearCue();
     if (watch.elapsed == Duration.zero) resetCalibration();
     pose = null;
     if (camera != null) closing = camera!.dispose();
@@ -251,6 +291,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                 bio.gap();
                 loadingModel.gap();
                 stability.gap();
+                clearCue();
                 counter.interrupt();
               }
               lastRotation = rotation;
@@ -267,6 +308,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                   counter.selected,
                   counter.reps,
                 );
+                updateCoach(points, captureMs);
                 loadingModel.add(
                   points,
                   captureMs,
@@ -322,6 +364,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         resting = true;
         rest.start(frameClock.elapsedMilliseconds);
         counter = ExerciseEngine(counter.manual);
+        coach = Coach(coach.variation);
         watch.reset();
         stability = StabilityEngine();
         loadingModel = LoadEngine();
@@ -408,6 +451,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         bio.gap();
         loadingModel.gap();
         stability.gap();
+        clearCue();
         setState(() {});
         final discard = await showDialog<bool>(
           context: context,
@@ -457,6 +501,8 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                       epoch++;
                       if (loadingModel.set != null) loadingModel = LoadEngine();
                       stability = StabilityEngine();
+                      clearCue();
+                      coach = Coach(coach.variation);
                       counter.choose(
                         v == 'auto' ? null : Lift.values.byName(v!),
                       );
@@ -491,6 +537,15 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         body: SafeArea(
           child: Column(
             children: [
+              CoachBar(
+                coach,
+                voice,
+                active: active,
+                onToggle: () => setState(voice.toggle),
+                onVariation: watch.elapsed == Duration.zero && !active
+                    ? (v) => setState(() => coach = Coach(v))
+                    : null,
+              ),
               Expanded(
                 child: Center(
                   child: loading || saving
@@ -530,6 +585,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                                         pose!,
                                         front && Platform.isAndroid,
                                         stability.flagged,
+                                        coach.current?.joints ?? const <int>{},
                                       ),
                                     ),
                                   ),
@@ -623,6 +679,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                                       bio.gap();
                                       loadingModel.gap();
                                       stability.gap();
+                                      clearCue();
                                     } else {
                                       watch.start();
                                     }

@@ -29,7 +29,25 @@ typedef _Frame = ({
   double? asym,
   bool frontal,
 });
-typedef _Part = ({String label, double severity, int weight, Set<int> ids});
+
+enum PatternFlag {
+  oscillation,
+  speed,
+  path,
+  sway,
+  alignment,
+  support,
+  difference,
+  tempo,
+}
+
+typedef _Part = ({
+  PatternFlag kind,
+  String label,
+  double severity,
+  int weight,
+  Set<int> ids,
+});
 
 double _range(List<double> x) => x.reduce(max) - x.reduce(min);
 double _span(List<double> x) {
@@ -45,6 +63,8 @@ class StabilityEngine {
   final _intervals = <double>[];
   final _loss = <String, double>{}, _available = <String, double>{};
   Set<int> flagged = const {};
+  final signals = <PatternFlag, Set<int>>{};
+  int? get workingSide => _side;
   double? score;
   String status = 'Waiting for movement';
 
@@ -53,6 +73,7 @@ class StabilityEngine {
     _side = null;
     _lastRep = null;
     _intervals.clear();
+    signals.clear();
     flagged = const {};
     score = null;
     status = reason;
@@ -165,6 +186,7 @@ class StabilityEngine {
     }
     if (!lift.timed && _range(angles) < 10) {
       score = null;
+      signals.clear();
       flagged = const {};
       status = 'Waiting for movement';
       return;
@@ -196,6 +218,7 @@ class StabilityEngine {
     final name = lift.timed ? 'Hip' : lift.joint;
     final prefix = side == 0 ? 'Left' : 'Right';
     void part(
+      PatternFlag kind,
       String label,
       num value,
       num dead,
@@ -204,6 +227,7 @@ class StabilityEngine {
       Set<int> ids,
     ) {
       parts.add((
+        kind: kind,
         label: label,
         severity: ((value - dead) / width).clamp(0.0, 1.0),
         weight: weight,
@@ -211,10 +235,17 @@ class StabilityEngine {
       ));
     }
 
-    part('$prefix $name · oscillation', turns, lift.timed ? 0 : 2, 3, 18, {
-      joint + side,
-    });
     part(
+      PatternFlag.oscillation,
+      '$prefix $name · oscillation',
+      turns,
+      lift.timed ? 0 : 2,
+      3,
+      18,
+      {joint + side},
+    );
+    part(
+      PatternFlag.speed,
       '$prefix $name · speed changes',
       changes[(changes.length * .75).floor()],
       lift.timed ? 28 : 65,
@@ -232,6 +263,7 @@ class StabilityEngine {
         25: 'knee',
       }[laneId];
       part(
+        PatternFlag.path,
         '$prefix $segment · path drift',
         _span(_frames.map((v) => v.lane).toList()),
         spec.lane,
@@ -250,6 +282,7 @@ class StabilityEngine {
         residuals.add((expected - b.lane).abs());
       }
       part(
+        PatternFlag.path,
         '$prefix knee · uneven path',
         median(residuals),
         spec.lane / 2,
@@ -260,11 +293,17 @@ class StabilityEngine {
     }
     final leanSeries = _frames.map((v) => v.lean).toList();
     if (!legs || front) {
-      part('$prefix torso · sway', _span(leanSeries), spec.tilt, 22, 14, {
-        11 + side,
-        23 + side,
-      });
       part(
+        PatternFlag.sway,
+        '$prefix torso · sway',
+        _span(leanSeries),
+        spec.tilt,
+        22,
+        14,
+        {11 + side, 23 + side},
+      );
+      part(
+        PatternFlag.alignment,
         floor ? '$prefix hip · possible bend' : '$prefix trunk · possible lean',
         median(leanSeries.map((v) => v.abs()).toList()),
         spec.tilt,
@@ -275,6 +314,7 @@ class StabilityEngine {
     }
     if (_frames.every((v) => v.support != null)) {
       part(
+        PatternFlag.support,
         '$prefix hip · drift relative to ${anchor == 15 ? "hand" : "foot"}',
         _span(_frames.map((v) => v.support!).toList()),
         spec.lane + .06,
@@ -285,6 +325,7 @@ class StabilityEngine {
     }
     if (_frames.every((v) => v.asym != null)) {
       part(
+        PatternFlag.difference,
         'Both $name angles · difference',
         median(_frames.map((v) => v.asym!).toList()),
         15,
@@ -295,10 +336,19 @@ class StabilityEngine {
     }
     final repeat = consistency(_intervals);
     if (repeat != null) {
-      part('Whole rep · timing variation', 100 - repeat, 10, 25, 10, {});
+      part(
+        PatternFlag.tempo,
+        'Whole rep · timing variation',
+        100 - repeat,
+        10,
+        25,
+        10,
+        {},
+      );
     }
     if (parts.length < 3) {
       score = null;
+      signals.clear();
       flagged = const {};
       status = 'Need another view or more reps';
       return;
@@ -307,6 +357,7 @@ class StabilityEngine {
     final total = parts.fold<int>(0, (s, p) => s + p.weight);
     _duration += dt;
     double penalty = 0, largest = 0;
+    signals.clear();
     final alerts = <int>{};
     status = 'No persistent deviation';
     for (final item in parts) {
@@ -316,6 +367,7 @@ class StabilityEngine {
       _loss[item.label] = (_loss[item.label] ?? 0) + dt * loss;
       _available[item.label] = (_available[item.label] ?? 0) + dt * budget;
       if (item.severity >= .3) {
+        signals[item.kind] = item.ids;
         alerts.addAll(item.ids);
         if (loss > largest) {
           largest = loss;

@@ -3,8 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import '../vision/tracking.dart';
 
 class Skeleton extends CustomPainter {
-  Skeleton(this.pose, this.mirror, [this.flagged = const <int>{}]);
-  final Set<int> flagged;
+  Skeleton(
+    this.pose,
+    this.mirror, [
+    this.flagged = const <int>{},
+    this.cued = const <int>{},
+  ]);
+  final Set<int> flagged, cued;
   final Tracking pose;
   final bool mirror;
   static const paths = [
@@ -46,7 +51,21 @@ class Skeleton extends CustomPainter {
     }
     for (int i = 0; i < points.length; i++) {
       if (!pose.seen(i)) continue;
-      if (flagged.contains(i)) {
+      if (cued.contains(i)) {
+        canvas.drawCircle(
+          points[i],
+          17,
+          Paint()..color = const Color(0x4858f2d0),
+        );
+        canvas.drawCircle(
+          points[i],
+          14,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3
+            ..color = const Color(0xff63f4cf),
+        );
+      } else if (flagged.contains(i)) {
         canvas.drawCircle(
           points[i],
           10,
@@ -71,5 +90,8 @@ class Skeleton extends CustomPainter {
 
   @override
   bool shouldRepaint(Skeleton old) =>
-      old.flagged != flagged || old.pose != pose || old.mirror != mirror;
+      old.cued != cued ||
+      old.flagged != flagged ||
+      old.pose != pose ||
+      old.mirror != mirror;
 }
