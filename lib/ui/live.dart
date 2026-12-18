@@ -1,3 +1,4 @@
+import '../vision/performance.dart';
 import '../vision/coach.dart';
 import 'coaching.dart';
 import '../vision/stability.dart';
@@ -48,12 +49,14 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   Calibration calibration = Calibration();
   late Biomechanics bio = Biomechanics(calibration, widget.journal.height);
   StabilityEngine stability = StabilityEngine();
+  Performance performance = Performance();
   Coach coach = Coach();
   final voice = CoachVoice();
   Timer? stale;
   void clearCue() {
     stale?.cancel();
     coach.gap();
+    performance.gap();
     voice.stop();
   }
 
@@ -63,6 +66,14 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
       clearCue();
       return;
     }
+    performance.add(
+      points,
+      captureMs,
+      counter.selected,
+      stability,
+      confidence: counter.manual == null ? counter.confidence : 1.0,
+      variation: coach.variation,
+    );
     final cue = coach.add(
       points,
       captureMs,
@@ -97,6 +108,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
           weight: widget.journal.weight,
           resistance: widget.journal.resistance,
         )
+        ..['performance'] = performance.report(coach.variation)
         ..['coach'] = coach.report()
         ..['heat'] = loadingModel.tape.report()
         ..['stability'] = stability.report()
@@ -365,6 +377,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         rest.start(frameClock.elapsedMilliseconds);
         counter = ExerciseEngine(counter.manual);
         coach = Coach(coach.variation);
+        performance = Performance();
         watch.reset();
         stability = StabilityEngine();
         loadingModel = LoadEngine();
@@ -503,6 +516,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                       stability = StabilityEngine();
                       clearCue();
                       coach = Coach(coach.variation);
+                      performance = Performance();
                       counter.choose(
                         v == 'auto' ? null : Lift.values.byName(v!),
                       );

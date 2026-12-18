@@ -16,6 +16,21 @@ For development, install Flutter 3.50.3 and check `flutter doctor`. Use JDK 21 a
 4. Use one exercise per set. The selected exercise stays locked until you save or change selection. A sustained high plank may resolve to a push-up on completion of the first rep. Pause and lens switching cancel partial reps. Planks record tracked hold time. Other sets record active duration and estimated reps.
 5. Save set writes to local history, releases the camera and starts a 60-second rest. Choose 30, 60, 90 or 120 seconds to restart the countdown. Skip rest or start the next set when ready. Finish workout opens History.
 
+## Phase 9 of 14 · Movement-based fatigue indicators
+
+Open Movement report during a pause, during rest or from a saved set. Choose a side when both are available. Tap a metric to change the chart and tap a bar for a cycle or hold window. Mint marks the first three usable samples and lavender marks the last three. Middle samples remain visible. With fewer than six usable samples on that side, the app shows measurements and withholds the comparison.
+
+These are changes in visible movement. They do not establish physiological fatigue or indicate failure or remaining repetitions. Technique choices, viewing angle, resistance changes, pauses and tracking errors can produce similar patterns. Compare like movements within one set.
+
+- The first three cycles establish separate personal reference medians per side. The same summaries are calculated for the last three cycles. Variability uses the population standard deviation divided by the mean of each group, expressed as a percentage. Three observations are descriptive only.
+- A median over three frames filters the primary projected angle. Analysis starts near the exercise's usual starting position and follows the turn and return. A cycle can finish short of the exercise counter's nominal target. Excursions below 35% of nominal range and cycles outside 0.4–12 seconds are excluded. Usable cycles and counted reps can differ.
+- Movement speed divides the summed outward and return angular excursions by their moving time. Concentric and eccentric labels are inferred from the exercise and direction. Squats, lunges, deadlifts, push-ups and triceps extensions start with lowering in this app. Still periods within a cycle use an angle tolerance of 2.5 degrees for at least 300 ms. These are proxies for holds. Camera data cannot confirm isometric contraction.
+- For planks, the report sums contiguous tracked time and compares full windows of about two seconds. Hip angle span describes the range in each window. Partial windows contribute only to total time.
+- Stability averages the experimental window scores by time. Technique flags show the percentage of scored time with any alignment, sway, support, path or eligible bilateral flag. The two measures share inputs and should not be treated as independent evidence. Both require at least 300 ms and half the cycle or window scored on the same side, with full coverage of the three summaries in each group.
+- Automatic identification below .78, landmark quality below .80, incompatible postures, poor exposure and frame gaps over 220 ms interrupt samples. Pauses preserve completed observations. Exercise and set changes reset the reference. The report stores scalar summaries locally. Historical sessions without this feature still open.
+
+Run `flutter test test/performance_test.dart` for controlled regression cases. Physical-device validation against annotated movements remains necessary.
+
 ## Phase 8 of 14 · Workout coach
 
 Choose a movement variation from the sliders beside Coach before pressing Start. Standard uses the exercise defaults. Alternating sides suppresses simultaneous symmetry cues. Planned pauses suppresses tempo cues. Partial range suppresses shortening cues. These choices affect coach feedback only. The original counter and experimental stability report keep their own definitions.

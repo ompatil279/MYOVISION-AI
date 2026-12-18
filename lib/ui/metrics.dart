@@ -1,3 +1,4 @@
+import 'performance_report.dart';
 import 'coaching.dart';
 import 'body.dart';
 import '../vision/loading.dart';
@@ -212,6 +213,7 @@ Future<void> showMetrics(BuildContext context, Report r) async {
             Text(
               'Observed • ${r['frames']} usable frames\nSampled brightness (0–255)   ${fmt(r['lightMin'])}–${fmt(r['lightMax'])}\nFrame arrival interval   ${fmt(r['gapMin'])}–${fmt(r['gapMax'])} ms\n\nThe pose model estimates all joint positions. A dash means insufficient data.',
             ),
+            if (r['performance'] != null) PerformanceReport(r['performance']),
             if (r['coach'] != null) TechniqueReport(r['coach']),
             if (r['heat'] != null)
               FilledButton.icon(
