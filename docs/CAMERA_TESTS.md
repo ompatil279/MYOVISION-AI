@@ -1,5 +1,13 @@
 # Camera coaching verification • 18 December 2026
 
+## Solo Coach • 18 December 2026
+
+The latest Android test artifact is MYOVISION-Solo-Coach-debug.apk. SHA-256 is `65950a6ae5effa3db6b10d414559d5d9b4247bbecaf2082d99f14c7bd1a16393`. It uses the Android host and packaging method below and the same debug certificate as Camera Coach. Android signature, zip alignment, archive integrity, permissions and bundled model checks passed.
+
+The countdown suite reached 109 tests, the voice milestone suite reached 113 and the final run passed all 115 tests. Static analysis and formatting passed in lib and test. The added checks cover interrupted visibility, cancellation, milestone spacing and suppression, rest adjustments, expiry and skipped breaks. Device camera timing, installed speech, haptics and iOS behaviour still need physical verification. See [solo workout controls](CAMERA_COACH.md#solo-workout-controls).
+
+## Earlier Camera Coach baseline
+
 **Decision** — debug testing only. The source and artifact were checked on Linux. No Android handset, iPhone, Xcode or physical reference instruments were used.
 
 | Check | Observed result | Scope |
