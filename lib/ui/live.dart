@@ -1,3 +1,4 @@
+import '../vision/stability.dart';
 import '../vision/loading.dart';
 import 'metrics.dart';
 import '../vision/biomechanics.dart';
@@ -44,6 +45,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   final rest = RestTimer();
   Calibration calibration = Calibration();
   late Biomechanics bio = Biomechanics(calibration, widget.journal.height);
+  StabilityEngine stability = StabilityEngine();
   LoadEngine loadingModel = LoadEngine();
   Inputs get inputs => Inputs(
     widget.journal.setup,
@@ -55,10 +57,16 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   Report? savedReport;
   int? lastRotation;
   double? previousAspect;
-  Report snapshot() => bio.report(
-    weight: widget.journal.weight,
-    resistance: widget.journal.resistance,
-  )..['loading'] = loadingModel.set?.report(inputs, counter.manual != null);
+  Report snapshot() =>
+      bio.report(
+          weight: widget.journal.weight,
+          resistance: widget.journal.resistance,
+        )
+        ..['stability'] = stability.report()
+        ..['loading'] = loadingModel.set?.report(
+          inputs,
+          counter.manual != null,
+        );
   void resetCalibration() {
     calibration = Calibration();
     bio = Biomechanics(calibration, widget.journal.height);
@@ -76,6 +84,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
       counter.interrupt();
       bio.gap();
       loadingModel.gap();
+      stability.gap();
     });
     await showMetrics(context, snapshot());
   }
@@ -131,6 +140,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     counter.interrupt();
     bio.gap();
     loadingModel.gap();
+    stability.gap();
     if (watch.elapsed == Duration.zero) resetCalibration();
     pose = null;
     if (camera != null) closing = camera!.dispose();
@@ -238,6 +248,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                 widget.journal.plane = false;
                 bio.gap();
                 loadingModel.gap();
+                stability.gap();
                 counter.interrupt();
               }
               lastRotation = rotation;
@@ -248,6 +259,12 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
               if (watch.isRunning) {
                 counter.update(points, watch.elapsedMilliseconds);
                 bio.add(points, captureMs, counter.reps);
+                stability.add(
+                  points,
+                  captureMs,
+                  counter.selected,
+                  counter.reps,
+                );
                 loadingModel.add(points, captureMs, counter.selected, inputs);
               }
             });
@@ -298,6 +315,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         rest.start(frameClock.elapsedMilliseconds);
         counter = ExerciseEngine(counter.manual);
         watch.reset();
+        stability = StabilityEngine();
         loadingModel = LoadEngine();
         widget.journal.plane = false;
         resetCalibration();
@@ -381,6 +399,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         counter.interrupt();
         bio.gap();
         loadingModel.gap();
+        stability.gap();
         setState(() {});
         final discard = await showDialog<bool>(
           context: context,
@@ -429,6 +448,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                   : (v) => setState(() {
                       epoch++;
                       if (loadingModel.set != null) loadingModel = LoadEngine();
+                      stability = StabilityEngine();
                       counter.choose(
                         v == 'auto' ? null : Lift.values.byName(v!),
                       );
@@ -480,6 +500,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                                       painter: Skeleton(
                                         pose!,
                                         front && Platform.isAndroid,
+                                        stability.flagged,
                                       ),
                                     ),
                                   ),
@@ -526,6 +547,17 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                         textAlign: TextAlign.center,
                         style: const TextStyle(color: Colors.white70),
                       ),
+                      if (active)
+                        Text(
+                          'Stability ${stability.score == null ? "—" : "${stability.score!.round()}/100"} · experimental\n${stability.status}',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: stability.flagged.isEmpty
+                                ? Colors.white
+                                : const Color(0xffff9678),
+                          ),
+                        ),
                       if (active && loadingModel.set?.current != null)
                         Text(
                           'Demand ${loadingModel.set!.current!.round()}/100  ·  ${loadingModel.set!.seconds.toStringAsFixed(1)} s  ·  estimate',
@@ -561,6 +593,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                                       counter.interrupt();
                                       bio.gap();
                                       loadingModel.gap();
+                                      stability.gap();
                                     } else {
                                       watch.start();
                                     }

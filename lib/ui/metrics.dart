@@ -210,6 +210,7 @@ Future<void> showMetrics(BuildContext context, Report r) async {
             Text(
               'Observed • ${r['frames']} usable frames\nSampled brightness (0–255)   ${fmt(r['lightMin'])}–${fmt(r['lightMax'])}\nFrame arrival interval   ${fmt(r['gapMin'])}–${fmt(r['gapMax'])} ms\n\nThe pose model estimates all joint positions. A dash means insufficient data.',
             ),
+            if (r['stability'] != null) StabilityReport(r['stability']),
             if (r['loading'] != null) LoadReport(r['loading']),
             title('Projected movement · 2D'),
             const Text(
@@ -352,4 +353,53 @@ class Trace extends CustomPainter {
 
   @override
   bool shouldRepaint(Trace old) => old.points != points;
+}
+
+class StabilityReport extends StatelessWidget {
+  const StabilityReport(this.data, {super.key});
+  final Report data;
+  @override
+  Widget build(BuildContext context) {
+    final score = data['score'] as num?;
+    final parts = List<Report>.from(data['parts'])
+      ..sort((a, b) => (b['lost'] as num).compareTo(a['lost']));
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Movement stability · experimental',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            if (score == null)
+              const Text(
+                'Insufficient movement or tracking quality. Keep the phone still and the whole moving side visible.',
+              )
+            else ...[
+              Text(
+                '${score.toStringAsFixed(1)} / 100   ·   ${(data['ms'] / 1000).toStringAsFixed(1)} s scored',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const Text(
+                'Start at 100. Subtract the points lost below. Each row shows the loss and its maximum, averaged over scored time. Unavailable checks carry no weight.',
+              ),
+              for (final item in parts)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    "${item['label']}   −${item['lost'].toStringAsFixed(1)} of ${item['weight'].toStringAsFixed(1)}",
+                  ),
+                ),
+            ],
+            const SizedBox(height: 10),
+            const Text(
+              'Orange rings mark possible deviations. Camera angle, tracking errors and intentional technique changes can affect this estimate. It has no validated cutoff and cannot measure physiological muscle stability or diagnose balance problems.',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

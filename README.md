@@ -4,7 +4,7 @@ A local-first Flutter workout journal with an optional Python summary service. T
 
 ## Start
 
-For Android testing, install MYOVISION-Phase5-debug.apk on a test device. The app runs without a Python server, account or API key.
+For Android testing, install the debug APK built from the current branch on a test device. The app runs without a Python server, account or API key.
 
 For development, install Flutter 3.50.3 and check `flutter doctor`. Use JDK 21 and Android SDK 36 for Android. For iOS use macOS with Xcode, CocoaPods and a configured signing team for physical devices. Attach an authorized device or start an emulator. Double-click **START-MYOVISION.cmd** on Windows or run **./Start.command** on macOS. Both restore locked dependencies and launch Flutter. With multiple targets, select one or pass `-d DEVICE_ID`.
 
@@ -15,6 +15,10 @@ For development, install Flutter 3.50.3 and check `flutter doctor`. Use JDK 21 a
 3. Tap Start. Perform one complete cycle. For shoulder presses begin with elbows bent. For lateral raises begin with arms down. For deadlifts begin standing. For planks hold for at least 2.5 seconds. The match percentage is a heuristic based on pose quality and movement checks. It is uncalibrated. Choosing a grip manually can recover the first ambiguous curl count.
 4. Use one exercise per set. The selected exercise stays locked until you save or change selection. A sustained high plank may resolve to a push-up on completion of the first rep. Pause and lens switching cancel partial reps. Planks record tracked hold time. Other sets record active duration and estimated reps.
 5. Save set writes to local history, releases the camera and starts a 60-second rest. Choose 30, 60, 90 or 120 seconds to restart the countdown. Skip rest or start the next set when ready. Finish workout opens History.
+
+## Phase 6 of 14 · Movement stability
+
+During a set, watch for orange rings on the skeleton. Open the movement report to see the experimental score, scored duration and segment contributions. [Scoring details and limitations](STABILITY.md) explain when the app withholds a score. This camera estimate cannot measure physiological muscle stability.
 
 ## Phase 5 of 14 · Relative muscle demand
 
@@ -77,7 +81,7 @@ On macOS run `flutter build ios --simulator --debug`. GitHub Actions defines And
 
 ## Release checklist
 
-The Android debug APK built and passed signature verification. Flutter analysis, 44 Flutter tests and three API tests passed. Tests use synthetic landmarks, pixel buffers, a camera-unavailable scenario and actual SQLite. The model was separately smoke-tested on synthetic inputs. No live hardware validation or iOS build was performed here.
+For Phase 5 the Android debug APK built and passed signature verification. Flutter analysis, 44 Flutter tests and three API tests passed. Tests use synthetic landmarks, pixel buffers, a camera-unavailable scenario and actual SQLite. The model was separately smoke-tested on synthetic inputs. No live hardware validation or iOS build was performed here.
 
 Before distribution, test both lenses, permission denial and recovery, orientation, background interruption and saved history after a restart on Android and iOS. Compare counts with manually annotated sets for every exercise and validate latency and heat on target phones. The thresholds are provisional. Occlusions, perspective and tempo affect the estimates. This software cannot measure muscle tension, activation or injury risk. Replace template icons, finalize application identifiers and configure production signing before store submission.
 
