@@ -1,3 +1,4 @@
+import '../vision/milestones.dart';
 import '../vision/ready_start.dart';
 import 'design.dart';
 import 'lens.dart';
@@ -52,6 +53,8 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   late ExerciseEngine counter = ExerciseEngine(widget.lift);
   final rest = RestTimer();
   final ready = ReadyStart();
+  Milestones milestones = Milestones();
+  bool announceGoals = true;
   Calibration calibration = Calibration();
   late Biomechanics bio = Biomechanics(calibration, widget.journal.height);
   StabilityEngine stability = StabilityEngine();
@@ -142,6 +145,14 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                     'Regions show estimated demand, never EMG or measured tension. A shared estimate applies to both sides. Set body weight or paired dumbbells in Body & resistance before starting. Arrows show observed movement. The form score covers movement stability only.',
                   ),
                   const Divider(height: 28),
+                  SwitchListTile(
+                    title: const Text('Spoken goal milestones'),
+                    subtitle: const Text(
+                      'Uses voice coaching when a goal is set.',
+                    ),
+                    value: announceGoals,
+                    onChanged: (v) => change(() => announceGoals = v),
+                  ),
                   const Text(
                     'Save automatically after full reps or plank seconds',
                   ),
@@ -318,6 +329,25 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
       }
     } else {
       lostSince = null;
+    }
+    final selected = counter.selected;
+    if (selected != null) {
+      final message = milestones.update(
+        ms: captureMs,
+        goal: goal,
+        progress: selected.timed ? counter.holdMs ~/ 1000 : counter.reps,
+        timed: selected.timed,
+        available:
+            announceGoals &&
+            voice.enabled &&
+            voice.ready &&
+            coach.reliable &&
+            coach.current == null &&
+            captureMs >= nextPrompt &&
+            stability.signals.isEmpty &&
+            lostSince == null,
+      );
+      if (message != null) unawaited(voice.say(message));
     }
     stale?.cancel();
     if (coach.reliable) {
@@ -694,6 +724,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         saving = false;
         resting = true;
         rest.start(frameClock.elapsedMilliseconds);
+        milestones = Milestones();
         counter = ExerciseEngine(counter.manual);
         coach = Coach(coach.variation);
         performance = Performance();
@@ -757,6 +788,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
       clearCue();
       coach = Coach(coach.variation);
       performance = Performance();
+      milestones = Milestones();
       counter.choose(choice == 'auto' ? null : Lift.values.byName(choice));
     });
   }
