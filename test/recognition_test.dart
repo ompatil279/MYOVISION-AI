@@ -28,7 +28,18 @@ Tracking sample(Lift l, bool bent, {bool grip = true}) {
       }
       put(25, bent ? .55 : .4, bent ? .61 : .66);
       put(27, bent ? .55 : .4, .85);
-      put(28, l == Lift.lunge ? .15 : .58, .85);
+      // Side view. Pelvis and lateral stance point along depth.
+      put(24, .4, bent ? .61 : .47, .25);
+      put(28, l == Lift.lunge ? .15 : .58, .85, .50);
+      final foot = a[28];
+      a[28] = (
+        x: foot.x,
+        y: foot.y,
+        wx: l == Lift.lunge ? -.65 : .02,
+        wy: 0,
+        wz: foot.wz,
+        score: foot.score,
+      );
     case Pattern.hinge:
       if (bent) put(11, .60, .41);
       put(25, .4, .65);
@@ -79,6 +90,33 @@ void main() {
       expect(e.reps, 2);
     });
   }
+  test('Foot spacing is measured forward, with a gap for ambiguous stance', () {
+    for (final turned in [true, false]) {
+      for (final step in [0.0, .38, .64]) {
+        final p = sample(Lift.squat, true);
+        void world(int i, double across, double forward) {
+          final q = p.joints[i];
+          p.joints[i] = (
+            x: q.x,
+            y: q.y,
+            wx: turned ? forward : across,
+            wy: 0,
+            wz: turned ? across : -forward,
+            score: q.score,
+          );
+        }
+
+        world(24, .24, 0);
+        world(28, .58, step);
+        final f = Features(p, 0);
+        expect(f.stride, closeTo(step, .00001));
+        expect(f.stance(Lift.squat), step == 0);
+        expect(f.stance(Lift.lunge), step == .64);
+        world(24, 0, 0);
+        expect(f.stride, isNull);
+      }
+    }
+  });
   test('ambiguous grip retains the first rep on manual confirmation', () {
     final e = ExerciseEngine();
     int ms = 0;

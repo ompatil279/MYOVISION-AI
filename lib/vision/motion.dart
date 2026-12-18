@@ -186,12 +186,26 @@ class Features {
       raise = bend(hip, shoulder, elbow);
   late final straight = has([25, 27]) && knee > 145 && hinge > 145;
   late final horizontal = vertical.abs() < .53 && straight;
-  late final split = p.seen(27) && p.seen(28)
-      ? (p.joints[27].x - p.joints[28].x).abs() / length
-      : null;
-  late final depth = p.seen(27) && p.seen(28)
-      ? (p.joints[27].wz - p.joints[28].wz).abs()
-      : null;
+  // Resolve ankle separation along the body's forward axis. Camera depth
+  // alone also includes stance width when the athlete turns sideways.
+  double? get stride {
+    if (![23, 24, 27, 28].every(p.seen)) return null;
+    final a = p.joints[23],
+        b = p.joints[24],
+        left = p.joints[27],
+        right = p.joints[28];
+    final x = b.wx - a.wx, z = b.wz - a.wz;
+    final width = sqrt(x * x + z * z);
+    if (!width.isFinite || width < .08) return null;
+    return ((right.wx - left.wx) * z - (right.wz - left.wz) * x).abs() / width;
+  }
+
+  bool stance(Lift l) {
+    final forward = stride;
+    if (forward == null || !forward.isFinite) return false;
+    return l == Lift.lunge ? forward > .42 : forward < .34;
+  }
+
   // Thumb-to-pinky orientation is a weak grip cue. Abstain on foreshortening.
   Lift? get grip {
     if (!has([17, 21])) return null;
@@ -225,13 +239,7 @@ class Features {
       Pattern.curl =>
         upright && elbow.y > shoulder.y + length * .26 && raise < 50,
       Pattern.push => horizontal && wrist.y > shoulder.y,
-      Pattern.legs =>
-        vertical > .35 &&
-            (!peak ||
-                manual ||
-                (l == Lift.lunge
-                    ? (split != null && (split! > 1.15 || depth! > .42))
-                    : (split != null && split! < 1.05 && depth! < .34))),
+      Pattern.legs => vertical > .35 && (!peak || manual || stance(l)),
       Pattern.hinge =>
         wrist.y > hip.y - .12 * length &&
             (!peak || (vertical < .82 && knee > 115)),
