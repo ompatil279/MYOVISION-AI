@@ -1,3 +1,4 @@
+import '../vision/ready_start.dart';
 import 'design.dart';
 import 'lens.dart';
 import 'atlas.dart' show bands, palette;
@@ -50,6 +51,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   final watch = Stopwatch();
   late ExerciseEngine counter = ExerciseEngine(widget.lift);
   final rest = RestTimer();
+  final ready = ReadyStart();
   Calibration calibration = Calibration();
   late Biomechanics bio = Biomechanics(calibration, widget.journal.height);
   StabilityEngine stability = StabilityEngine();
@@ -81,6 +83,21 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  const Text('Start delay after a clear view'),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final n in [0, 3, 5, 10])
+                        ChoiceChip(
+                          label: Text(n == 0 ? 'Immediate' : '${n}s'),
+                          selected: n == ready.seconds,
+                          onSelected: watch.isRunning
+                              ? null
+                              : (_) => change(() => ready.seconds = n),
+                        ),
+                    ],
+                  ),
+                  const Divider(),
                   Text(
                     'Camera layers',
                     style: Theme.of(ctx).textTheme.titleLarge,
@@ -414,6 +431,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   }
 
   void stop() {
+    ready.cancel();
     generation++;
     watch.stop();
     counter.interrupt();
@@ -535,6 +553,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
               expiry = Timer(const Duration(milliseconds: 550), () {
                 if (mounted && token == generation && cycle == epoch) {
                   setState(() {
+                    ready.reset();
                     pose = null;
                     previous = null;
                     counter.interrupt();
@@ -546,6 +565,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                 }
               });
               if (frameClock.elapsedMilliseconds - captureMs > 300) {
+                ready.reset();
                 pose = null;
                 counter.interrupt();
                 stability.gap();
@@ -558,6 +578,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
               if (lastRotation != null &&
                   (lastRotation != rotation ||
                       previousAspect != points.aspect)) {
+                ready.reset();
                 calibration.baseline = null;
                 calibration.samples.clear();
                 widget.journal.plane = false;
@@ -571,6 +592,19 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
               previousAspect = points.aspect;
               if (watch.elapsed == Duration.zero && !watch.isRunning) {
                 calibration.add(points);
+              }
+              if (ready.armed) {
+                final before = ready.remaining;
+                if (ready.observe(points, captureMs, counter.manual)) {
+                  pulse(context, confirm: true);
+                  watch.start();
+                  unawaited(voice.say('Start'));
+                } else if (ready.remaining != before &&
+                    ready.remaining != null &&
+                    ready.remaining! <= 3) {
+                  unawaited(voice.say(ready.remaining.toString()));
+                }
+                return;
               }
               if (watch.isRunning) {
                 final prior = counter.reps;
@@ -925,7 +959,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
           titleSpacing: 0,
           leadingWidth: 44,
           title: TextButton(
-            onPressed: saving ? null : chooseExercise,
+            onPressed: saving || ready.armed ? null : chooseExercise,
             style: TextButton.styleFrom(
               foregroundColor: Colors.white,
               padding: EdgeInsets.zero,
@@ -952,7 +986,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
             IconButton(
               tooltip: 'Camera layers and goal',
               icon: const Icon(Icons.layers_outlined),
-              onPressed: options,
+              onPressed: ready.armed ? null : options,
             ),
             IconButton(
               tooltip: showAtlas ? 'Show camera' : 'Show live muscle map',
@@ -960,7 +994,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
               icon: Icon(showAtlas ? Icons.videocam : Icons.view_in_ar),
             ),
             IconButton(
-              onPressed: saving ? null : details,
+              onPressed: saving || ready.armed ? null : details,
               tooltip: watch.elapsed == Duration.zero
                   ? 'Body & resistance'
                   : 'Pause and view report',
@@ -1037,11 +1071,15 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                 ? null
                 : '${counter.degrees!.round()}°',
             recording: active,
-            inspect: inspectTracking,
+            inspect: ready.armed ? () {} : inspectTracking,
             status: error != null
                 ? 'Tracking paused'
                 : loading
                 ? 'Preparing camera…'
+                : ready.armed
+                ? (ready.remaining == null
+                      ? 'Waiting for a clear view'
+                      : 'Starting in ${ready.remaining}…')
                 : active
                 ? counter.phase
                 : watch.elapsed == Duration.zero
@@ -1060,6 +1098,8 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                 : view,
             action: error != null
                 ? 'Retry'
+                : ready.armed
+                ? 'Cancel'
                 : active
                 ? 'Pause'
                 : watch.elapsed == Duration.zero
@@ -1080,12 +1120,18 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                         loadingModel.gap();
                         stability.gap();
                         clearCue();
+                      } else if (ready.armed) {
+                        ready.cancel();
+                        voice.stop();
+                      } else if (ready.seconds > 0) {
+                        ready.arm();
                       } else {
                         watch.start();
                       }
                     });
                   },
-            save: saving || seconds < 1 || counter.selected == null
+            save:
+                ready.armed || saving || seconds < 1 || counter.selected == null
                 ? null
                 : save,
           ),
