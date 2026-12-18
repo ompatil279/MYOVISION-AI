@@ -40,3 +40,16 @@ With no token the snapshot route returns 503. To enable it, store a random 32-by
 Keep ports bound to loopback. To reach the phone from a server, configure a trusted HTTPS reverse proxy forwarding only the exact /v1/snapshot path. Require TLS, limit bodies to 2048 bytes, rate-limit requests and omit authorization and bodies from logs. Do not expose the unauthenticated summary, health or documentation endpoints externally. Never disable certificate verification. TLS termination and hosting are operator supplied.
 
 PUT replaces the opaque file atomically. GET returns it with no-store or 404. DELETE is idempotent. Requests require a bearer token of 32–128 URL-safe characters. The server cannot verify the content of opaque bytes. Any token holder can overwrite or delete the single slot. Use a separate deployment per owner. The app authenticates ciphertext against the HTTPS origin. Changing origin or losing the device key prevents decryption. The host can see timing, network metadata and length. Secure server backups and rotate leaked tokens.
+
+## Verify an APK
+
+Use Python 3.12 with apkInspector 1.4.0, Android SDK Build Tools apksigner on PATH and a checkout of the source used to build the APK.
+
+```sh
+python -m pip install apkInspector==1.4.0
+python scripts/verify_apk.py build/app/outputs/flutter-apk/app-debug.apk
+```
+
+This checks the signature, archive integrity, application ID, merged permission allowlist, backup and cleartext flags, both TFLite payloads and the GLB bytes. Compare the printed digest with the expected build. Debug signing can vary by build runner. Android release variants no longer reuse the debug signing configuration.
+
+Run `flutter test --no-pub scripts/memory_probe.dart -r expanded` separately on Linux to sample process RSS and count uncleared weak references during 600 atlas screen cycles. Garbage collection timing can change run to run. No test-only key provider is linked by the app entry point.

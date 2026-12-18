@@ -1,0 +1,22 @@
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+Signer #1 certificate DN: C=US, O=Android, CN=Android Debug
+Signer #1 certificate SHA-256 digest: b7b2e0c58ce1f3ef662ff3301a5df4edfc7ed3b331ae6de9cfac4851e1b4cc54
+Signer #1 certificate SHA-1 digest: 32c21e8edda638b074f6ab8a50c0088b960758aa
+Signer #1 certificate MD5 digest: e50e3fcc452cf1291d6eb3dc51189c1e
+Signer #1 key algorithm: RSA
+Signer #1 key size (bits): 2048
+Signer #1 public key SHA-256 digest: cc4a44fd27c53a106f636d43684edeb5941d4027492cf76bff837d7088da0bfd
+Signer #1 public key SHA-1 digest: 0386d566624afcc35e6adb8be414c451ee830dbe
+Signer #1 public key MD5 digest: a3a9323a7046a049842c3c204c36faf1
+APK SHA-256 a78e539ff3c6cce32c748c315edeb85b0acd0119c7dd9ba78df4764562fc017b
+Declared ['ai.myovision.myovision.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION', 'android.permission.ACCESS_NETWORK_STATE', 'android.permission.CAMERA', 'android.permission.INTERNET']
+anatomy.glb a2a7ca3a6393d3dc65dde1deec78ea792fdcd26bc519edda916984b8194a86e8
+movenet.tflite cd7cc22fa946e5d146a7b98d496853e1923e22828d3972d579973f27f91bb105
+pose_landmarks_detector.tflite ad6cfd3c903eb31a4ee788b809e45ecf9fa69923b69b9f3f2d9ae616ff433e58

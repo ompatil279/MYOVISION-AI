@@ -1,0 +1,6 @@
+{"degreesFromSide":0,"split":"all","clips":50,"selected":{"squat":49,"unresolved":1},"identified":49,"identifiedAndOneRep":49,"manualExact":49,"manualCountMae":0.02,"kneeMae":3.4048802594885683,"validSideFrames":6852,"excluded":0}
+{"degreesFromSide":0,"split":"test","clips":10,"selected":{"squat":10},"identified":10,"identifiedAndOneRep":10,"manualExact":10,"manualCountMae":0.0,"kneeMae":5.7884054963789415,"validSideFrames":1362,"excluded":0}
+{"degreesFromSide":45,"split":"all","clips":50,"selected":{"squat":50},"identified":50,"identifiedAndOneRep":47,"manualExact":47,"manualCountMae":0.06,"kneeMae":14.718855171576429,"validSideFrames":6778,"excluded":74}
+{"degreesFromSide":45,"split":"test","clips":10,"selected":{"squat":10},"identified":10,"identifiedAndOneRep":10,"manualExact":10,"manualCountMae":0.0,"kneeMae":16.354369539081564,"validSideFrames":1338,"excluded":24}
+{"degreesFromSide":90,"split":"all","clips":50,"selected":{"squat":41,"unresolved":9},"identified":41,"identifiedAndOneRep":41,"manualExact":41,"manualCountMae":0.18,"kneeMae":22.016729370023004,"validSideFrames":6850,"excluded":2}
+{"degreesFromSide":90,"split":"test","clips":10,"selected":{"squat":10},"identified":10,"identifiedAndOneRep":10,"manualExact":10,"manualCountMae":0.0,"kneeMae":14.838633805501795,"validSideFrames":1362,"excluded":0}

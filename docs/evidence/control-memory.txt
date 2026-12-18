@@ -1,0 +1,13 @@
+Shell: cycles=1 reachable=1 rssBytes=234913792 peakBytes=234487808
+Shell: cycles=50 reachable=3 rssBytes=265228288 peakBytes=274948096
+Shell: cycles=100 reachable=1 rssBytes=263024640 peakBytes=277917696
+Shell: cycles=150 reachable=3 rssBytes=267063296 peakBytes=278511616
+Shell: cycles=200 reachable=1 rssBytes=275025920 peakBytes=302944256
+Shell: cycles=250 reachable=2 rssBytes=277909504 peakBytes=302944256
+Shell: cycles=300 reachable=3 rssBytes=283111424 peakBytes=302944256
+Shell: cycles=350 reachable=3 rssBytes=285290496 peakBytes=302944256
+Shell: cycles=400 reachable=3 rssBytes=285290496 peakBytes=302944256
+Shell: cycles=450 reachable=3 rssBytes=290873344 peakBytes=302944256
+Shell: cycles=500 reachable=3 rssBytes=297660416 peakBytes=302944256
+Shell: cycles=550 reachable=3 rssBytes=300564480 peakBytes=302944256
+Shell: cycles=600 reachable=3 rssBytes=306167808 peakBytes=305496064

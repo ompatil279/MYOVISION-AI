@@ -1,6 +1,12 @@
 # MYOVISION AI
 
-A local-first Flutter workout journal with an optional Python summary service. The Android debug build targets Android 7.0 or later. The iOS project targets iOS 15 or later.
+A local-first Flutter workout journal with optional, manual sync of encrypted totals. The Android debug build targets Android 7.0 or later. The iOS project targets iOS 15 or later.
+
+## Phase 14 of 14 · Engineering audit
+
+[User guide](docs/USER.md) · [Build and privacy design](docs/TECHNICAL.md) · [Audit and release gates](docs/AUDIT.md) · [Model validation](docs/VALIDATION.md)
+
+This is a test build. Workouts run locally. In Settings, Private cloud copy can send encrypted lifetime totals to your own HTTPS origin with one-time consent. This feature does not recover a lost journal. CSV exports are readable files. Retain the original installation until you have exported anything you need.
 
 ## Start
 
@@ -129,11 +135,11 @@ Before Start, stand upright in frame with straight arms and knees. Keep the came
 
 ## Recognition and extension
 
-The offline pose networks supply landmarks. Exercise classification uses temporal rules. No labelled exercise benchmark was available to establish a better learned classifier. Before replacing rules, compare subject-disjoint videos using per-class precision and recall, abstention rate, rep count error, hold error and phone latency. Include unfamiliar movements and empty frames.
+The offline pose networks supply landmarks. Exercise classification uses temporal rules. The small Vicon benchmark in research does not establish a superior live camera classifier. Before replacing rules, compare subject-disjoint videos using per-class precision and recall, abstention rate, rep count error, hold error and phone latency. Include unfamiliar movements and empty frames.
 
 The Lift registry in lib/vision/motion.dart defines stable storage keys, target muscles, angle metrics, posture patterns, thresholds and phases. Add a row using an existing pattern or extend Features for a new posture. Add a positive sequence and a confusable negative sequence in test/recognition_test.dart. The picker, guide and per-side state machines use the registry. Triceps extension remains available manually for compatibility.
 
-Automatic candidates include both curls, push-ups, squats, lunges, shoulder presses, lateral raises, deadlifts, pull-ups and planks. The engine compares shoulder and wrist travel for overhead movements and foot separation for lunges. Grip estimates use thumb and pinky projections and are sensitive to camera viewpoint. A hidden ankle can prevent automatic squat or lunge selection. Choose manually when uncertain. No equipment detection is performed.
+Automatic candidates include both curls, push-ups, squats, lunges, shoulder presses, lateral raises, deadlifts, pull-ups and planks. The engine compares shoulder and wrist travel for overhead movements and forward foot separation relative to the hip axis for lunges. Grip estimates use thumb and pinky projections and are sensitive to camera viewpoint. A hidden ankle or hip can prevent automatic squat or lunge selection. Choose manually when uncertain. No equipment detection is performed.
 
 ## Architecture
 
@@ -142,8 +148,8 @@ Automatic candidates include both curls, push-ups, squats, lunges, shoulder pres
 - lib/vision/pose.dart converts YUV420 or BGRA frames on a worker isolate. MoveNet locates the person at 192 × 192 on acquisition. The MediaPipe Lite landmark network processes a rotated 256 × 256 crop and supplies the next crop. Only one frame is in flight. Preview analysis is throttled, while counting targets up to 33 updates per second depending on hardware.
 - lib/vision/tracking.dart decodes 33 landmarks and filters image and hip-relative world coordinates with a time- and speed-sensitive exponential filter. The overlay and rep angles use the projected positions. Depth is a monocular estimate, not calibrated distance. Exposure hints use sampled frame brightness and can be misleading in backlight. The app processes one person and keeps camera images in memory only.
 - lib/vision/recognition.dart runs independent side-specific state machines. Endpoints require two observations. Cycles shorter than 300 ms are rejected, completions within 380 ms are merged, and gaps over 550 ms invalidate partial cycles. Hold samples separated by over 350 ms do not accrue time.
-- lib/data/journal.dart owns SQLite schema version 2. The local database holds a display name, settings, optional user measurements, set summaries, short landmark trajectories and sampled 3D replay data. No frames or audio are stored by the app. Storage uses OS protection without additional database encryption.
-- service is a standalone, stateless FastAPI process. The mobile client does not send data to it.
+- lib/data/journal.dart migrates SQLite v1/v2 journals into v3 with encrypted values. The journal stores preferences, optional measurements, set metadata, short trajectories and sampled replay data. Camera images and microphone recordings are excluded.
+- service offers a local aggregate endpoint and an optional authenticated single-owner snapshot. The mobile app contacts only the snapshot route after explicit consent.
 
 MoveNet SinglePose Lightning int8 v4 is included unchanged under Apache 2.0. Model source [TensorFlow Hub](https://tfhub.dev/google/lite-model/movenet/singlepose/lightning/tflite/int8/4). SHA-256 is cd7cc22fa946e5d146a7b98d496853e1923e22828d3972d579973f27f91bb105. See assets/Apache-2.0.txt.
 
@@ -163,13 +169,11 @@ python -m unittest service.test_api
 python -m uvicorn service.main:app --host 127.0.0.1 --port 8000
 ```
 
-The API exposes GET /health and POST /v1/summary. Open http://127.0.0.1:8000/docs to test. Keep it on localhost. It has no authentication.
+Keep unauthenticated /health, /docs and /v1/summary on loopback. See the technical guide for deployment. /v1/snapshot is disabled without a token.
 
 On macOS run `flutter build ios --simulator --debug`. GitHub Actions defines Android, iOS simulator and API jobs. GitHub may bill private macOS runner usage beyond the account allowance. The Windows SETUP-GITHUB.cmd uses Git and GitHub CLI to create a private ompatil279/MYOVISION-AI repository from a fresh source archive. It checks the active login, stops if origin already exists and never force-pushes.
 
 ## Release checklist
-
-For Phase 5 the Android debug APK built and passed signature verification. Flutter analysis, 44 Flutter tests and three API tests passed. Tests use synthetic landmarks, pixel buffers, a camera-unavailable scenario and actual SQLite. The model was separately smoke-tested on synthetic inputs. No live hardware validation or iOS build was performed here.
 
 Before distribution, test both lenses, permission denial and recovery, orientation, background interruption and saved history after a restart on Android and iOS. Compare counts with manually annotated sets for every exercise and validate latency and heat on target phones. The thresholds are provisional. Occlusions, perspective and tempo affect the estimates. This software cannot measure muscle tension, activation or injury risk. Replace template icons, finalize application identifiers and configure production signing before store submission.
 
