@@ -1,4 +1,5 @@
 import '../vision/loading.dart';
+import '../vision/twin.dart';
 
 import 'dart:convert';
 
@@ -18,6 +19,16 @@ class Journal extends ChangeNotifier {
   List<Entry> entries = [];
   final ids = <Entry, int>{};
   double? height, weight, resistance;
+  Twin twin = Twin.standard;
+  Future<void> saveTwin(Twin value) async {
+    await db.insert('prefs', {
+      'key': 'twin',
+      'value': jsonEncode(value.encode()),
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    twin = value;
+    notifyListeners();
+  }
+
   Setup setup = Setup.unknown;
   bool plane = false;
   Future<void> measurements(
@@ -82,6 +93,9 @@ class Journal extends ChangeNotifier {
     final p = {
       for (final row in await db.query('prefs')) row['key']: row['value'],
     };
+    if (p['twin'] is String) {
+      j.twin = Twin.read(jsonDecode(p['twin'] as String));
+    }
     j.setup = Setup.values.firstWhere(
       (e) => e.name == p['equipment'],
       orElse: () => Setup.unknown,

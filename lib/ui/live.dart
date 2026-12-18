@@ -100,6 +100,8 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     widget.journal.weight,
     calibration.scale(widget.journal.height),
     widget.journal.plane,
+    twin: widget.journal.twin,
+    height: widget.journal.height,
   );
   Report? savedReport;
   int? lastRotation;
@@ -110,6 +112,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
           resistance: widget.journal.resistance,
         )
         ..['repMetrics'] = counter.details[counter.selected]
+        ..['twin'] = widget.journal.twin.encode()
         ..['workout'] = workoutId
         ..['performance'] = performance.report(coach.variation)
         ..['coach'] = coach.report()
@@ -585,6 +588,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                               ),
                               child: Body(
                                 counter.selected,
+                                twin: widget.journal.twin,
                                 guide: false,
                                 frame: active ? loadingModel.tape.live : null,
                               ),

@@ -1,4 +1,5 @@
 import 'analytics.dart';
+import 'twin.dart';
 import '../vision/loading.dart';
 import 'metrics.dart';
 
@@ -302,6 +303,14 @@ class _ShellState extends State<Shell> {
           ],
         ),
       ),
+      FilledButton.tonalIcon(
+        onPressed: () =>
+            Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => TwinPage(j))),
+        icon: const Icon(Icons.accessibility_new),
+        label: const Text('Digital twin'),
+      ),
+      const SizedBox(height: 10),
       analyticsButton(),
       headline('Recent sets'),
       records(j.entries.take(3)),

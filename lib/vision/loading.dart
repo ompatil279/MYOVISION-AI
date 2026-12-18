@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'biomechanics.dart';
 import 'motion.dart';
+import 'twin.dart';
 import 'tracking.dart';
 
 part 'heat.dart';
@@ -128,7 +129,17 @@ double index(double demand, Role role) {
 }
 
 class Inputs {
-  const Inputs(this.setup, this.kg, this.body, this.scale, this.plane);
+  const Inputs(
+    this.setup,
+    this.kg,
+    this.body,
+    this.scale,
+    this.plane, {
+    this.twin = Twin.standard,
+    this.height,
+  });
+  final Twin twin;
+  final double? height;
   final Setup setup;
   final double? kg, body, scale;
   final bool plane;
@@ -186,11 +197,19 @@ SideLoad? estimate(Features f, Lift l, Inputs input) {
     if (reach < .035) return null;
     final ratio = unit(dx / reach);
     // Per-hand external mass relative to a 5 kg display reference.
-    drive = mass / 10 * ratio;
+    drive =
+        mass /
+        10 *
+        ratio *
+        input.twin.lever(l == Lift.lateral || l == Lift.press, input.height);
     if (l == Lift.press) {
       final forearm = xy(f.elbow).distanceTo(xy(f.wrist));
       if (forearm < .035) return null;
-      elbow = mass / 10 * unit((f.wrist.x - f.elbow.x).abs() / forearm);
+      elbow =
+          mass /
+          10 *
+          input.twin.lever(false, input.height) *
+          unit((f.wrist.x - f.elbow.x).abs() / forearm);
     }
     stability = mass / 10 * (.3 + .4 * ratio);
     grasp = mass / 10;

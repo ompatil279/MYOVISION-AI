@@ -1,3 +1,4 @@
+import '../vision/twin.dart';
 import 'performance_report.dart';
 import 'coaching.dart';
 import 'body.dart';
@@ -220,7 +221,10 @@ Future<void> showMetrics(BuildContext context, Report r) async {
                 icon: const Icon(Icons.view_in_ar),
                 label: const Text('Replay muscle heatmap'),
                 onPressed: () => Navigator.of(ctx).push(
-                  MaterialPageRoute(builder: (_) => HeatReplay(r['heat'])),
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        HeatReplay(r['heat'], twin: Twin.read(r['twin'] ?? {})),
+                  ),
                 ),
               ),
             if (r['stability'] != null) StabilityReport(r['stability']),

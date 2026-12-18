@@ -10,6 +10,7 @@ import 'package:vector_math/vector_math_64.dart'
 
 import '../vision/loading.dart';
 import '../vision/motion.dart';
+import '../vision/twin.dart';
 
 const palette = [
   0xffa6abb1,
@@ -91,12 +92,16 @@ class Atlas {
   }
 }
 
-// Rigid segment retargeting preserves the atlas proportions. Never infer a
+// Stretch along each rest bone before rotating it around its joint. Never infer a
 // hidden limb by reflecting the other side.
-Map<int, Link> rig(HeatFrame? frame) {
+Map<int, Link> rig(HeatFrame? frame, [Twin twin = Twin.standard]) {
   Vector3? joint(int i) {
     final v = frame?.xyz;
-    if (v == null || v.skip(i * 3).take(3).contains(null)) return null;
+    if (v == null ||
+        v.length < 3 * i + 3 ||
+        v.skip(i * 3).take(3).contains(null)) {
+      return null;
+    }
     return Vector3(
       v[3 * i]! / 1000,
       v[3 * i + 1]! / 1000,
@@ -111,7 +116,11 @@ Map<int, Link> rig(HeatFrame? frame) {
         : (v - u).normalized();
   }
 
-  final up = axis(6, 0) ?? axis(7, 1) ?? Vector3(0, 1, 0);
+  // A single side tilts even a straight torso when shoulders are wider than hips.
+  final left = axis(6, 0), right = axis(7, 1);
+  final up = left != null && right != null && (left + right).length > .1
+      ? (left + right).normalized()
+      : left ?? right ?? Vector3(0, 1, 0);
   final across = axis(1, 0) ?? axis(7, 6) ?? Vector3(1, 0, 0);
   final front = across.cross(up);
   final torso = front.length < .1
@@ -142,9 +151,24 @@ Map<int, Link> rig(HeatFrame? frame) {
           );
           basis = align.asRotationMatrix()..multiply(basis);
         }
-        final shift = origin - basis.transformed(root);
-        links[side * (id + j)] = (rotation: basis, shift: shift);
-        origin = basis.transformed(tip) + shift;
+        final transform = basis.clone();
+        final stretch = twin.ratios[id + j - 1] - 1;
+        if (stretch != 0) {
+          final u = (tip - root).normalized();
+          final along = basis.transformed(u);
+          for (int r = 0; r < 3; r++) {
+            for (int k = 0; k < 3; k++) {
+              transform.setEntry(
+                r,
+                k,
+                basis.entry(r, k) + stretch * along[r] * u[k],
+              );
+            }
+          }
+        }
+        final shift = origin - transform.transformed(root);
+        links[side * (id + j)] = (rotation: transform, shift: shift);
+        origin = transform.transformed(tip) + shift;
       }
     }
   }
@@ -183,8 +207,10 @@ class AtlasPainter extends CustomPainter {
     this.yaw,
     this.zoom,
     this.selected,
-    this.guide,
-  );
+    this.guide, [
+    this.twin = Twin.standard,
+  ]);
+  final Twin twin;
   final Surface surface;
   final Lift? lift;
   final HeatFrame? frame;
@@ -193,7 +219,7 @@ class AtlasPainter extends CustomPainter {
   final bool guide;
   @override
   void paint(Canvas canvas, Size size) {
-    final links = rig(frame);
+    final links = rig(frame, twin);
     final view = Matrix3.rotationY(yaw);
     final mesh = surface.mesh, xy = surface.xy, depth = surface.depth;
     final v = mesh.vertices, n = mesh.normals;
@@ -286,6 +312,7 @@ class AtlasPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(AtlasPainter old) =>
+      old.twin != twin ||
       old.frame != frame ||
       old.yaw != yaw ||
       old.zoom != zoom ||

@@ -16,6 +16,18 @@ For development, install Flutter 3.50.3 and check `flutter doctor`. Use JDK 21 a
 4. Use one exercise per set. The selected exercise stays locked until you save or change selection. A sustained high plank may resolve to a push-up on completion of the first rep. Pause and lens switching cancel partial reps. Planks record tracked hold time. Other sets record active duration and estimated reps.
 5. Save set writes to local history, releases the camera and starts a 60-second rest. Choose 30, 60, 90 or 120 seconds to restart the countdown. Skip rest or start the next set when ready. Finish workout opens History.
 
+## Phase 11 of 14 · Personal digital twin
+
+Open **Home → Digital twin**. In **Body**, enter measurements, then set upper arm, forearm, thigh and shin lengths between 85% and 115% of the atlas proportions. Both sides share the same settings. Save proportions and range edits with **Save**. The measurements sheet has its own save button. Settings persist in local SQLite independently of set deletion. Reset proportions, disable custom ranges per exercise and clear measurements separately to return to defaults.
+
+**Model** previews a retained pose and replays sampled reps or holds using current proportions. The history report uses the saved proportions for new sets and default proportions for older sets. Both retain the original estimated loading colours. Missing coordinates can leave a limb in its rest orientation. Gaps are shortened and a record without a pose clip has no replay. The same segment adjustments apply to the live 3D view.
+
+**Patterns** compares each metric with the median of at least three usable measurements among up to 12 earlier sets of the same exercise. An optional comfortable range overrides the comparison reference for that exercise. This has no effect on counting or technique thresholds. Changes in equipment, resistance, camera angle or exercise variation can affect comparisons.
+
+Height scales approximate segment lengths against a nominal 175 cm atlas with adjustments for edited leg lengths. The viewer fits the model to the available space. Body weight informs supported body-weight loading estimates. For dumbbells, the existing relative demand calculation uses a forearm or full-arm reach multiplier capped at 0.70–1.30. This experimental adjustment leaves grip demand and the separately calibrated projected external moment unchanged. Missing resistance remains unavailable. The twin is a simplified movement visualisation with no clinical reconstruction or muscle-force validation.
+
+**Future inputs** use the optional SensorAdapter stream in lib/vision/sensors.dart. Each camera, EMG channel, IMU or equipment source needs an ID and timestamps in microseconds on the workout clock. The validator checks dimensions, finite values and timestamp order per device and signal. Physical drivers, calibration, time synchronisation and fusion remain future work. No external hardware is required or activated.
+
 ## Phase 10 of 14 · Workout analytics
 
 Open **Workout analytics** from Home or History. Filter by exercise and date, swipe the metric list, switch between lines and bars, then tap or drag over a set. Choose a rep to inspect its recorded measurements and estimated muscle demand. Compare two workouts, exercises, sets, reps or side-specific cycles. Tap radar axes for values. Compare like movements and similar resistance and camera positions when interpreting changes.

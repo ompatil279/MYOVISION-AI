@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../vision/loading.dart';
 import '../vision/motion.dart';
+import '../vision/twin.dart';
 import 'atlas.dart';
 
 const mint = Color(0xff60f0c1), violet = Color(0xffb59aff);
@@ -42,10 +43,12 @@ class Body extends StatefulWidget {
   const Body(
     this.lift, {
     super.key,
+    this.twin = Twin.standard,
     this.compact = false,
     this.guide = true,
     this.frame,
   });
+  final Twin twin;
   final Lift? lift;
   final HeatFrame? frame;
   final bool compact, guide;
@@ -115,6 +118,7 @@ class _BodyState extends State<Body> {
                   zoom,
                   selected == null ? null : regionName(selected!, widget.lift),
                   widget.guide,
+                  widget.twin,
                 ),
                 child: const SizedBox.expand(),
               ),
@@ -291,7 +295,8 @@ class Legend extends StatelessWidget {
 }
 
 class HeatReplay extends StatefulWidget {
-  const HeatReplay(this.data, {super.key});
+  const HeatReplay(this.data, {super.key, this.twin = Twin.standard});
+  final Twin twin;
   final Map<String, dynamic> data;
   @override
   State<HeatReplay> createState() => _HeatReplayState();
@@ -360,7 +365,12 @@ class _HeatReplayState extends State<HeatReplay> {
             children: [
               SizedBox(
                 height: max(420, box.maxHeight - 120),
-                child: Body(lift, guide: false, frame: between ?? frames[i]),
+                child: Body(
+                  lift,
+                  twin: widget.twin,
+                  guide: false,
+                  frame: between ?? frames[i],
+                ),
               ),
               Row(
                 children: [
