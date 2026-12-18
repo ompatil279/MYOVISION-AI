@@ -55,3 +55,13 @@ Use the pinned Flutter 3.50.3 SDK and locked packages. From the checkout run bas
 ## References and limits
 
 [ACE bent-over row](https://www.acefitness.org/resources/everyone/exercise-library/12/bent-over-row/) provides movement context. [NHS exercise guidance](https://www.cpft.nhs.uk/download.cfm?doc=docm93jijm4n5166.pdf&ver=6961) informs symptom precautions. Neither source validates the numeric thresholds. See [experimental model history](VALIDATION.md) for prior work.
+
+## Solo workout controls
+
+Open the layers icon before the set. These choices last for the current workout.
+
+* **Start delay** defaults to Immediate. Choose 3, 5 or 10 seconds, then tap Start or Resume. Auto mode waits for full framing. Manual mode checks visibility and the selected movement posture on either side. Losing the view, a long gap, a camera rotation or poor light resets the countdown. Cancel keeps the set paused. The delay contributes no workout time.
+* **Spoken goal milestones** uses the existing speaker switch. With an automatic goal set, the coach can announce halfway, and for goals of at least ten, two reps or five plank seconds remaining. Short goals may have overlapping milestones. Only one message is played at a time. Low confidence, technique issues and a 4.5-second spacing rule can suppress announcements. Missed cues are discarded.
+* **Rest adjustments** subtract 15 seconds or add 30 seconds to this break. The next break uses the selected preset. A foreground haptic and optional voice cue mark expiry. Returning to the app after expiry can trigger the cue then. No background notification permission or automatic camera restart is required.
+
+Design references include [Apple camera timers](https://support.apple.com/en-ie/guide/iphone/iph3dc593597/ios), [workout voice feedback](https://support.apple.com/en-euro/guide/watch/apdd16e8761a/watchos) and [Hevy timer preferences](https://www.hevyapp.com/features/workout-settings/). The visibility gates and cue timing are MYOVISION design choices.

@@ -6,7 +6,30 @@ import 'tracking.dart';
 class RestTimer {
   int seconds = 60;
   int? end;
-  void start(int now) => end = now + seconds * 1000;
+  int span = 60;
+  bool _announced = false;
+  void start(int now) {
+    span = seconds;
+    end = now + seconds * 1000;
+    _announced = false;
+  }
+
+  // Only change this interval. Preserve fractional seconds and the preset.
+  void adjust(int now, int delta) {
+    if (end == null) return;
+    final prior = max(now, end!);
+    final updated = max(now, prior + delta * 1000);
+    span = end! <= now ? max(1, delta) : max(1, span + delta);
+    end = updated;
+    if (updated > now) _announced = false;
+  }
+
+  bool takeAlert(int now) {
+    if (end == null || now < end! || _announced) return false;
+    _announced = true;
+    return true;
+  }
+
   int remaining(int now) => max(0, ((end ?? now) - now) / 1000).ceil();
   void skip() => end = null;
 }

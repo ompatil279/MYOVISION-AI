@@ -418,6 +418,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
       ? counter.holdMs ~/ 1000
       : watch.elapsed.inSeconds;
   void nextSet() {
+    voice.stop();
     rest.skip();
     setState(() {
       resting = false;
@@ -455,7 +456,14 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     });
     WidgetsBinding.instance.addObserver(this);
     timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (mounted && (watch.isRunning || resting)) setState(() {});
+      if (!mounted) return;
+      if (resting &&
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
+          rest.takeAlert(frameClock.elapsedMilliseconds)) {
+        pulse(context, confirm: true);
+        unawaited(voice.say('Rest timer complete.'));
+      }
+      if (watch.isRunning || resting) setState(() {});
     });
     start();
   }
@@ -881,7 +889,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                       children: [
                         Positioned.fill(
                           child: CircularProgressIndicator(
-                            value: (left / rest.seconds).clamp(0.0, 1.0),
+                            value: (left / rest.span).clamp(0.0, 1.0),
                             strokeWidth: 10,
                             strokeCap: StrokeCap.round,
                             backgroundColor: Theme.of(context)
@@ -920,12 +928,39 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                           selected: rest.seconds == n,
                           onSelected: (_) => setState(() {
                             pulse(context);
+                            voice.stop();
                             rest.seconds = n;
                             rest.start(frameClock.elapsedMilliseconds);
                           }),
                         ),
                     ],
                   ),
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    spacing: 12,
+                    children: [
+                      OutlinedButton(
+                        onPressed: left == 0
+                            ? null
+                            : () => setState(
+                                () => rest.adjust(
+                                  frameClock.elapsedMilliseconds,
+                                  -15,
+                                ),
+                              ),
+                        child: const Text('−15 s'),
+                      ),
+                      OutlinedButton(
+                        onPressed: () => setState(() {
+                          voice.stop();
+                          rest.adjust(frameClock.elapsedMilliseconds, 30);
+                        }),
+                        child: const Text('+30 s'),
+                      ),
+                    ],
+                  ),
+                  const Text('Adjust this rest only'),
+                  const SizedBox(height: 12),
                   if (savedReport != null &&
                       savedReport!['fullReps'] + savedReport!['partialReps'] >
                           0)
