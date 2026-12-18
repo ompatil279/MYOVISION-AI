@@ -53,6 +53,8 @@ if __name__ == "__main__":
     cli.add_argument("--bundle", type=Path, default=Path("ui-prmd-v1"))
     args = cli.parse_args()
     with sqlite3.connect(args.journal.resolve().as_uri() + "?mode=ro", uri=True) as db:
+        if db.execute("PRAGMA user_version").fetchone()[0] != 2:
+            cli.error("Only legacy v2 copies are supported. Keep encrypted v3 journals on device.")
         record = db.execute(
             "SELECT metrics FROM sessions WHERE id=?", (args.set_id,)
         ).fetchone()
