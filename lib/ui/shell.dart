@@ -1,3 +1,4 @@
+import 'recap.dart';
 import 'guide.dart';
 import 'sync.dart';
 import 'design.dart';
@@ -872,7 +873,23 @@ class _ShellState extends State<Shell> {
                       0 => home(),
                       1 => library(),
                       2 => muscles(),
-                      3 => [analyticsButton(), records(j.entries)],
+                      3 => [
+                        analyticsButton(),
+                        if (j.entries.isNotEmpty)
+                          ListTile(
+                            leading: const Icon(Icons.calendar_month),
+                            title: const Text('Weekly review'),
+                            subtitle: const Text(
+                              'Daily log and all-time best sets',
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => Recap(j)),
+                            ),
+                          ),
+                        records(j.entries),
+                      ],
                       4 => profile(),
                       _ => settings(),
                     },
