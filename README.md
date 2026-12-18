@@ -16,6 +16,10 @@ For development, install Flutter 3.50.3 and check `flutter doctor`. Use JDK 21 a
 4. Use one exercise per set. The selected exercise stays locked until you save or change selection. A sustained high plank may resolve to a push-up on completion of the first rep. Pause and lens switching cancel partial reps. Planks record tracked hold time. Other sets record active duration and estimated reps.
 5. Save set writes to local history, releases the camera and starts a 60-second rest. Choose 30, 60, 90 or 120 seconds to restart the countdown. Skip rest or start the next set when ready. Finish workout opens History.
 
+## Phase 12 of 14 · Machine learning research
+
+See the [reproducible experiments](research/README.md) for landmark preparation, participant splits, training, tracking and joint-angle evaluation, and the quantized ONNX research model. The four-class motion-capture pilot is separate from the live phone recognizer.
+
 ## Phase 11 of 14 · Personal digital twin
 
 Open **Home → Digital twin**. In **Body**, enter measurements, then set upper arm, forearm, thigh and shin lengths between 85% and 115% of the atlas proportions. Both sides share the same settings. Save proportions and range edits with **Save**. The measurements sheet has its own save button. Settings persist in local SQLite independently of set deletion. Reset proportions, disable custom ranges per exercise and clear measurements separately to return to defaults.

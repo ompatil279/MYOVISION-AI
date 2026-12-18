@@ -1,0 +1,2002 @@
+[
+  {
+    "file": "m01_s01_e01_positions.txt",
+    "sha256": "71997ef8d97d072eadc12a3f477a6d9a3e5e8fa875d97ccea00e5633a755efaf",
+    "movement": 1,
+    "subject": 1,
+    "episode": 1,
+    "split": "train",
+    "frames": 191,
+    "filled": 0
+  },
+  {
+    "file": "m04_s01_e01_positions.txt",
+    "sha256": "9b26dd4a202029578a7d78b255cb59a582a0850ceb58913adb398baa82e548fe",
+    "movement": 4,
+    "subject": 1,
+    "episode": 1,
+    "split": "train",
+    "frames": 192,
+    "filled": 0
+  },
+  {
+    "file": "m05_s01_e01_positions.txt",
+    "sha256": "caf9aeddc43d341a11dd568298b12a06c6451a3b7846c7ecec27cf1ee8422dc7",
+    "movement": 5,
+    "subject": 1,
+    "episode": 1,
+    "split": "train",
+    "frames": 339,
+    "filled": 0
+  },
+  {
+    "file": "m07_s01_e01_positions.txt",
+    "sha256": "dc22484f5426de4a5707b7152d3cb06ebed880df2db3cd8118364f9590318b9d",
+    "movement": 7,
+    "subject": 1,
+    "episode": 1,
+    "split": "train",
+    "frames": 229,
+    "filled": 0
+  },
+  {
+    "file": "m01_s02_e01_positions.txt",
+    "sha256": "bf2094c35db2b4839d5355411e5b9779e6b5419536ab4cf33b8a68e95f653965",
+    "movement": 1,
+    "subject": 2,
+    "episode": 1,
+    "split": "train",
+    "frames": 222,
+    "filled": 0
+  },
+  {
+    "file": "m04_s02_e01_positions.txt",
+    "sha256": "29d16cb14bec1fed6caa94cbc619baa2fcb7832145c808056dbf584e18179e10",
+    "movement": 4,
+    "subject": 2,
+    "episode": 1,
+    "split": "train",
+    "frames": 235,
+    "filled": 0
+  },
+  {
+    "file": "m05_s02_e01_positions.txt",
+    "sha256": "5c977edb843a9fb8c7488102eb51ac944af6f8fc27599c3d866eda05d07a42f6",
+    "movement": 5,
+    "subject": 2,
+    "episode": 1,
+    "split": "train",
+    "frames": 172,
+    "filled": 0
+  },
+  {
+    "file": "m07_s02_e01_positions.txt",
+    "sha256": "ff7499ed0217683ee59e37c5c66903c12af772c369eb6cc0e92119b881eacfe4",
+    "movement": 7,
+    "subject": 2,
+    "episode": 1,
+    "split": "train",
+    "frames": 233,
+    "filled": 0
+  },
+  {
+    "file": "m01_s03_e01_positions.txt",
+    "sha256": "c2f41873a7f1cc9c407df9c57bbf3ba5061f45ab21beb5be3529a7efbe7745b9",
+    "movement": 1,
+    "subject": 3,
+    "episode": 1,
+    "split": "train",
+    "frames": 253,
+    "filled": 0
+  },
+  {
+    "file": "m04_s03_e01_positions.txt",
+    "sha256": "d41932e17cd10870c4712c9db5de33bf6a82c37be177577175d74337244659d4",
+    "movement": 4,
+    "subject": 3,
+    "episode": 1,
+    "split": "train",
+    "frames": 298,
+    "filled": 0
+  },
+  {
+    "file": "m05_s03_e01_positions.txt",
+    "sha256": "39c32193aad96dfc3ffc4e71e83f0243e8b0b8a3376d9589d0f04d9076c444fd",
+    "movement": 5,
+    "subject": 3,
+    "episode": 1,
+    "split": "train",
+    "frames": 324,
+    "filled": 0
+  },
+  {
+    "file": "m07_s03_e01_positions.txt",
+    "sha256": "fbb33c5b2fb8258aea3e82a0ce973db755b5f4016559b8cfd4fc5b3ea17103ea",
+    "movement": 7,
+    "subject": 3,
+    "episode": 1,
+    "split": "train",
+    "frames": 325,
+    "filled": 9
+  },
+  {
+    "file": "m01_s04_e01_positions.txt",
+    "sha256": "34b763c10c31495039a65b5db4199875e0456903b4610fb172e7779a77707112",
+    "movement": 1,
+    "subject": 4,
+    "episode": 1,
+    "split": "train",
+    "frames": 203,
+    "filled": 0
+  },
+  {
+    "file": "m04_s04_e01_positions.txt",
+    "sha256": "f2033e349f7fb09478b54b3e18906be01de36abf4737a5560724a199fda08f41",
+    "movement": 4,
+    "subject": 4,
+    "episode": 1,
+    "split": "train",
+    "frames": 188,
+    "filled": 0
+  },
+  {
+    "file": "m05_s04_e01_positions.txt",
+    "sha256": "e1b34c2a512b48e85ed958f375a7edc94c537f9b12335a1f57b53d741bb2b31a",
+    "movement": 5,
+    "subject": 4,
+    "episode": 1,
+    "split": "train",
+    "frames": 281,
+    "filled": 0
+  },
+  {
+    "file": "m07_s04_e01_positions.txt",
+    "sha256": "f6e8c67b117b04c5ccad49452188bc67a5fa85cfc8d540dcce494a86e32e6dda",
+    "movement": 7,
+    "subject": 4,
+    "episode": 1,
+    "split": "train",
+    "frames": 246,
+    "filled": 24
+  },
+  {
+    "file": "m01_s05_e01_positions.txt",
+    "sha256": "47036d8599ef824607c2073282537155bb2c6cd7932ec9bcfe2f6d45381705f9",
+    "movement": 1,
+    "subject": 5,
+    "episode": 1,
+    "split": "train",
+    "frames": 339,
+    "filled": 0
+  },
+  {
+    "file": "m04_s05_e01_positions.txt",
+    "sha256": "7a5f566fb32be06164ad60fcd878a552e608cb528cf008c1be2f6f5e484c0cd3",
+    "movement": 4,
+    "subject": 5,
+    "episode": 1,
+    "split": "train",
+    "frames": 307,
+    "filled": 0
+  },
+  {
+    "file": "m05_s05_e01_positions.txt",
+    "sha256": "daf4f2f212bac3b2867d3a6ccaadbdfafe2c9805f7b3e87694385a4d2237ba03",
+    "movement": 5,
+    "subject": 5,
+    "episode": 1,
+    "split": "train",
+    "frames": 314,
+    "filled": 0
+  },
+  {
+    "file": "m07_s05_e01_positions.txt",
+    "sha256": "5e1ba6ebc1513ae6d5265628311444e299f43aa3b6c2d2c3f5f83a0860377780",
+    "movement": 7,
+    "subject": 5,
+    "episode": 1,
+    "split": "train",
+    "frames": 217,
+    "filled": 0
+  },
+  {
+    "file": "m01_s06_e01_positions.txt",
+    "sha256": "a7284bf5511e877cd9f0dd23c1a29e51f86442ea3d4d4ec319b93bd04870e1a2",
+    "movement": 1,
+    "subject": 6,
+    "episode": 1,
+    "split": "train",
+    "frames": 268,
+    "filled": 0
+  },
+  {
+    "file": "m04_s06_e01_positions.txt",
+    "sha256": "15c621b92c0a5894abc8a54e1a1714ea24a14d89e34e53d5471300e1b236759f",
+    "movement": 4,
+    "subject": 6,
+    "episode": 1,
+    "split": "train",
+    "frames": 187,
+    "filled": 0
+  },
+  {
+    "file": "m05_s06_e01_positions.txt",
+    "sha256": "a17322ecc6e513e6985279e78fd606f3eab799cb9f5f5c2cbaf9df8cda37dba0",
+    "movement": 5,
+    "subject": 6,
+    "episode": 1,
+    "split": "train",
+    "frames": 238,
+    "filled": 0
+  },
+  {
+    "file": "m07_s06_e01_positions.txt",
+    "sha256": "147186736df0387224b1514a0155c4482500211e0b655fd7a2e2f4e5306bee3e",
+    "movement": 7,
+    "subject": 6,
+    "episode": 1,
+    "split": "train",
+    "frames": 234,
+    "filled": 0
+  },
+  {
+    "file": "m01_s07_e01_positions.txt",
+    "sha256": "610cb37918d9af77ebba1912a33a7a512689b41cc813c5076d008efc3730b7dd",
+    "movement": 1,
+    "subject": 7,
+    "episode": 1,
+    "split": "validation",
+    "frames": 414,
+    "filled": 0
+  },
+  {
+    "file": "m04_s07_e01_positions.txt",
+    "sha256": "2ae5fbf5e03753bbee0227c9ae2aee907b4eceb327d44e979f38920b0ebe8a89",
+    "movement": 4,
+    "subject": 7,
+    "episode": 1,
+    "split": "validation",
+    "frames": 288,
+    "filled": 0
+  },
+  {
+    "file": "m05_s07_e01_positions.txt",
+    "sha256": "14e32dff8cac43a99420769394e498d6124dc61255fe1a7b689308897dccb17b",
+    "movement": 5,
+    "subject": 7,
+    "episode": 1,
+    "split": "validation",
+    "frames": 351,
+    "filled": 0
+  },
+  {
+    "file": "m07_s07_e01_positions.txt",
+    "sha256": "1c1a049da6f5d64ce0e24429696623d21ae6d7c00b69e49dab7cf2fb05e5aab9",
+    "movement": 7,
+    "subject": 7,
+    "episode": 1,
+    "split": "validation",
+    "frames": 221,
+    "filled": 0
+  },
+  {
+    "file": "m01_s08_e01_positions.txt",
+    "sha256": "32c2aebae124385183f2029c8dd5d0a9f2eedbbddb41016d952750b39d61c706",
+    "movement": 1,
+    "subject": 8,
+    "episode": 1,
+    "split": "validation",
+    "frames": 217,
+    "filled": 0
+  },
+  {
+    "file": "m04_s08_e01_positions.txt",
+    "sha256": "0e6f402c94045e15c6a59a9135e6f01f5228791a3dd16aac8144b721c549c8de",
+    "movement": 4,
+    "subject": 8,
+    "episode": 1,
+    "split": "validation",
+    "frames": 192,
+    "filled": 0
+  },
+  {
+    "file": "m05_s08_e01_positions.txt",
+    "sha256": "5827fdc59c0641aa9b964bdbebddf7fbf9c5d53a48d6041f20b6e298c893d5e5",
+    "movement": 5,
+    "subject": 8,
+    "episode": 1,
+    "split": "validation",
+    "frames": 212,
+    "filled": 0
+  },
+  {
+    "file": "m07_s08_e01_positions.txt",
+    "sha256": "c7c0cdcaa6af035fd09c2820f936ee3048aba245ee654f085516a97d405b947b",
+    "movement": 7,
+    "subject": 8,
+    "episode": 1,
+    "split": "validation",
+    "frames": 174,
+    "filled": 0
+  },
+  {
+    "file": "m01_s09_e01_positions.txt",
+    "sha256": "8c2c96be17024f6fc76074aaa85a033bf85720c18580f98bb4fe3ac6253c93b2",
+    "movement": 1,
+    "subject": 9,
+    "episode": 1,
+    "split": "test",
+    "frames": 307,
+    "filled": 0
+  },
+  {
+    "file": "m04_s09_e01_positions.txt",
+    "sha256": "6c1c599a9f3f6c13b55c6848bc27367635c441744979710b78eab2f138089650",
+    "movement": 4,
+    "subject": 9,
+    "episode": 1,
+    "split": "test",
+    "frames": 254,
+    "filled": 0
+  },
+  {
+    "file": "m05_s09_e01_positions.txt",
+    "sha256": "0f94096c5feeea49f8d084bacb96c80ff8c0e53dba311fabf329141542b88460",
+    "movement": 5,
+    "subject": 9,
+    "episode": 1,
+    "split": "test",
+    "frames": 234,
+    "filled": 0
+  },
+  {
+    "file": "m07_s09_e01_positions.txt",
+    "sha256": "147b846d573c1653e7d97680a197899ab5d351895e490333d045a3c9232fa708",
+    "movement": 7,
+    "subject": 9,
+    "episode": 1,
+    "split": "test",
+    "frames": 190,
+    "filled": 0
+  },
+  {
+    "file": "m01_s10_e01_positions.txt",
+    "sha256": "a420202fa967ead9bb643bef9d7bbf4ddaec84205a91be1b44d6af48a9197bbf",
+    "movement": 1,
+    "subject": 10,
+    "episode": 1,
+    "split": "test",
+    "frames": 253,
+    "filled": 0
+  },
+  {
+    "file": "m04_s10_e01_positions.txt",
+    "sha256": "27277139059ec0d0f74633682cb9e65cf782a09600f986ecc3f3c808624c3ee5",
+    "movement": 4,
+    "subject": 10,
+    "episode": 1,
+    "split": "test",
+    "frames": 236,
+    "filled": 0
+  },
+  {
+    "file": "m05_s10_e01_positions.txt",
+    "sha256": "a34458c0196039bb954625e92e80de66e692a77ae3ca1544445b25b17f7c2a43",
+    "movement": 5,
+    "subject": 10,
+    "episode": 1,
+    "split": "test",
+    "frames": 292,
+    "filled": 0
+  },
+  {
+    "file": "m07_s10_e01_positions.txt",
+    "sha256": "e9131ff20ba5396606dbcd6b6f0683ceaf4667a11e6b75cb6c6c0840c8313c44",
+    "movement": 7,
+    "subject": 10,
+    "episode": 1,
+    "split": "test",
+    "frames": 209,
+    "filled": 0
+  },
+  {
+    "file": "m01_s01_e02_positions.txt",
+    "sha256": "9ed25f002b98af00b52afe5cfd3fbc093219bbf4c181ea08d812c3621665450e",
+    "movement": 1,
+    "subject": 1,
+    "episode": 2,
+    "split": "train",
+    "frames": 219,
+    "filled": 0
+  },
+  {
+    "file": "m04_s01_e02_positions.txt",
+    "sha256": "16a36aa43943a13bc12b0c3bab22d9cae664a1dfbd421722018bb5446dfd9637",
+    "movement": 4,
+    "subject": 1,
+    "episode": 2,
+    "split": "train",
+    "frames": 237,
+    "filled": 0
+  },
+  {
+    "file": "m05_s01_e02_positions.txt",
+    "sha256": "2068ab8d0ddc25cafd5b1cbc000681e28ec445c8a9193bc6e11f98ba67bc0f7e",
+    "movement": 5,
+    "subject": 1,
+    "episode": 2,
+    "split": "train",
+    "frames": 315,
+    "filled": 0
+  },
+  {
+    "file": "m07_s01_e02_positions.txt",
+    "sha256": "c826d2625c45bde43e7267acc6a2949c47b0b2cfde642050b6aab7a8a0c35bc6",
+    "movement": 7,
+    "subject": 1,
+    "episode": 2,
+    "split": "train",
+    "frames": 283,
+    "filled": 0
+  },
+  {
+    "file": "m01_s02_e02_positions.txt",
+    "sha256": "f6dcddd66133cc11662bcff5c466456bcf02287a1adebc89183fea927e4c61f2",
+    "movement": 1,
+    "subject": 2,
+    "episode": 2,
+    "split": "train",
+    "frames": 246,
+    "filled": 0
+  },
+  {
+    "file": "m04_s02_e02_positions.txt",
+    "sha256": "e754f2158039b1a8a64ce08c1043ea2f58af050aa20a4104f3dfce4bea5db1dd",
+    "movement": 4,
+    "subject": 2,
+    "episode": 2,
+    "split": "train",
+    "frames": 306,
+    "filled": 0
+  },
+  {
+    "file": "m05_s02_e02_positions.txt",
+    "sha256": "dabd460a4c75d228fa48c26fd5a46145dbb42b458b259ab734ee745cae26c3ee",
+    "movement": 5,
+    "subject": 2,
+    "episode": 2,
+    "split": "train",
+    "frames": 182,
+    "filled": 0
+  },
+  {
+    "file": "m07_s02_e02_positions.txt",
+    "sha256": "492447113aa815adf9a00d6a6aae3301afb569e31987cbc858eece327cc8a02d",
+    "movement": 7,
+    "subject": 2,
+    "episode": 2,
+    "split": "train",
+    "frames": 274,
+    "filled": 0
+  },
+  {
+    "file": "m01_s03_e02_positions.txt",
+    "sha256": "6bfce8929259739390bb961068b389828f2af908bd4749831a0d5620bba69c31",
+    "movement": 1,
+    "subject": 3,
+    "episode": 2,
+    "split": "train",
+    "frames": 276,
+    "filled": 0
+  },
+  {
+    "file": "m04_s03_e02_positions.txt",
+    "sha256": "c06fe740f8256e0f4db0bcc330a20a3f82d7062e30d34435ebde3047c10c8be1",
+    "movement": 4,
+    "subject": 3,
+    "episode": 2,
+    "split": "train",
+    "frames": 406,
+    "filled": 0
+  },
+  {
+    "file": "m05_s03_e02_positions.txt",
+    "sha256": "1a51a031bb599173af20ce11a4678bb3d5e4c1d55def0fb8835af165bb132db2",
+    "movement": 5,
+    "subject": 3,
+    "episode": 2,
+    "split": "train",
+    "frames": 308,
+    "filled": 0
+  },
+  {
+    "file": "m07_s03_e02_positions.txt",
+    "sha256": "8afd592b43358db5d702e35862667e75f08e5622696cb1ab59c429256ef94479",
+    "movement": 7,
+    "subject": 3,
+    "episode": 2,
+    "split": "train",
+    "frames": 308,
+    "filled": 0
+  },
+  {
+    "file": "m01_s04_e02_positions.txt",
+    "sha256": "9156431edc1d170e2913086b4b65656994223e6dc8f2857445dd9d66b1036bfc",
+    "movement": 1,
+    "subject": 4,
+    "episode": 2,
+    "split": "train",
+    "frames": 227,
+    "filled": 0
+  },
+  {
+    "file": "m04_s04_e02_positions.txt",
+    "sha256": "57d3759e993c077c805028454ca7834bfc12f8e3665cbbb51fe71b40bfc05318",
+    "movement": 4,
+    "subject": 4,
+    "episode": 2,
+    "split": "train",
+    "frames": 225,
+    "filled": 0
+  },
+  {
+    "file": "m05_s04_e02_positions.txt",
+    "sha256": "2a702e001e110d7119608cb4e3154cc5dc05b83a88332f58c1a766d2b7a4cd29",
+    "movement": 5,
+    "subject": 4,
+    "episode": 2,
+    "split": "train",
+    "frames": 286,
+    "filled": 0
+  },
+  {
+    "file": "m07_s04_e02_positions.txt",
+    "sha256": "64949f1d09863cb8eb8aeacecc76cc42230b7d8e69bb870fecebeced71e9c698",
+    "movement": 7,
+    "subject": 4,
+    "episode": 2,
+    "split": "train",
+    "frames": 217,
+    "filled": 0
+  },
+  {
+    "file": "m01_s05_e02_positions.txt",
+    "sha256": "6015627f0a7b7fd55270ffcd76e47212becd5b65c8f749e27948f6839e40f8fd",
+    "movement": 1,
+    "subject": 5,
+    "episode": 2,
+    "split": "train",
+    "frames": 328,
+    "filled": 0
+  },
+  {
+    "file": "m04_s05_e02_positions.txt",
+    "sha256": "cd73d1b36dbbf24699667f4855c5a414466601c646665668e8ff0e6b847ea312",
+    "movement": 4,
+    "subject": 5,
+    "episode": 2,
+    "split": "train",
+    "frames": 276,
+    "filled": 0
+  },
+  {
+    "file": "m05_s05_e02_positions.txt",
+    "sha256": "46caedf3b0cf598870626b3150e6b0e081b0f1849742843ddbf2f25b7a9865a7",
+    "movement": 5,
+    "subject": 5,
+    "episode": 2,
+    "split": "train",
+    "frames": 322,
+    "filled": 0
+  },
+  {
+    "file": "m07_s05_e02_positions.txt",
+    "sha256": "8937223c0bf96adbffe64157acf5f2737decb79934ddcb51d41a36b75cc09b76",
+    "movement": 7,
+    "subject": 5,
+    "episode": 2,
+    "split": "train",
+    "frames": 233,
+    "filled": 0
+  },
+  {
+    "file": "m01_s06_e02_positions.txt",
+    "sha256": "ddeab8b7e5348341a1baa6fd5b2c39da4d0b764ff08aff7c9fc7606cb13c7fbc",
+    "movement": 1,
+    "subject": 6,
+    "episode": 2,
+    "split": "train",
+    "frames": 261,
+    "filled": 0
+  },
+  {
+    "file": "m04_s06_e02_positions.txt",
+    "sha256": "9c2450dc2b7c4a132f3900c85f36f247e691cfef64dc1d2b420d58f5c3fc8fce",
+    "movement": 4,
+    "subject": 6,
+    "episode": 2,
+    "split": "train",
+    "frames": 220,
+    "filled": 0
+  },
+  {
+    "file": "m05_s06_e02_positions.txt",
+    "sha256": "f8ac8548338cbf6a168d94ffd0f52c481cca09f1d5b41e0d07c256b9290dd348",
+    "movement": 5,
+    "subject": 6,
+    "episode": 2,
+    "split": "train",
+    "frames": 266,
+    "filled": 0
+  },
+  {
+    "file": "m07_s06_e02_positions.txt",
+    "sha256": "e7e950e258d2214ff254d15a61ae9c58428cd2bb93ee837994d586e28dbc9135",
+    "movement": 7,
+    "subject": 6,
+    "episode": 2,
+    "split": "train",
+    "frames": 254,
+    "filled": 0
+  },
+  {
+    "file": "m01_s07_e02_positions.txt",
+    "sha256": "7c30809ed31cce92bc376dd8d77e50f28674de8162013276a6b3c821a063c580",
+    "movement": 1,
+    "subject": 7,
+    "episode": 2,
+    "split": "validation",
+    "frames": 423,
+    "filled": 0
+  },
+  {
+    "file": "m04_s07_e02_positions.txt",
+    "sha256": "c9533b16741e81821b87f619492449e0384a267d23aeacce75ee85d1e5211a6a",
+    "movement": 4,
+    "subject": 7,
+    "episode": 2,
+    "split": "validation",
+    "frames": 334,
+    "filled": 0
+  },
+  {
+    "file": "m05_s07_e02_positions.txt",
+    "sha256": "e2faa85fcdb21a8682b28ae7414c03056db4a117547b47bbd08106ccc7bbc253",
+    "movement": 5,
+    "subject": 7,
+    "episode": 2,
+    "split": "validation",
+    "frames": 373,
+    "filled": 0
+  },
+  {
+    "file": "m07_s07_e02_positions.txt",
+    "sha256": "78d73d7592b08e332754d5e2a16ff1c10e51b270f78482efeb91cda4dd80b7f2",
+    "movement": 7,
+    "subject": 7,
+    "episode": 2,
+    "split": "validation",
+    "frames": 286,
+    "filled": 0
+  },
+  {
+    "file": "m01_s08_e02_positions.txt",
+    "sha256": "9ee14f5aba1d00ab1c9d30234f9b02ffd2003eab03edc38fde01fd58432c0413",
+    "movement": 1,
+    "subject": 8,
+    "episode": 2,
+    "split": "validation",
+    "frames": 240,
+    "filled": 0
+  },
+  {
+    "file": "m04_s08_e02_positions.txt",
+    "sha256": "23b1156d50fc68058fdb3bc93f637231f27a7dbc919eccce5a0d6a1b352a5796",
+    "movement": 4,
+    "subject": 8,
+    "episode": 2,
+    "split": "validation",
+    "frames": 237,
+    "filled": 0
+  },
+  {
+    "file": "m05_s08_e02_positions.txt",
+    "sha256": "d39010dbbb86b28055e9fc1c05fa2234f8f2ced96db932b7ff25af69901871c8",
+    "movement": 5,
+    "subject": 8,
+    "episode": 2,
+    "split": "validation",
+    "frames": 241,
+    "filled": 0
+  },
+  {
+    "file": "m07_s08_e02_positions.txt",
+    "sha256": "3c6dc33f037f645d808415bcae46e32a73a46f8fae38c3bf36d50d5ff9636c77",
+    "movement": 7,
+    "subject": 8,
+    "episode": 2,
+    "split": "validation",
+    "frames": 191,
+    "filled": 0
+  },
+  {
+    "file": "m01_s09_e02_positions.txt",
+    "sha256": "8f981445b374201d07c3802734ae6a8b436af03cd976ba1fa12d75759cb0f43b",
+    "movement": 1,
+    "subject": 9,
+    "episode": 2,
+    "split": "test",
+    "frames": 302,
+    "filled": 0
+  },
+  {
+    "file": "m04_s09_e02_positions.txt",
+    "sha256": "69ce87a7f4bd1af30bad46ddfa6f128d0f13d2593f950156004b9446ee153771",
+    "movement": 4,
+    "subject": 9,
+    "episode": 2,
+    "split": "test",
+    "frames": 316,
+    "filled": 0
+  },
+  {
+    "file": "m05_s09_e02_positions.txt",
+    "sha256": "3911607fb03e7461750ceaed59184359f5c62d0c738e1f57fc5a8324b661e1b7",
+    "movement": 5,
+    "subject": 9,
+    "episode": 2,
+    "split": "test",
+    "frames": 245,
+    "filled": 0
+  },
+  {
+    "file": "m07_s09_e02_positions.txt",
+    "sha256": "b4e39a800a65cab556d1300c2a5e503733f5975851a0bb9ba3dab8cc0569b4df",
+    "movement": 7,
+    "subject": 9,
+    "episode": 2,
+    "split": "test",
+    "frames": 249,
+    "filled": 0
+  },
+  {
+    "file": "m01_s10_e02_positions.txt",
+    "sha256": "70cb443b28bf7b43f38f49e3dfa4ceaede3b911ac4303ab74fd84166915fc18e",
+    "movement": 1,
+    "subject": 10,
+    "episode": 2,
+    "split": "test",
+    "frames": 254,
+    "filled": 0
+  },
+  {
+    "file": "m04_s10_e02_positions.txt",
+    "sha256": "78efee10162d15a865388911375a7f2bc522d81fb36d43d125c43a040e3bf3a1",
+    "movement": 4,
+    "subject": 10,
+    "episode": 2,
+    "split": "test",
+    "frames": 208,
+    "filled": 0
+  },
+  {
+    "file": "m05_s10_e02_positions.txt",
+    "sha256": "c332603a45ffebfa6569ff350441e4760745a492892a8fb2f0c823579702b833",
+    "movement": 5,
+    "subject": 10,
+    "episode": 2,
+    "split": "test",
+    "frames": 265,
+    "filled": 0
+  },
+  {
+    "file": "m07_s10_e02_positions.txt",
+    "sha256": "8b86d26e987a10224048ae29d54e3e97daa8a13720c11b6f8adfa31dcf4d21b4",
+    "movement": 7,
+    "subject": 10,
+    "episode": 2,
+    "split": "test",
+    "frames": 233,
+    "filled": 0
+  },
+  {
+    "file": "m01_s01_e03_positions.txt",
+    "sha256": "23c69a2b225b19641162ec99c2bfe880402137d2d311210827230c4dd505e170",
+    "movement": 1,
+    "subject": 1,
+    "episode": 3,
+    "split": "train",
+    "frames": 227,
+    "filled": 0
+  },
+  {
+    "file": "m04_s01_e03_positions.txt",
+    "sha256": "f0d23dac26a9977cd91ef4220d3602e0dd42b3be2c5ec452020544644d1b8ae1",
+    "movement": 4,
+    "subject": 1,
+    "episode": 3,
+    "split": "train",
+    "frames": 233,
+    "filled": 0
+  },
+  {
+    "file": "m05_s01_e03_positions.txt",
+    "sha256": "3b91d27b90c9bf9155b62b999aef760d9011b612cc2b96e12b498bf041ebd34d",
+    "movement": 5,
+    "subject": 1,
+    "episode": 3,
+    "split": "train",
+    "frames": 308,
+    "filled": 0
+  },
+  {
+    "file": "m07_s01_e03_positions.txt",
+    "sha256": "c923a11f9191d9a6468278d6874b52c8c85ed921bf47c6d5837728f23c7ada35",
+    "movement": 7,
+    "subject": 1,
+    "episode": 3,
+    "split": "train",
+    "frames": 292,
+    "filled": 0
+  },
+  {
+    "file": "m01_s02_e03_positions.txt",
+    "sha256": "c24622b34d115bb2f58af2a6e8aebb61c467354a7d18941d194f09d1edbe6fce",
+    "movement": 1,
+    "subject": 2,
+    "episode": 3,
+    "split": "train",
+    "frames": 249,
+    "filled": 0
+  },
+  {
+    "file": "m04_s02_e03_positions.txt",
+    "sha256": "dc7dacf2ef817207ca4d95894540932c4ff1a6c3cc350593a8b78a4f8fdae242",
+    "movement": 4,
+    "subject": 2,
+    "episode": 3,
+    "split": "train",
+    "frames": 304,
+    "filled": 0
+  },
+  {
+    "file": "m05_s02_e03_positions.txt",
+    "sha256": "9eef2da32951c831825056cee2991ac996917d3e242d027428ac66382277403f",
+    "movement": 5,
+    "subject": 2,
+    "episode": 3,
+    "split": "train",
+    "frames": 176,
+    "filled": 0
+  },
+  {
+    "file": "m07_s02_e03_positions.txt",
+    "sha256": "54810e3701082c1e4f2410f02a0e3d82ced7717673c380def0639f59f8b0f010",
+    "movement": 7,
+    "subject": 2,
+    "episode": 3,
+    "split": "train",
+    "frames": 260,
+    "filled": 0
+  },
+  {
+    "file": "m01_s03_e03_positions.txt",
+    "sha256": "6b6107e2663621b9f52132752f05b5bc6a1a6f3b63f4f08e69d3fb76566cf95c",
+    "movement": 1,
+    "subject": 3,
+    "episode": 3,
+    "split": "train",
+    "frames": 272,
+    "filled": 0
+  },
+  {
+    "file": "m04_s03_e03_positions.txt",
+    "sha256": "2c6bec9478ac38f76554652338bb1d83fac355eba4bd4795199ab8f4423d841b",
+    "movement": 4,
+    "subject": 3,
+    "episode": 3,
+    "split": "train",
+    "frames": 404,
+    "filled": 0
+  },
+  {
+    "file": "m05_s03_e03_positions.txt",
+    "sha256": "0355d688a8967b76e00519c174d2422a407d304b811094d5d118881f29fbe4fb",
+    "movement": 5,
+    "subject": 3,
+    "episode": 3,
+    "split": "train",
+    "frames": 330,
+    "filled": 0
+  },
+  {
+    "file": "m07_s03_e03_positions.txt",
+    "sha256": "0cbf77c1a89f0465f1161b1c52e082f9be1d029693c89093a05e6d9886c3e4da",
+    "movement": 7,
+    "subject": 3,
+    "episode": 3,
+    "split": "train",
+    "frames": 316,
+    "filled": 0
+  },
+  {
+    "file": "m01_s04_e03_positions.txt",
+    "sha256": "db94c8556b80c87e987b1f1bce805d8dd386bc8321ad64e16bbf89aa85240740",
+    "movement": 1,
+    "subject": 4,
+    "episode": 3,
+    "split": "train",
+    "frames": 234,
+    "filled": 0
+  },
+  {
+    "file": "m04_s04_e03_positions.txt",
+    "sha256": "7fced175ff9ef72db1b725a383c7234435d84f73ce05c071a247b774cb39fc79",
+    "movement": 4,
+    "subject": 4,
+    "episode": 3,
+    "split": "train",
+    "frames": 234,
+    "filled": 0
+  },
+  {
+    "file": "m05_s04_e03_positions.txt",
+    "sha256": "16c9c819b4dbf2f5b228f69a331fabac114522bf888247eb4fa08c25d9b1f960",
+    "movement": 5,
+    "subject": 4,
+    "episode": 3,
+    "split": "train",
+    "frames": 288,
+    "filled": 0
+  },
+  {
+    "file": "m07_s04_e03_positions.txt",
+    "sha256": "432c90138d6a97a870a3671d5fb3ecd09bfca9471680b07ac230373c4e665b1e",
+    "movement": 7,
+    "subject": 4,
+    "episode": 3,
+    "split": "train",
+    "frames": 215,
+    "filled": 0
+  },
+  {
+    "file": "m01_s05_e03_positions.txt",
+    "sha256": "db123c13387ccc09e1bfa5b76801c4c64d144edc045727fa7b9b142a4c44fd41",
+    "movement": 1,
+    "subject": 5,
+    "episode": 3,
+    "split": "train",
+    "frames": 305,
+    "filled": 0
+  },
+  {
+    "file": "m04_s05_e03_positions.txt",
+    "sha256": "c4e50d5916034be3ab53894f0efaa7d980e047184e1dd94a96f82e9f33a1dc34",
+    "movement": 4,
+    "subject": 5,
+    "episode": 3,
+    "split": "train",
+    "frames": 295,
+    "filled": 0
+  },
+  {
+    "file": "m05_s05_e03_positions.txt",
+    "sha256": "6176a75746a3103d9c55d1101c01a1a48217474c8e0bb825532e1c8320cc98c3",
+    "movement": 5,
+    "subject": 5,
+    "episode": 3,
+    "split": "train",
+    "frames": 333,
+    "filled": 0
+  },
+  {
+    "file": "m07_s05_e03_positions.txt",
+    "sha256": "f4136848ba4f270a0ef885d0ec6fd58d87711ac30d1f1f839847ed5667a54375",
+    "movement": 7,
+    "subject": 5,
+    "episode": 3,
+    "split": "train",
+    "frames": 224,
+    "filled": 0
+  },
+  {
+    "file": "m01_s06_e03_positions.txt",
+    "sha256": "801841316b28c9b16f439e0752d68441de327a6ad185f8a966e53f5e6360bfe6",
+    "movement": 1,
+    "subject": 6,
+    "episode": 3,
+    "split": "train",
+    "frames": 287,
+    "filled": 0
+  },
+  {
+    "file": "m04_s06_e03_positions.txt",
+    "sha256": "c7c5f9a67dcca6375ab5491d39f9f1c1d52b512f1c94a03b796e721fbb01ed6c",
+    "movement": 4,
+    "subject": 6,
+    "episode": 3,
+    "split": "train",
+    "frames": 229,
+    "filled": 0
+  },
+  {
+    "file": "m05_s06_e03_positions.txt",
+    "sha256": "5374e07b4436b8ac067369d9e5ce711c190dc68a41b61e3f3c085b864c875642",
+    "movement": 5,
+    "subject": 6,
+    "episode": 3,
+    "split": "train",
+    "frames": 244,
+    "filled": 0
+  },
+  {
+    "file": "m07_s06_e03_positions.txt",
+    "sha256": "2f8e1ad64fd6c3ebe435fdab5b6517a18b84888c9a68a9246f48c485eeb613e9",
+    "movement": 7,
+    "subject": 6,
+    "episode": 3,
+    "split": "train",
+    "frames": 257,
+    "filled": 0
+  },
+  {
+    "file": "m01_s07_e03_positions.txt",
+    "sha256": "576db5042d4be8fb7df944e316a611274e23e84465d02db595fa5df130603ca2",
+    "movement": 1,
+    "subject": 7,
+    "episode": 3,
+    "split": "validation",
+    "frames": 388,
+    "filled": 0
+  },
+  {
+    "file": "m04_s07_e03_positions.txt",
+    "sha256": "660bd09a5c4fdffed88e399240802097e4c81afba80424c9cd382c2843b8fae6",
+    "movement": 4,
+    "subject": 7,
+    "episode": 3,
+    "split": "validation",
+    "frames": 403,
+    "filled": 0
+  },
+  {
+    "file": "m05_s07_e03_positions.txt",
+    "sha256": "f6f31064b1c7fc003f058d4af22dc066eb7479fd31320dc6411200d9ffc877ad",
+    "movement": 5,
+    "subject": 7,
+    "episode": 3,
+    "split": "validation",
+    "frames": 413,
+    "filled": 0
+  },
+  {
+    "file": "m07_s07_e03_positions.txt",
+    "sha256": "5978ef8a24ae8f232415225c254c2225733ad79865fe97c228995198733d5fa9",
+    "movement": 7,
+    "subject": 7,
+    "episode": 3,
+    "split": "validation",
+    "frames": 252,
+    "filled": 0
+  },
+  {
+    "file": "m01_s08_e03_positions.txt",
+    "sha256": "ee79cab95f5300733beddbb600ab84edc146bcef5c247f85a1fa7c184f912a77",
+    "movement": 1,
+    "subject": 8,
+    "episode": 3,
+    "split": "validation",
+    "frames": 239,
+    "filled": 0
+  },
+  {
+    "file": "m04_s08_e03_positions.txt",
+    "sha256": "26dfbd15150ea9d64d20b2f0e16cf33515d31bfcbd4b3758c2ea78e12b00cc4c",
+    "movement": 4,
+    "subject": 8,
+    "episode": 3,
+    "split": "validation",
+    "frames": 235,
+    "filled": 0
+  },
+  {
+    "file": "m05_s08_e03_positions.txt",
+    "sha256": "ed58da3396c3e02b3b3dff40920b22c4f26a4b278e727a599ff8c689ce1c036b",
+    "movement": 5,
+    "subject": 8,
+    "episode": 3,
+    "split": "validation",
+    "frames": 253,
+    "filled": 0
+  },
+  {
+    "file": "m07_s08_e03_positions.txt",
+    "sha256": "eee0011f71c7c9ffa956759ed32ac39d5af8ebba3f2f1a6c1042035d416393ba",
+    "movement": 7,
+    "subject": 8,
+    "episode": 3,
+    "split": "validation",
+    "frames": 186,
+    "filled": 0
+  },
+  {
+    "file": "m01_s09_e03_positions.txt",
+    "sha256": "5559f5007d4e876890e5c8fd6f5114518b743877bd8c3f2d4cd7595a4652da8e",
+    "movement": 1,
+    "subject": 9,
+    "episode": 3,
+    "split": "test",
+    "frames": 293,
+    "filled": 0
+  },
+  {
+    "file": "m04_s09_e03_positions.txt",
+    "sha256": "589ea62dab6f6fd624ca98b017483a86db6ae81821a54c869a242a215eb6f1cf",
+    "movement": 4,
+    "subject": 9,
+    "episode": 3,
+    "split": "test",
+    "frames": 316,
+    "filled": 0
+  },
+  {
+    "file": "m05_s09_e03_positions.txt",
+    "sha256": "2b46c4787f2eda5f814c4d559a4a659bbdff56f170295f24c77ee0cc621a632d",
+    "movement": 5,
+    "subject": 9,
+    "episode": 3,
+    "split": "test",
+    "frames": 273,
+    "filled": 0
+  },
+  {
+    "file": "m07_s09_e03_positions.txt",
+    "sha256": "b068d0f6aa0a8cbe68fbbd55dc13f2f6a22df663e64fcad76d99bdcf2942fe90",
+    "movement": 7,
+    "subject": 9,
+    "episode": 3,
+    "split": "test",
+    "frames": 236,
+    "filled": 0
+  },
+  {
+    "file": "m01_s10_e03_positions.txt",
+    "sha256": "d7cbb2d6cfcb6d752042e137bc6631aec253533f19e3fa329b856dd6e0c16e4c",
+    "movement": 1,
+    "subject": 10,
+    "episode": 3,
+    "split": "test",
+    "frames": 235,
+    "filled": 0
+  },
+  {
+    "file": "m04_s10_e03_positions.txt",
+    "sha256": "bcd1b2992a53308a5b968d6535d9d046ddf9baee1ca52f0c2d60de1d31afdf11",
+    "movement": 4,
+    "subject": 10,
+    "episode": 3,
+    "split": "test",
+    "frames": 220,
+    "filled": 0
+  },
+  {
+    "file": "m05_s10_e03_positions.txt",
+    "sha256": "570228b7b0bb7a64abf6dab30d462b04051c1747cd58892e420bc947d10be1c1",
+    "movement": 5,
+    "subject": 10,
+    "episode": 3,
+    "split": "test",
+    "frames": 258,
+    "filled": 0
+  },
+  {
+    "file": "m07_s10_e03_positions.txt",
+    "sha256": "874a3853367c2033e1d99d35b5a924b497d71111dc68ee1045f86f3a1e9ef2a5",
+    "movement": 7,
+    "subject": 10,
+    "episode": 3,
+    "split": "test",
+    "frames": 232,
+    "filled": 0
+  },
+  {
+    "file": "m01_s01_e04_positions.txt",
+    "sha256": "33231c09107752377d7df9387118f8749a3331b419cf1716facc98aea3942eab",
+    "movement": 1,
+    "subject": 1,
+    "episode": 4,
+    "split": "train",
+    "frames": 222,
+    "filled": 0
+  },
+  {
+    "file": "m04_s01_e04_positions.txt",
+    "sha256": "5e19150eae3fcb0c9b95e094d7f84a2a9f2144ad917b9797d3e657f52dba81e9",
+    "movement": 4,
+    "subject": 1,
+    "episode": 4,
+    "split": "train",
+    "frames": 234,
+    "filled": 0
+  },
+  {
+    "file": "m05_s01_e04_positions.txt",
+    "sha256": "f5ac4b4db09ca5bb07c9a95cd440613bd321fe454830d96b09c41c76f55e511a",
+    "movement": 5,
+    "subject": 1,
+    "episode": 4,
+    "split": "train",
+    "frames": 317,
+    "filled": 0
+  },
+  {
+    "file": "m07_s01_e04_positions.txt",
+    "sha256": "68e749f935498c1a183ebdf43ce9611e00f6e23858e55eb2df3fc94ca8f3d090",
+    "movement": 7,
+    "subject": 1,
+    "episode": 4,
+    "split": "train",
+    "frames": 302,
+    "filled": 0
+  },
+  {
+    "file": "m01_s02_e04_positions.txt",
+    "sha256": "5f68a884b23eb743f85203945eb4bfa93147ba25b5622bd6cce987fa5b18fe70",
+    "movement": 1,
+    "subject": 2,
+    "episode": 4,
+    "split": "train",
+    "frames": 246,
+    "filled": 0
+  },
+  {
+    "file": "m04_s02_e04_positions.txt",
+    "sha256": "2570a84fd4e91503c7aed7dd404b77b0241ff4d07d4b1cb1bc1322909a9a435c",
+    "movement": 4,
+    "subject": 2,
+    "episode": 4,
+    "split": "train",
+    "frames": 308,
+    "filled": 0
+  },
+  {
+    "file": "m05_s02_e04_positions.txt",
+    "sha256": "e5d342860fc62f2bff10ac5a606ec0aa7280e4a04bb89190c86e974362d057a2",
+    "movement": 5,
+    "subject": 2,
+    "episode": 4,
+    "split": "train",
+    "frames": 182,
+    "filled": 0
+  },
+  {
+    "file": "m07_s02_e04_positions.txt",
+    "sha256": "7ef9322ea33cc9f69c064578c26581a6c5078a1720c4414cbb291eab4bf3d05d",
+    "movement": 7,
+    "subject": 2,
+    "episode": 4,
+    "split": "train",
+    "frames": 301,
+    "filled": 0
+  },
+  {
+    "file": "m01_s03_e04_positions.txt",
+    "sha256": "34c87237e8991007ebc9fbde81ba3505f98057a3265a8082015e4241ec99135d",
+    "movement": 1,
+    "subject": 3,
+    "episode": 4,
+    "split": "train",
+    "frames": 282,
+    "filled": 0
+  },
+  {
+    "file": "m04_s03_e04_positions.txt",
+    "sha256": "74fb45e8d5ebc6e4f91a0f5de6b2e25d63a56759fba020d6e5c06d863bd0ac27",
+    "movement": 4,
+    "subject": 3,
+    "episode": 4,
+    "split": "train",
+    "frames": 383,
+    "filled": 0
+  },
+  {
+    "file": "m05_s03_e04_positions.txt",
+    "sha256": "118b2a0f5a4e8dc1375d300eae6155258040b98c042463588159506fc62ef99d",
+    "movement": 5,
+    "subject": 3,
+    "episode": 4,
+    "split": "train",
+    "frames": 376,
+    "filled": 0
+  },
+  {
+    "file": "m07_s03_e04_positions.txt",
+    "sha256": "0fbac468c5131e546236f30f74577b0b8ac20607e08eb5423c889ce424bc6bc2",
+    "movement": 7,
+    "subject": 3,
+    "episode": 4,
+    "split": "train",
+    "frames": 349,
+    "filled": 0
+  },
+  {
+    "file": "m01_s04_e04_positions.txt",
+    "sha256": "5c785e5a76534cf9ad2196e0af61e69669d7093809155ee922c77cef4f63e4aa",
+    "movement": 1,
+    "subject": 4,
+    "episode": 4,
+    "split": "train",
+    "frames": 236,
+    "filled": 0
+  },
+  {
+    "file": "m04_s04_e04_positions.txt",
+    "sha256": "ef468a56fcc0d4d597ad21f2467b4d684e05bc9612afd11e0401b289583085c9",
+    "movement": 4,
+    "subject": 4,
+    "episode": 4,
+    "split": "train",
+    "frames": 228,
+    "filled": 0
+  },
+  {
+    "file": "m05_s04_e04_positions.txt",
+    "sha256": "5e0c9725ed8bc6d1740717c4cdf667382d7d07ff55972ec5aae012e0aa94a393",
+    "movement": 5,
+    "subject": 4,
+    "episode": 4,
+    "split": "train",
+    "frames": 319,
+    "filled": 0
+  },
+  {
+    "file": "m07_s04_e04_positions.txt",
+    "sha256": "bc5fa7b1dde1ac64df6bcbb19c5e525e9546984439aa5502ab5e186a1a46908b",
+    "movement": 7,
+    "subject": 4,
+    "episode": 4,
+    "split": "train",
+    "frames": 239,
+    "filled": 0
+  },
+  {
+    "file": "m01_s05_e04_positions.txt",
+    "sha256": "e635bb584ec9aa6e5979c36533eda2b6158f06f0111e19fab546685ea3cd1400",
+    "movement": 1,
+    "subject": 5,
+    "episode": 4,
+    "split": "train",
+    "frames": 301,
+    "filled": 0
+  },
+  {
+    "file": "m04_s05_e04_positions.txt",
+    "sha256": "d857add36ae8bc1ce152e7958fd91fa17aa85ab87fcf549ebcac3560e8e1986e",
+    "movement": 4,
+    "subject": 5,
+    "episode": 4,
+    "split": "train",
+    "frames": 323,
+    "filled": 0
+  },
+  {
+    "file": "m05_s05_e04_positions.txt",
+    "sha256": "0919c9a3d93525f32eba9cc56cbb753fb9a6469153d22fe63b4bc1688e3af146",
+    "movement": 5,
+    "subject": 5,
+    "episode": 4,
+    "split": "train",
+    "frames": 309,
+    "filled": 0
+  },
+  {
+    "file": "m07_s05_e04_positions.txt",
+    "sha256": "f52d3d1ca4be909b9cf85f6afb2c441b3633f8c174920fafa6504a4dabf49dbf",
+    "movement": 7,
+    "subject": 5,
+    "episode": 4,
+    "split": "train",
+    "frames": 222,
+    "filled": 0
+  },
+  {
+    "file": "m01_s06_e04_positions.txt",
+    "sha256": "bdab6e71ac260004f523204108f822750ef5cc24e63c2ba504b2404814638c9b",
+    "movement": 1,
+    "subject": 6,
+    "episode": 4,
+    "split": "train",
+    "frames": 296,
+    "filled": 0
+  },
+  {
+    "file": "m04_s06_e04_positions.txt",
+    "sha256": "9dd2c7e90aec17799bd5d072ae8a170435cec5d491afe294276f80916c3524e5",
+    "movement": 4,
+    "subject": 6,
+    "episode": 4,
+    "split": "train",
+    "frames": 232,
+    "filled": 0
+  },
+  {
+    "file": "m05_s06_e04_positions.txt",
+    "sha256": "d4429b0ff72059bf7d04d8987690b310c91f59952753df55711e53b2c9d95d81",
+    "movement": 5,
+    "subject": 6,
+    "episode": 4,
+    "split": "train",
+    "frames": 254,
+    "filled": 0
+  },
+  {
+    "file": "m07_s06_e04_positions.txt",
+    "sha256": "233fdb7a9e5254cffa56d4ff15ed5efdc231143c9770629d04991517d791dc2e",
+    "movement": 7,
+    "subject": 6,
+    "episode": 4,
+    "split": "train",
+    "frames": 246,
+    "filled": 0
+  },
+  {
+    "file": "m01_s07_e04_positions.txt",
+    "sha256": "4f6034cd6e44545dea2a1becd42220f3de122d102546efdb2f9062abc2d6f01f",
+    "movement": 1,
+    "subject": 7,
+    "episode": 4,
+    "split": "validation",
+    "frames": 375,
+    "filled": 0
+  },
+  {
+    "file": "m04_s07_e04_positions.txt",
+    "sha256": "5ce9681074e48bd6bb6f9d2ce4a4d24d1728f23477e030524cfb807643d5b5fe",
+    "movement": 4,
+    "subject": 7,
+    "episode": 4,
+    "split": "validation",
+    "frames": 338,
+    "filled": 0
+  },
+  {
+    "file": "m05_s07_e04_positions.txt",
+    "sha256": "bed6c7c799f473aa098e355c94aecead7fe686dc66f2f6f3f5d8377d25442fc4",
+    "movement": 5,
+    "subject": 7,
+    "episode": 4,
+    "split": "validation",
+    "frames": 431,
+    "filled": 0
+  },
+  {
+    "file": "m07_s07_e04_positions.txt",
+    "sha256": "4e209717e3f1e076d4384c7b4aa293eff813a9742aa76d6501674a33d81fc19d",
+    "movement": 7,
+    "subject": 7,
+    "episode": 4,
+    "split": "validation",
+    "frames": 239,
+    "filled": 0
+  },
+  {
+    "file": "m01_s08_e04_positions.txt",
+    "sha256": "50ef38c51accecfaa6bb10a1fca61a8c559931b1d97ed413e92ca0ae07a373eb",
+    "movement": 1,
+    "subject": 8,
+    "episode": 4,
+    "split": "validation",
+    "frames": 236,
+    "filled": 0
+  },
+  {
+    "file": "m04_s08_e04_positions.txt",
+    "sha256": "a8f7877b80cd9a979017d9d2163969cc3d2dc2033feaf64b9eb0f1242a22e601",
+    "movement": 4,
+    "subject": 8,
+    "episode": 4,
+    "split": "validation",
+    "frames": 239,
+    "filled": 0
+  },
+  {
+    "file": "m05_s08_e04_positions.txt",
+    "sha256": "4ec1cdadfb756ff41b980e2fe8d930adddbf237c3f66187f0d4456e383031cfc",
+    "movement": 5,
+    "subject": 8,
+    "episode": 4,
+    "split": "validation",
+    "frames": 246,
+    "filled": 0
+  },
+  {
+    "file": "m07_s08_e04_positions.txt",
+    "sha256": "06f2c540e5bdddf2cca62b37aa38b7444754222b0fbb64a1e2aef1af0cb8c495",
+    "movement": 7,
+    "subject": 8,
+    "episode": 4,
+    "split": "validation",
+    "frames": 193,
+    "filled": 0
+  },
+  {
+    "file": "m01_s09_e04_positions.txt",
+    "sha256": "bf6a47cbac569dad8cbb76161b104b7932c9489e64e9cb5c179638b22a9b2014",
+    "movement": 1,
+    "subject": 9,
+    "episode": 4,
+    "split": "test",
+    "frames": 283,
+    "filled": 0
+  },
+  {
+    "file": "m04_s09_e04_positions.txt",
+    "sha256": "fecefa1d861cfb70efbafb2afe757b596dba873d480dbe80fa83bcadf3e6e899",
+    "movement": 4,
+    "subject": 9,
+    "episode": 4,
+    "split": "test",
+    "frames": 310,
+    "filled": 0
+  },
+  {
+    "file": "m05_s09_e04_positions.txt",
+    "sha256": "e97751c25dcc8eee4f2bb209f510eca7e6c62137f35b0479abdaecf7e689e515",
+    "movement": 5,
+    "subject": 9,
+    "episode": 4,
+    "split": "test",
+    "frames": 261,
+    "filled": 0
+  },
+  {
+    "file": "m07_s09_e04_positions.txt",
+    "sha256": "dd6c0bbbd16122de1f67bb689c6fca35dc9b263e5c0c9e4f5574faa5b24a68e6",
+    "movement": 7,
+    "subject": 9,
+    "episode": 4,
+    "split": "test",
+    "frames": 231,
+    "filled": 0
+  },
+  {
+    "file": "m01_s10_e04_positions.txt",
+    "sha256": "321453ec799a9359c7b35691c786a11bc7f5a84f52823e7b294f540ff9f9bb45",
+    "movement": 1,
+    "subject": 10,
+    "episode": 4,
+    "split": "test",
+    "frames": 246,
+    "filled": 0
+  },
+  {
+    "file": "m04_s10_e04_positions.txt",
+    "sha256": "bb9aa5babdeef3abd67bfc3541a3461ab382f707836869b606db78b9fb8cfc43",
+    "movement": 4,
+    "subject": 10,
+    "episode": 4,
+    "split": "test",
+    "frames": 246,
+    "filled": 0
+  },
+  {
+    "file": "m05_s10_e04_positions.txt",
+    "sha256": "a85e9dcefdc4df720a8e5e696c517fd4457ca8530e70cf454498001b22e9239b",
+    "movement": 5,
+    "subject": 10,
+    "episode": 4,
+    "split": "test",
+    "frames": 254,
+    "filled": 0
+  },
+  {
+    "file": "m07_s10_e04_positions.txt",
+    "sha256": "f02f00bb35762db725316ec7fd9e04d065e316fac41d61c0595e8ad1072b01eb",
+    "movement": 7,
+    "subject": 10,
+    "episode": 4,
+    "split": "test",
+    "frames": 225,
+    "filled": 0
+  },
+  {
+    "file": "m01_s01_e05_positions.txt",
+    "sha256": "57b143496dd0647af72701ec68338772144e2cebed259ed4cacb263462c20077",
+    "movement": 1,
+    "subject": 1,
+    "episode": 5,
+    "split": "train",
+    "frames": 224,
+    "filled": 0
+  },
+  {
+    "file": "m04_s01_e05_positions.txt",
+    "sha256": "eb44423bf769f4cc32f7ed07abb5e0faf202d5e05d2d2c29c8f6a3818654d0a7",
+    "movement": 4,
+    "subject": 1,
+    "episode": 5,
+    "split": "train",
+    "frames": 246,
+    "filled": 0
+  },
+  {
+    "file": "m05_s01_e05_positions.txt",
+    "sha256": "66fb9ee2a5df4b1b0c1ab69d048c5b8f0ecc1f32aa624991f642567004c2f396",
+    "movement": 5,
+    "subject": 1,
+    "episode": 5,
+    "split": "train",
+    "frames": 296,
+    "filled": 0
+  },
+  {
+    "file": "m07_s01_e05_positions.txt",
+    "sha256": "fc68fb9e4e1bb23dc4a4c3864dd2fe443fdf8d3d2aa32396d4b2a84ebfefca11",
+    "movement": 7,
+    "subject": 1,
+    "episode": 5,
+    "split": "train",
+    "frames": 297,
+    "filled": 0
+  },
+  {
+    "file": "m01_s02_e05_positions.txt",
+    "sha256": "783cadb7d99b2582a280856cdf2fc19cbbbe9837587fc1b8b0192033ce5d8806",
+    "movement": 1,
+    "subject": 2,
+    "episode": 5,
+    "split": "train",
+    "frames": 256,
+    "filled": 0
+  },
+  {
+    "file": "m04_s02_e05_positions.txt",
+    "sha256": "45e93d040babd0d4eb47faf76774ec5f62ce7516c641ad5910ad8dac06f38b10",
+    "movement": 4,
+    "subject": 2,
+    "episode": 5,
+    "split": "train",
+    "frames": 328,
+    "filled": 0
+  },
+  {
+    "file": "m05_s02_e05_positions.txt",
+    "sha256": "cab03e89a14762b6158051147dd388f9e5b176997c50d5ba07cd9d43e6f044b4",
+    "movement": 5,
+    "subject": 2,
+    "episode": 5,
+    "split": "train",
+    "frames": 180,
+    "filled": 0
+  },
+  {
+    "file": "m07_s02_e05_positions.txt",
+    "sha256": "402d3f33f32fd8a6a0e29cf267dace10069b1e211a25e81d4d2b89f0df3d7b13",
+    "movement": 7,
+    "subject": 2,
+    "episode": 5,
+    "split": "train",
+    "frames": 288,
+    "filled": 0
+  },
+  {
+    "file": "m01_s03_e05_positions.txt",
+    "sha256": "c12eead7064f64b3adcbfd5ec3e735fb63508519a349a0d74c636ab714ba4526",
+    "movement": 1,
+    "subject": 3,
+    "episode": 5,
+    "split": "train",
+    "frames": 271,
+    "filled": 0
+  },
+  {
+    "file": "m04_s03_e05_positions.txt",
+    "sha256": "08a93127175127f1addd0e220065e87bbd2a116603cd77af03873468f7d2e9ab",
+    "movement": 4,
+    "subject": 3,
+    "episode": 5,
+    "split": "train",
+    "frames": 371,
+    "filled": 0
+  },
+  {
+    "file": "m05_s03_e05_positions.txt",
+    "sha256": "fbdf82aeed01e43a138f060cad6905a92ae18d1cb3039a7c99623816c7951cb7",
+    "movement": 5,
+    "subject": 3,
+    "episode": 5,
+    "split": "train",
+    "frames": 321,
+    "filled": 0
+  },
+  {
+    "file": "m07_s03_e05_positions.txt",
+    "sha256": "133e0d694066692e8ad76899b65e57d550b97dd52caf7a4210a502061a5b8b86",
+    "movement": 7,
+    "subject": 3,
+    "episode": 5,
+    "split": "train",
+    "frames": 353,
+    "filled": 0
+  },
+  {
+    "file": "m01_s04_e05_positions.txt",
+    "sha256": "664c3a57acf514c52219fcf3c264d35a27583d727b4cfe57f8c60be197305ebc",
+    "movement": 1,
+    "subject": 4,
+    "episode": 5,
+    "split": "train",
+    "frames": 243,
+    "filled": 0
+  },
+  {
+    "file": "m04_s04_e05_positions.txt",
+    "sha256": "9b7ea66a86986975dc416222f09985d3f6fbe47ae323214445b55a7b2b7045a6",
+    "movement": 4,
+    "subject": 4,
+    "episode": 5,
+    "split": "train",
+    "frames": 229,
+    "filled": 0
+  },
+  {
+    "file": "m05_s04_e05_positions.txt",
+    "sha256": "6df07ad5bb41c6dd540a5bcb3a55dc882eaf4624c192aa25ce037b6e17e7b634",
+    "movement": 5,
+    "subject": 4,
+    "episode": 5,
+    "split": "train",
+    "frames": 285,
+    "filled": 0
+  },
+  {
+    "file": "m07_s04_e05_positions.txt",
+    "sha256": "019afac20d64610d021541588f315e859a81a1833ae2df93fcbb26be31230b2e",
+    "movement": 7,
+    "subject": 4,
+    "episode": 5,
+    "split": "train",
+    "frames": 237,
+    "filled": 0
+  },
+  {
+    "file": "m01_s05_e05_positions.txt",
+    "sha256": "307024510881d99252962af9cf463f98e753adf5a3fa6f965d8b5cd71ee59545",
+    "movement": 1,
+    "subject": 5,
+    "episode": 5,
+    "split": "train",
+    "frames": 287,
+    "filled": 0
+  },
+  {
+    "file": "m04_s05_e05_positions.txt",
+    "sha256": "27e71887754b3647ce48495cdb9e2b4b70c40926d826f997e93399f4fc7b1417",
+    "movement": 4,
+    "subject": 5,
+    "episode": 5,
+    "split": "train",
+    "frames": 302,
+    "filled": 0
+  },
+  {
+    "file": "m05_s05_e05_positions.txt",
+    "sha256": "2671f2fc4b5f1e2567b4f028f17fcf2bd8067d0f798eb128854a9719aac4307e",
+    "movement": 5,
+    "subject": 5,
+    "episode": 5,
+    "split": "train",
+    "frames": 320,
+    "filled": 0
+  },
+  {
+    "file": "m07_s05_e05_positions.txt",
+    "sha256": "8ece3a4c07a1af86f5ecef3251c67cdb65f1082e4592effa18fb5563b8e13131",
+    "movement": 7,
+    "subject": 5,
+    "episode": 5,
+    "split": "train",
+    "frames": 221,
+    "filled": 0
+  },
+  {
+    "file": "m01_s06_e05_positions.txt",
+    "sha256": "97eb2358355daeaf579cf33494dffa509f9824c4060ec7d3c45b70e7b1d2abe2",
+    "movement": 1,
+    "subject": 6,
+    "episode": 5,
+    "split": "train",
+    "frames": 305,
+    "filled": 0
+  },
+  {
+    "file": "m04_s06_e05_positions.txt",
+    "sha256": "e9a9014f4711816ae2f26bb7a3f025301aa753ae9980552a2c3e119486e28ab5",
+    "movement": 4,
+    "subject": 6,
+    "episode": 5,
+    "split": "train",
+    "frames": 223,
+    "filled": 0
+  },
+  {
+    "file": "m05_s06_e05_positions.txt",
+    "sha256": "c9c275e9afde57ab2b071b808b4167fe9657a504f3a4e17842d71aec2ecd354d",
+    "movement": 5,
+    "subject": 6,
+    "episode": 5,
+    "split": "train",
+    "frames": 278,
+    "filled": 0
+  },
+  {
+    "file": "m07_s06_e05_positions.txt",
+    "sha256": "027dc91b07b12049a670ddbea907b2c57f4a2998ffa79f615456d1f29e5512bd",
+    "movement": 7,
+    "subject": 6,
+    "episode": 5,
+    "split": "train",
+    "frames": 248,
+    "filled": 0
+  },
+  {
+    "file": "m01_s07_e05_positions.txt",
+    "sha256": "e7c2c2fa50ea2cb66166e38899bad67f1eba8ae41f2f62422b004a0aa3c4f1ca",
+    "movement": 1,
+    "subject": 7,
+    "episode": 5,
+    "split": "validation",
+    "frames": 379,
+    "filled": 0
+  },
+  {
+    "file": "m04_s07_e05_positions.txt",
+    "sha256": "cb7dbc08cfe42d2eb93bc4d9b87060cbeb729f8496c9eb4e091bd34299e2933f",
+    "movement": 4,
+    "subject": 7,
+    "episode": 5,
+    "split": "validation",
+    "frames": 462,
+    "filled": 0
+  },
+  {
+    "file": "m05_s07_e05_positions.txt",
+    "sha256": "8f5c0b3836072e8c1557da9afbb67213f02bda25f01e009a5e7fec317290f19d",
+    "movement": 5,
+    "subject": 7,
+    "episode": 5,
+    "split": "validation",
+    "frames": 438,
+    "filled": 0
+  },
+  {
+    "file": "m07_s07_e05_positions.txt",
+    "sha256": "9398eef0d63138c274f5561431c15daa1d11136c35472b7466469003e7d21c80",
+    "movement": 7,
+    "subject": 7,
+    "episode": 5,
+    "split": "validation",
+    "frames": 240,
+    "filled": 0
+  },
+  {
+    "file": "m01_s08_e05_positions.txt",
+    "sha256": "6f3f065a17ec58dc33c11a6e053793839236e02df5a48cf5bfb4b63f1968e98a",
+    "movement": 1,
+    "subject": 8,
+    "episode": 5,
+    "split": "validation",
+    "frames": 244,
+    "filled": 0
+  },
+  {
+    "file": "m04_s08_e05_positions.txt",
+    "sha256": "5371d9cb30895eecf4f2a1c446cf0ffe178565b05bb3fa7b69a80ab7b00bdff8",
+    "movement": 4,
+    "subject": 8,
+    "episode": 5,
+    "split": "validation",
+    "frames": 259,
+    "filled": 0
+  },
+  {
+    "file": "m05_s08_e05_positions.txt",
+    "sha256": "5dfa2f995dbb02379344d705e038f77566ea0c29f94229b1a69b7dbbdc720da5",
+    "movement": 5,
+    "subject": 8,
+    "episode": 5,
+    "split": "validation",
+    "frames": 251,
+    "filled": 0
+  },
+  {
+    "file": "m07_s08_e05_positions.txt",
+    "sha256": "9c2337cb0315d989fd2d3b3cdc9487a7b0387b8ff619d3e1e25c9ebd06d1c52a",
+    "movement": 7,
+    "subject": 8,
+    "episode": 5,
+    "split": "validation",
+    "frames": 195,
+    "filled": 0
+  },
+  {
+    "file": "m01_s09_e05_positions.txt",
+    "sha256": "88292027d6573af470814389c74bd7c55d504d87931181c062e5537fbcdc73e0",
+    "movement": 1,
+    "subject": 9,
+    "episode": 5,
+    "split": "test",
+    "frames": 286,
+    "filled": 0
+  },
+  {
+    "file": "m04_s09_e05_positions.txt",
+    "sha256": "f0fc8b209b62024973c44a12c5cf9193e6f6b639219e67f090413f6e5be98bdb",
+    "movement": 4,
+    "subject": 9,
+    "episode": 5,
+    "split": "test",
+    "frames": 314,
+    "filled": 0
+  },
+  {
+    "file": "m05_s09_e05_positions.txt",
+    "sha256": "f9131bbd7cb5303e7b94f6caf26eb3f6c820bb5719c6acabb10c99c3b622f9db",
+    "movement": 5,
+    "subject": 9,
+    "episode": 5,
+    "split": "test",
+    "frames": 272,
+    "filled": 0
+  },
+  {
+    "file": "m07_s09_e05_positions.txt",
+    "sha256": "3e9f0ee1d093929f601ea18ae77c1d8f191718c4bcfd9ee4bfbd8ef2c37609aa",
+    "movement": 7,
+    "subject": 9,
+    "episode": 5,
+    "split": "test",
+    "frames": 233,
+    "filled": 0
+  },
+  {
+    "file": "m01_s10_e05_positions.txt",
+    "sha256": "aac989439e2ac3e87af3a7d51bc3b60eb6e087e0eb5e51bf4dbc1e34b9a359e3",
+    "movement": 1,
+    "subject": 10,
+    "episode": 5,
+    "split": "test",
+    "frames": 246,
+    "filled": 0
+  },
+  {
+    "file": "m04_s10_e05_positions.txt",
+    "sha256": "6e3f59a56d0f58317b84226b338e321109d2a22a7d3884f84a0f29b268348fc5",
+    "movement": 4,
+    "subject": 10,
+    "episode": 5,
+    "split": "test",
+    "frames": 205,
+    "filled": 0
+  },
+  {
+    "file": "m05_s10_e05_positions.txt",
+    "sha256": "9a656ab591e0585c154e183abcb990384b403ea8b487f141ed321916bdc57357",
+    "movement": 5,
+    "subject": 10,
+    "episode": 5,
+    "split": "test",
+    "frames": 253,
+    "filled": 0
+  },
+  {
+    "file": "m07_s10_e05_positions.txt",
+    "sha256": "6f8e0da57f0a0ae43abaf46dcf2e8c78a1f872be682026debf1fb97812cd6ea1",
+    "movement": 7,
+    "subject": 10,
+    "episode": 5,
+    "split": "test",
+    "frames": 219,
+    "filled": 0
+  }
+]
