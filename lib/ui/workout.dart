@@ -1,0 +1,221 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'design.dart';
+
+/// Keep the lens surface separate from scrolling text and workout actions.
+class WorkoutDeck extends StatelessWidget {
+  const WorkoutDeck({
+    super.key,
+    required this.preview,
+    required this.coach,
+    required this.reps,
+    required this.set,
+    required this.time,
+    required this.status,
+    required this.guidance,
+    required this.action,
+    required this.toggle,
+    required this.save,
+    required this.inspect,
+    this.angle,
+    this.hold = false,
+    this.recording = false,
+  });
+  final Widget preview, coach;
+  final int reps, set;
+  final String time, status, guidance, action;
+  final String? angle;
+  final bool hold, recording;
+  final VoidCallback? toggle, save;
+  final VoidCallback inspect;
+  @override
+  Widget build(BuildContext context) {
+    final scaled = MediaQuery.textScalerOf(context).scale(16);
+    Widget number(String label, String value, {bool highlight = false}) =>
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  value,
+                  style: TextStyle(
+                    color: highlight ? aqua : Colors.white,
+                    fontSize: 28,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              Text(
+                label,
+                style: const TextStyle(
+                  color: Color(0xffbbccdc),
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        );
+    final metrics = Row(
+      children: [
+        number('Set', '$set'),
+        if (!hold) number('Reps', '$reps', highlight: true),
+        number(hold ? 'Hold' : 'Time', time, highlight: hold),
+        if (angle != null && scaled < 22) number('Angle', angle!),
+      ],
+    );
+    Widget control(String title, VoidCallback? fn, bool main) => Expanded(
+      child: FilledButton(
+        style: FilledButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+          minimumSize: const Size(48, 54),
+          backgroundColor: main ? aqua : const Color(0xff2c4154),
+          foregroundColor: main ? midnight : Colors.white,
+          disabledForegroundColor: const Color(0xffa4b5c6),
+          disabledBackgroundColor: const Color(0xff1e2c3b),
+        ),
+        onPressed: fn,
+        child: Text(
+          title,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+      ),
+    );
+    final buttons = Row(
+      children: [
+        control(action, toggle, !recording),
+        const SizedBox(width: 10),
+        control('Save set', save, recording),
+      ],
+    );
+    final info = Material(
+      color: slate,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: inspect,
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          child: Row(
+            children: [
+              Icon(
+                recording
+                    ? Icons.radio_button_checked
+                    : Icons.center_focus_strong,
+                size: 18,
+                color: aqua,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      status,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                        fontSize: 15,
+                      ),
+                    ),
+                    if (guidance.isNotEmpty)
+                      Text(
+                        guidance,
+                        style: const TextStyle(
+                          color: Color(0xffc0d1df),
+                          fontSize: 14,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.expand_less, color: Colors.white70),
+            ],
+          ),
+        ),
+      ),
+    );
+    return ColoredBox(
+      color: midnight,
+      child: LayoutBuilder(
+        builder: (ctx, b) {
+          final side =
+              b.maxWidth >= 620 ||
+              b.maxWidth > b.maxHeight * 1.2 && b.maxWidth >= 490;
+          final compact = side || b.maxHeight < 580 || scaled > 20;
+          final stage = ClipRRect(
+            borderRadius: BorderRadius.circular(22),
+            child: ColoredBox(
+              color: Colors.black,
+              child: Center(child: preview),
+            ),
+          );
+          final readouts = Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (compact) ...[
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: coach,
+                ),
+                const SizedBox(height: 8),
+              ],
+              metrics,
+              const SizedBox(height: 8),
+              info,
+            ],
+          );
+          final controls = Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (side)
+                Expanded(child: SingleChildScrollView(child: readouts))
+              else if (compact)
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: b.maxHeight * .41),
+                  child: SingleChildScrollView(child: readouts),
+                )
+              else
+                readouts,
+              const SizedBox(height: 10),
+              buttons,
+            ],
+          );
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(12, 2, 12, 10),
+            child: side
+                ? Row(
+                    children: [
+                      Expanded(child: SizedBox.expand(child: stage)),
+                      const SizedBox(width: 12),
+                      SizedBox(
+                        width: (b.maxWidth * .42).clamp(236.0, 400.0),
+                        child: controls,
+                      ),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (!compact) ...[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(16),
+                          child: coach,
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      Expanded(child: stage),
+                      const SizedBox(height: 10),
+                      controls,
+                    ],
+                  ),
+          );
+        },
+      ),
+    );
+  }
+}

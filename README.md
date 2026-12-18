@@ -10,11 +10,21 @@ For development, install Flutter 3.50.3 and check `flutter doctor`. Use JDK 21 a
 
 ## First set
 
-1. Start workout from Home for automatic recognition. To start manually, choose an exercise in Library and tap Start workout on its guide. The live title menu also switches modes.
+1. Start workout from Home for automatic recognition. For manual tracking, tap the play icon in Library. Tap the exercise name for the interactive guide. The live title menu also switches modes.
 2. Allow camera access and frame one person. Use a side or diagonal view for lower-body and floor movements. Face the camera for lateral raises and overhead movements. Keep hands and feet visible. Mint dots indicate landmark scores of at least 75%, amber 45–74%.
 3. Tap Start. Perform one complete cycle. For shoulder presses begin with elbows bent. For lateral raises begin with arms down. For deadlifts begin standing. For planks hold for at least 2.5 seconds. The match percentage is a heuristic based on pose quality and movement checks. It is uncalibrated. Choosing a grip manually can recover the first ambiguous curl count.
 4. Use one exercise per set. The selected exercise stays locked until you save or change selection. A sustained high plank may resolve to a push-up on completion of the first rep. Pause and lens switching cancel partial reps. Planks record tracked hold time. Other sets record active duration and estimated reps.
 5. Save set writes to local history, releases the camera and starts a 60-second rest. Choose 30, 60, 90 or 120 seconds to restart the countdown. Skip rest or start the next set when ready. Finish workout opens History.
+
+## Phase 13 of 14 · Workout interface
+
+Home shows first-set instructions until a set has been saved. No sign-up, measurements or equipment configuration is required for basic camera analysis. Optional resistance details unlock supported loading estimates. After a set, Home shows active time for each of the last seven local days with accessible date and duration labels.
+
+The camera and muscle viewer use high-contrast surfaces in either theme. Pause and Save set stay outside the scrolling readings. Tap the status card for a snapshot of landmark visibility, confidence, lighting, calibration and estimates. The snapshot does not pause recording. Use the report icon to pause and inspect the current set. The rest screen shows a countdown ring and shortcuts for another set or the report.
+
+Choose system, light or dark appearance in Settings. Navigation, workout actions and counted repetitions request platform haptics. Reduced motion disables custom transitions and haptic requests. The exercise library and Home cards reflow with space and text size.
+
+Widget tests cover both themes at 320×568, 390×844, 844×390, 1024×768 and 360×740, including 1.4× and 2× text at selected sizes. They use a placeholder lens surface for layout and camera mocks for permission failures. Check camera framing, haptics, screen readers and frame pacing separately on physical phones.
 
 ## Phase 12 of 14 · Machine learning research
 
@@ -34,7 +44,7 @@ Height scales approximate segment lengths against a nominal 175 cm atlas with ad
 
 ## Phase 10 of 14 · Workout analytics
 
-Open **Workout analytics** from Home or History. Filter by exercise and date, swipe the metric list, switch between lines and bars, then tap or drag over a set. Choose a rep to inspect its recorded measurements and estimated muscle demand. Compare two workouts, exercises, sets, reps or side-specific cycles. Tap radar axes for values. Compare like movements and similar resistance and camera positions when interpreting changes.
+Open **Workout analytics** from Home or History. Filter by exercise and date, choose Reps, Time, Range or More, switch between lines and bars, then tap or drag over a set. Choose a rep to inspect its recorded measurements and estimated muscle demand. Compare two workouts, exercises, sets, reps or side-specific cycles. Tap radar axes for values. Compare like movements and similar resistance and camera positions when interpreting changes.
 
 Saved sets remain in local SQLite. Sets saved during one live workout share an ID. Each older set without an ID appears separately. The activity strip counts distinct local training days (last 28 days for All time). Duration excludes rest. Grouped totals sum counts, duration and available estimated load time. Other metrics average available set values equally. Missing data appears as a dash or an empty CSV cell, so partial totals can understate time under load.
 

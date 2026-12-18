@@ -1,3 +1,5 @@
+import 'design.dart';
+import 'workout.dart';
 import '../vision/performance.dart';
 import '../vision/coach.dart';
 import 'coaching.dart';
@@ -318,7 +320,9 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                 calibration.add(points);
               }
               if (watch.isRunning) {
+                final prior = counter.reps;
                 counter.update(points, watch.elapsedMilliseconds);
+                if (counter.reps > prior) pulse(context);
                 bio.add(points, captureMs, counter.reps);
                 stability.add(
                   points,
@@ -376,6 +380,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         time: DateTime.now(),
       ), metrics: savedReport);
       if (!mounted) return;
+      pulse(context, confirm: true);
       setState(() {
         sets++;
         saving = false;
@@ -400,6 +405,115 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> chooseExercise() async {
+    pulse(context);
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (ctx) => FractionallySizedBox(
+        heightFactor: .78,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 32),
+          children: [
+            Text('Tracking mode', style: Theme.of(ctx).textTheme.headlineSmall),
+            for (final l in <Lift?>[null, ...Lift.values])
+              ListTile(
+                title: Text(l?.title ?? 'Automatic recognition'),
+                selected: counter.manual == l,
+                leading: Icon(
+                  l == null
+                      ? Icons.auto_awesome_outlined
+                      : Icons.fitness_center_rounded,
+                ),
+                trailing: counter.manual == l
+                    ? const Icon(Icons.check_circle)
+                    : null,
+                onTap: () => Navigator.pop(ctx, l?.name ?? 'auto'),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted ||
+        choice == null ||
+        saving ||
+        choice == (counter.manual?.name ?? 'auto')) {
+      return;
+    }
+    setState(() {
+      epoch++;
+      if (loadingModel.set != null) loadingModel = LoadEngine();
+      stability = StabilityEngine();
+      clearCue();
+      coach = Coach(coach.variation);
+      performance = Performance();
+      counter.choose(choice == 'auto' ? null : Lift.values.byName(choice));
+    });
+  }
+
+  void inspectTracking() {
+    pulse(context);
+    final p = pose, load = loadingModel.set;
+    showModalBottomSheet<void>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      builder: (ctx) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(22, 0, 22, 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Tracking snapshot',
+                style: Theme.of(ctx).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 10),
+              Text(
+                p == null
+                    ? 'Waiting for a camera frame'
+                    : '${p.count}/33 landmarks visible   ·   ${p.lighting}',
+              ),
+              const Text(
+                'Mint dots indicate at least 75% confidence. Amber indicates 45–74%.',
+              ),
+              const Divider(height: 30),
+              Text(
+                calibration.ready
+                    ? 'Calibrated'
+                    : 'Optional calibration   ·   ${calibration.samples.length}/15 samples',
+              ),
+              if (!calibration.ready)
+                const Text('Stand tall with your arms down before starting.'),
+              if (counter.degrees != null)
+                Text('Joint angle   ·   ${counter.degrees!.round()}°'),
+              if (counter.manual == null)
+                Text(
+                  'Exercise match   ·   ${(counter.confidence * 100).round()}%',
+                ),
+              const Divider(height: 30),
+              Text(
+                'Stability   ·   ${stability.score?.round() ?? "—"} / 100 (experimental)',
+              ),
+              Text(stability.status),
+              Text(
+                load?.current == null
+                    ? 'Muscle demand unavailable. Check resistance and visibility.'
+                    : 'Estimated demand   ·   ${load!.current!.round()}/100   ·   ${load.seconds.toStringAsFixed(1)} s',
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Back to camera'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final active = watch.isRunning;
@@ -422,10 +536,44 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                     left > 0 ? 'Rest' : 'Ready for another set?',
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
-                  Text(
-                    clock(left),
-                    style: Theme.of(context).textTheme.displayLarge,
+                  const SizedBox(height: 26),
+                  SizedBox.square(
+                    dimension: 196,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Positioned.fill(
+                          child: CircularProgressIndicator(
+                            value: (left / rest.seconds).clamp(0.0, 1.0),
+                            strokeWidth: 10,
+                            strokeCap: StrokeCap.round,
+                            backgroundColor: Theme.of(context)
+                                .colorScheme
+                                .outlineVariant,
+                            semanticsLabel: 'Remaining rest',
+                            semanticsValue: '$left seconds',
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              clock(left),
+                              style: Theme.of(context).textTheme.displayLarge
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
+                                  ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
+                  const SizedBox(height: 24),
                   Wrap(
                     spacing: 8,
                     children: [
@@ -434,6 +582,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                           label: Text('${n}s'),
                           selected: rest.seconds == n,
                           onSelected: (_) => setState(() {
+                            pulse(context);
                             rest.seconds = n;
                             rest.start(frameClock.elapsedMilliseconds);
                           }),
@@ -491,42 +640,35 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         if (discard == true && context.mounted) Navigator.pop(context);
       },
       child: Scaffold(
-        backgroundColor: Colors.black,
+        backgroundColor: midnight,
         appBar: AppBar(
-          backgroundColor: Colors.black,
+          actionsIconTheme: const IconThemeData(color: Colors.white),
+          backgroundColor: midnight,
           foregroundColor: Colors.white,
-          title: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              isExpanded: true,
-              dropdownColor: const Color(0xff17232a),
-              style: const TextStyle(color: Colors.white, fontSize: 16),
-              value: counter.manual?.name ?? 'auto',
-              items: [
-                DropdownMenuItem(
-                  value: 'auto',
+          titleSpacing: 0,
+          leadingWidth: 44,
+          title: TextButton(
+            onPressed: saving ? null : chooseExercise,
+            style: TextButton.styleFrom(
+              foregroundColor: Colors.white,
+              padding: EdgeInsets.zero,
+            ),
+            child: Row(
+              children: [
+                Flexible(
                   child: Text(
-                    counter.detected == null
-                        ? 'Auto • choose exercise'
-                        : 'Auto • ${counter.detected!.title}',
+                    counter.selected?.title ?? 'Auto',
+                    semanticsLabel:
+                        'Change exercise, ${counter.selected?.title ?? 'Automatic'}',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                for (final l in Lift.values)
-                  DropdownMenuItem(value: l.name, child: Text(l.title)),
+                const Icon(Icons.expand_more, size: 18),
               ],
-              onChanged: saving
-                  ? null
-                  : (v) => setState(() {
-                      epoch++;
-                      if (loadingModel.set != null) loadingModel = LoadEngine();
-                      stability = StabilityEngine();
-                      clearCue();
-                      coach = Coach(coach.variation);
-                      performance = Performance();
-                      counter.choose(
-                        v == 'auto' ? null : Lift.values.byName(v!),
-                      );
-                    }),
             ),
           ),
           actions: [
@@ -555,191 +697,118 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
           ],
         ),
         body: SafeArea(
-          child: Column(
-            children: [
-              CoachBar(
-                coach,
-                voice,
-                active: active,
-                onToggle: () => setState(voice.toggle),
-                onVariation: watch.elapsed == Duration.zero && !active
-                    ? (v) => setState(() => coach = Coach(v))
-                    : null,
-              ),
-              Expanded(
-                child: Center(
-                  child: loading || saving
-                      ? const CircularProgressIndicator(color: mint)
-                      : error != null
-                      ? Padding(
-                          padding: const EdgeInsets.all(20),
-                          child: Text(
-                            error!,
-                            style: const TextStyle(color: Colors.white),
-                          ),
-                        )
-                      : showAtlas
-                      ? LayoutBuilder(
-                          builder: (context, box) => SingleChildScrollView(
-                            child: SizedBox(
-                              height: box.maxHeight.clamp(
-                                320.0,
-                                double.infinity,
-                              ),
-                              child: Body(
-                                counter.selected,
-                                twin: widget.journal.twin,
-                                guide: false,
-                                frame: active ? loadingModel.tape.live : null,
-                              ),
-                            ),
-                          ),
-                        )
-                      : CameraPreview(
-                          camera!,
-                          child: pose == null
-                              ? null
-                              : ClipRect(
-                                  child: RepaintBoundary(
-                                    child: CustomPaint(
-                                      painter: Skeleton(
-                                        pose!,
-                                        front && Platform.isAndroid,
-                                        stability.flagged,
-                                        coach.current?.joints ?? const <int>{},
-                                      ),
-                                    ),
-                                  ),
+          child: WorkoutDeck(
+            coach: CoachBar(
+              coach,
+              voice,
+              active: active,
+              onToggle: () => setState(voice.toggle),
+              onVariation: watch.elapsed == Duration.zero && !active
+                  ? (v) => setState(() => coach = Coach(v))
+                  : null,
+            ),
+            preview: loading || saving
+                ? const CircularProgressIndicator(color: mint)
+                : error != null
+                ? Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: SingleChildScrollView(
+                      child: Text(
+                        error!,
+                        style: const TextStyle(color: Colors.white),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  )
+                : showAtlas
+                ? LayoutBuilder(
+                    builder: (context, box) => SingleChildScrollView(
+                      child: SizedBox(
+                        height: box.maxHeight.clamp(470.0, double.infinity),
+                        child: Body(
+                          counter.selected,
+                          twin: widget.journal.twin,
+                          guide: false,
+                          frame: active ? loadingModel.tape.live : null,
+                        ),
+                      ),
+                    ),
+                  )
+                : CameraPreview(
+                    camera!,
+                    child: pose == null
+                        ? null
+                        : ClipRect(
+                            child: RepaintBoundary(
+                              child: CustomPaint(
+                                painter: Skeleton(
+                                  pose!,
+                                  front && Platform.isAndroid,
+                                  stability.flagged,
+                                  coach.current?.joints ?? const <int>{},
                                 ),
-                        ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 8,
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      'Set ${sets + 1}  ·  ${clock(seconds)}  ·  ${counter.selected == Lift.plank ? "hold" : "${counter.reps} reps"}${counter.degrees == null ? "" : "  ·  ${counter.degrees!.round()}°"}',
-                      style: const TextStyle(
-                        fontSize: 21,
-                        color: mint,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    if (error == null)
-                      Text(
-                        '${counter.manual == null ? "Match ${(counter.confidence * 100).round()}%" : "Manual"}  ·  ${active ? counter.phase : "Press Start to track"}',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.white),
-                      ),
-                    if (pose != null) ...[
-                      Text(
-                        '${pose!.count}/33 visible   •   ${pose!.lighting}',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.white),
-                      ),
-                      Text(
-                        watch.elapsed == Duration.zero && !active
-                            ? (calibration.ready
-                                  ? 'Calibrated • $view'
-                                  : 'Optional calibration ${calibration.samples.length}/15 • stand tall, arms down')
-                            : (pose!.guidance == 'Body in view'
-                                  ? view
-                                  : pose!.guidance),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: Colors.white70),
-                      ),
-                      if (active)
-                        Text(
-                          'Stability ${stability.score == null ? "—" : "${stability.score!.round()}/100"} · experimental\n${stability.status}',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: stability.flagged.isEmpty
-                                ? Colors.white
-                                : const Color(0xffff9678),
-                          ),
-                        ),
-                      if (active && loadingModel.set?.current != null)
-                        Text(
-                          'Demand ${loadingModel.set!.current!.round()}/100  ·  ${loadingModel.set!.seconds.toStringAsFixed(1)} s  ·  estimate',
-                          style: const TextStyle(color: mint, fontSize: 12),
-                        )
-                      else if (!active &&
-                          watch.elapsed == Duration.zero &&
-                          widget.journal.setup == Setup.unknown)
-                        const Text(
-                          'Use the ruler to set resistance',
-                          style: TextStyle(color: mint, fontSize: 12),
-                        )
-                      else if (pose!.visible)
-                        const Text(
-                          'Mint ≥75%   •   Amber 45–74%',
-                          style: TextStyle(color: Colors.white70, fontSize: 12),
-                        ),
-                    ] else if (error == null)
-                      Text(view, style: const TextStyle(color: Colors.white70)),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: FilledButton(
-                            onPressed: loading || saving
-                                ? null
-                                : error != null
-                                ? start
-                                : () => setState(() {
-                                    epoch++;
-                                    if (active) {
-                                      watch.stop();
-                                      counter.interrupt();
-                                      bio.gap();
-                                      loadingModel.gap();
-                                      stability.gap();
-                                      clearCue();
-                                    } else {
-                                      watch.start();
-                                    }
-                                  }),
-                            child: Text(
-                              error != null
-                                  ? 'Retry'
-                                  : active
-                                  ? 'Pause'
-                                  : watch.elapsed == Duration.zero
-                                  ? 'Start'
-                                  : 'Resume',
+                              ),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: FilledButton(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: mint,
-                              foregroundColor: Colors.black,
-                              disabledForegroundColor: Colors.white54,
-                              disabledBackgroundColor: Colors.white12,
-                            ),
-                            onPressed:
-                                saving ||
-                                    seconds < 1 ||
-                                    counter.selected == null
-                                ? null
-                                : save,
-                            child: const Text('Save set'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
+                  ),
+
+            reps: counter.reps,
+            set: sets + 1,
+            time: clock(seconds),
+            hold: counter.selected == Lift.plank,
+            angle: counter.degrees == null
+                ? null
+                : '${counter.degrees!.round()}°',
+            recording: active,
+            inspect: inspectTracking,
+            status: error != null
+                ? 'Tracking paused'
+                : loading
+                ? 'Preparing camera…'
+                : active
+                ? counter.phase
+                : watch.elapsed == Duration.zero
+                ? 'Ready to start'
+                : 'Paused',
+            guidance: error != null
+                ? 'Check camera access'
+                : pose != null && pose!.guidance != 'Body in view'
+                ? pose!.guidance
+                : active && stability.flagged.isNotEmpty
+                ? stability.status
+                : active && counter.manual == null
+                ? 'Match ${(counter.confidence * 100).round()}%   ·   ${pose?.lighting ?? view}'
+                : view,
+            action: error != null
+                ? 'Retry'
+                : active
+                ? 'Pause'
+                : watch.elapsed == Duration.zero
+                ? 'Start'
+                : 'Resume',
+            toggle: loading || saving
+                ? null
+                : error != null
+                ? start
+                : () {
+                    pulse(context, confirm: true);
+                    setState(() {
+                      epoch++;
+                      if (active) {
+                        watch.stop();
+                        counter.interrupt();
+                        bio.gap();
+                        loadingModel.gap();
+                        stability.gap();
+                        clearCue();
+                      } else {
+                        watch.start();
+                      }
+                    });
+                  },
+            save: saving || seconds < 1 || counter.selected == null
+                ? null
+                : save,
           ),
         ),
       ),

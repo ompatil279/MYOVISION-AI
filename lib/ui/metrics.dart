@@ -42,7 +42,8 @@ Future<bool?> editBody(BuildContext context, Journal j) async {
               const Text(
                 'Optional. Height scales camera motion after calibration. Weight and total external load are saved with each set. Clear a field to remove its default.',
               ),
-              for (int i = 0; i < 3; i++)
+              for (int i = 0; i < 3; i++) ...[
+                const SizedBox(height: 12),
                 TextFormField(
                   initialValue: values[i]?.toString(),
                   keyboardType: const TextInputType.numberWithOptions(
@@ -73,18 +74,18 @@ Future<bool?> editBody(BuildContext context, Journal j) async {
                     return null;
                   },
                 ),
+              ],
+              const SizedBox(height: 12),
               DropdownButtonFormField<Setup>(
                 initialValue: equipment,
+                itemHeight: null,
                 isExpanded: true,
                 decoration: const InputDecoration(
                   labelText: 'Resistance setup',
                 ),
                 items: [
                   for (final x in Setup.values)
-                    DropdownMenuItem(
-                      value: x,
-                      child: Text(x.label, overflow: TextOverflow.ellipsis),
-                    ),
+                    DropdownMenuItem(value: x, child: Text(x.label)),
                 ],
                 onChanged: (v) => refresh(() {
                   equipment = v!;
@@ -173,8 +174,8 @@ Future<void> showMetrics(BuildContext context, Report r) async {
               child: DataTable(
                 columnSpacing: 16,
                 horizontalMargin: 0,
-                dataRowMinHeight: 34,
-                dataRowMaxHeight: 40,
+                dataRowMinHeight: 46,
+                dataRowMaxHeight: double.infinity,
                 columns: [for (final h in headers) DataColumn(label: Text(h))],
                 rows: [
                   for (final row in rows)

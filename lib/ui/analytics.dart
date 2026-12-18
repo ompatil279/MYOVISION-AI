@@ -7,14 +7,10 @@ import '../data/analytics.dart';
 import '../data/journal.dart';
 import '../vision/loading.dart';
 import '../vision/motion.dart';
-import 'body.dart';
+import 'body.dart' show Body;
+import 'design.dart';
 import 'atlas.dart' show palette, band;
 
-const _ink = Color(0xff08141e),
-    _panel = Color(0xff112534),
-    _dim = Color(0xffaec2d2),
-    _line = Color(0xff294150);
-const _sub = TextStyle(color: _dim, fontSize: 12, height: 1.45);
 const _titles = ['Workout', 'Exercise', 'Set', 'Rep', 'Cycle'];
 const _channel = MethodChannel('myovision/reports');
 
@@ -33,10 +29,10 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
     builder: (context, s) {
       if (!s.hasData) {
         return Scaffold(
-          appBar: AppBar(title: const Text('Workout analytics')),
+          appBar: AppBar(title: Text('Workout analytics')),
           body: Center(
             child: s.hasError
-                ? const Text('Could not read workout history.')
+                ? Text('Could not read workout history.')
                 : const CircularProgressIndicator(),
           ),
         );
@@ -46,11 +42,16 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
   );
 }
 
-Widget _card(List<Widget> content) => Container(
+TextStyle _caption(BuildContext context) => TextStyle(
+  fontSize: 13,
+  height: 1.4,
+  color: Theme.of(context).colorScheme.onSurfaceVariant,
+);
+Widget _card(BuildContext context, List<Widget> content) => Container(
   padding: const EdgeInsets.all(17),
   margin: const EdgeInsets.only(bottom: 14),
   decoration: BoxDecoration(
-    color: _panel,
+    color: Theme.of(context).colorScheme.surface,
     borderRadius: BorderRadius.circular(22),
   ),
   child: Column(
@@ -60,33 +61,44 @@ Widget _card(List<Widget> content) => Container(
 );
 Widget _title(String label) => Text(
   label,
-  style: const TextStyle(
+  style: TextStyle(
     fontSize: 18,
     fontWeight: FontWeight.w700,
     letterSpacing: -.4,
   ),
 );
-Widget _choice(String label, bool selected, VoidCallback onTap) => Padding(
+Widget _choice(
+  BuildContext context,
+  String label,
+  bool selected,
+  VoidCallback onTap,
+) => Padding(
   padding: const EdgeInsets.only(right: 6),
   child: ChoiceChip(
     label: Text(label),
     showCheckmark: false,
     selected: selected,
-    onSelected: (_) => onTap(),
-    selectedColor: mint,
-    backgroundColor: _panel,
-    side: BorderSide(color: selected ? mint : _line),
+    onSelected: (_) {
+      pulse(context);
+      onTap();
+    },
+    selectedColor: Theme.of(context).colorScheme.primary,
+    backgroundColor: Theme.of(context).colorScheme.surface,
+    side: BorderSide(
+      color: selected
+          ? Theme.of(context).colorScheme.primary
+          : Theme.of(context).colorScheme.outlineVariant,
+    ),
     labelStyle: TextStyle(
       fontSize: 12,
-      color: selected ? _ink : Colors.white,
+      color: selected
+          ? Theme.of(context).colorScheme.onPrimary
+          : Theme.of(context).colorScheme.onSurface,
       fontWeight: FontWeight.w600,
     ),
   ),
 );
-Widget _strip(List<Widget> children) => SingleChildScrollView(
-  scrollDirection: Axis.horizontal,
-  child: Row(children: children),
-);
+Widget _strip(List<Widget> children) => Wrap(children: children);
 const _space = SizedBox(height: 12);
 
 class Dashboard extends StatefulWidget {
@@ -127,6 +139,35 @@ class _DashboardState extends State<Dashboard> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> chooseMetric() async {
+    final value = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (ctx) => FractionallySizedBox(
+        heightFactor: .74,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+          children: [
+            Text(
+              'Chart measurement',
+              style: Theme.of(ctx).textTheme.titleLarge,
+            ),
+            _space,
+            for (final key in measures.keys.where((k) => k != 'sets'))
+              ListTile(
+                title: Text(measures[key]!.$1),
+                selected: metric == key,
+                trailing: metric == key ? const Icon(Icons.check) : null,
+                onTap: () => Navigator.pop(ctx, key),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (mounted && value != null) setState(() => metric = value);
+  }
+
   @override
   Widget build(BuildContext context) {
     final now = widget.now;
@@ -143,18 +184,13 @@ class _DashboardState extends State<Dashboard> {
     final current = focus ?? 0;
     final selected = sets.isEmpty ? null : sets[current];
     return Theme(
-      data: ThemeData(
-        brightness: Brightness.dark,
-        colorSchemeSeed: mint,
-        fontFamily: 'Roboto',
-        scaffoldBackgroundColor: _ink,
-      ),
+      data: Theme.of(context),
       child: Scaffold(
-        backgroundColor: _ink,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
-          backgroundColor: _ink,
-          foregroundColor: Colors.white,
-          title: const Text(
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          foregroundColor: Theme.of(context).colorScheme.onSurface,
+          title: Text(
             'Analytics',
             style: TextStyle(fontWeight: FontWeight.bold),
           ),
@@ -162,8 +198,10 @@ class _DashboardState extends State<Dashboard> {
             TextButton.icon(
               onPressed: busy || sets.isEmpty ? null : () => export(sets),
               icon: const Icon(Icons.file_download_outlined),
-              label: const Text('CSV'),
-              style: TextButton.styleFrom(foregroundColor: mint),
+              label: Text('CSV'),
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.primary,
+              ),
             ),
           ],
         ),
@@ -180,6 +218,7 @@ class _DashboardState extends State<Dashboard> {
                       Expanded(
                         child: DropdownButtonHideUnderline(
                           child: DropdownButton<int>(
+                            itemHeight: null,
                             isExpanded: true,
                             value: exercise?.index ?? -1,
                             items: [
@@ -190,10 +229,7 @@ class _DashboardState extends State<Dashboard> {
                               for (final l in Lift.values)
                                 DropdownMenuItem(
                                   value: l.index,
-                                  child: Text(
-                                    l.title,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
+                                  child: Text(l.title),
                                 ),
                             ],
                             onChanged: (v) => setState(() {
@@ -206,6 +242,7 @@ class _DashboardState extends State<Dashboard> {
                       const SizedBox(width: 10),
                       DropdownButtonHideUnderline(
                         child: DropdownButton<int>(
+                          itemHeight: null,
                           value: days,
                           items: [
                             for (final n in [7, 28, 90, 0])
@@ -223,16 +260,16 @@ class _DashboardState extends State<Dashboard> {
                     ],
                   ),
                   if (selected == null)
-                    _card([
+                    _card(context, [
                       _title('No sets in this view'),
                       _space,
-                      const Text(
+                      Text(
                         'Save a workout or change the filters to see trends.',
-                        style: _sub,
+                        style: _caption(context),
                       ),
                     ])
                   else ...[
-                    _card([
+                    _card(context, [
                       Row(
                         children: [
                           for (final k in ['reps', 'sets', 'duration'])
@@ -243,24 +280,32 @@ class _DashboardState extends State<Dashboard> {
                                   FittedBox(
                                     child: Text(
                                       displayValue(k, stats[k]),
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 26,
                                         fontWeight: FontWeight.w800,
                                         letterSpacing: -1,
-                                        color: mint,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .primary,
                                       ),
                                     ),
                                   ),
-                                  Text(measures[k]!.$1, style: _sub),
+                                  Text(
+                                    measures[k]!.$1,
+                                    style: _caption(context),
+                                  ),
                                 ],
                               ),
                             ),
                         ],
                       ),
-                      const Divider(color: _line, height: 28),
+                      Divider(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                        height: 28,
+                      ),
                       Text(
                         '${active.where((v) => v).length} active days in the last ${active.length}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                         ),
@@ -279,7 +324,13 @@ class _DashboardState extends State<Dashboard> {
                                       horizontal: 1,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: v ? mint : _line,
+                                      color: v
+                                          ? Theme.of(context)
+                                                .colorScheme
+                                                .primary
+                                          : Theme.of(context)
+                                                .colorScheme
+                                                .outlineVariant,
                                       borderRadius: BorderRadius.circular(3),
                                     ),
                                   ),
@@ -288,7 +339,7 @@ class _DashboardState extends State<Dashboard> {
                           ),
                         ),
                     ]),
-                    _card([
+                    _card(context, [
                       Row(
                         children: [
                           Expanded(child: _title('Set history')),
@@ -297,7 +348,11 @@ class _DashboardState extends State<Dashboard> {
                             onPressed: () => setState(() => bars = false),
                             icon: Icon(
                               Icons.show_chart,
-                              color: bars ? _dim : mint,
+                              color: bars
+                                  ? Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant
+                                  : Theme.of(context).colorScheme.primary,
                             ),
                           ),
                           IconButton(
@@ -305,24 +360,48 @@ class _DashboardState extends State<Dashboard> {
                             onPressed: () => setState(() => bars = true),
                             icon: Icon(
                               Icons.bar_chart,
-                              color: bars ? mint : _dim,
+                              color: bars
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
                             ),
                           ),
                         ],
                       ),
-                      _strip([
-                        for (final k in measures.keys.where((k) => k != 'sets'))
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          for (final pair in const [
+                            ('reps', 'Reps'),
+                            ('duration', 'Time'),
+                            ('range', 'Range'),
+                          ])
+                            _choice(
+                              context,
+                              pair.$2,
+                              pair.$1 == metric,
+                              () => setState(() => metric = pair.$1),
+                            ),
                           _choice(
-                            measures[k]!.$1,
-                            k == metric,
-                            () => setState(() => metric = k),
+                            context,
+                            const ['reps', 'duration', 'range'].contains(metric)
+                                ? 'More'
+                                : measures[metric]!.$1,
+                            !const [
+                              'reps',
+                              'duration',
+                              'range',
+                            ].contains(metric),
+                            chooseMetric,
                           ),
-                      ]),
+                        ],
+                      ),
                       _space,
                       Text(
                         '${displayValue(metric, selected.values[metric])}   ·   ${selected.label}',
-                        style: const TextStyle(
-                          color: mint,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
                         ),
@@ -335,20 +414,23 @@ class _DashboardState extends State<Dashboard> {
                         (i) => setState(() => focus = sets.length - 1 - i),
                       ),
                       const SizedBox(height: 6),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      Wrap(
+                        alignment: WrapAlignment.spaceBetween,
                         children: [
                           Text(
                             stamp(sets.last.time).substring(0, 10),
-                            style: _sub,
+                            style: _caption(context),
                           ),
                           Text(
                             stamp(sets.first.time).substring(0, 10),
-                            style: _sub,
+                            style: _caption(context),
                           ),
                         ],
                       ),
-                      const Divider(height: 26, color: _line),
+                      Divider(
+                        height: 26,
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
                       _title('Selected set'),
                       _space,
                       LayoutBuilder(
@@ -374,12 +456,15 @@ class _DashboardState extends State<Dashboard> {
                                   children: [
                                     Text(
                                       displayValue(k, selected.values[k]),
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 18,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
-                                    Text(measures[k]!.$1, style: _sub),
+                                    Text(
+                                      measures[k]!.$1,
+                                      style: _caption(context),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -387,14 +472,14 @@ class _DashboardState extends State<Dashboard> {
                         ),
                       ),
                       _space,
-                      const Text(
+                      Text(
                         'Form is the average percentage of scored movement time without technique flags. L/R gap is the largest visible angle difference for paired movements. Symmetry scales this gap from 100% at 0° to 0% at 180°.',
-                        style: _sub,
+                        style: _caption(context),
                       ),
                       const SizedBox(height: 5),
-                      const Text(
+                      Text(
                         'Scores and demand are experimental estimates out of 100. A dash means unavailable.',
-                        style: _sub,
+                        style: _caption(context),
                       ),
                     ]),
                     Timeline(selected, key: ValueKey(selected.id)),
@@ -425,7 +510,7 @@ class HistoryGraph extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (values.every((v) => v == null)) {
-      return const Text('No measurements for this metric.', style: _sub);
+      return Text('No measurements for this metric.', style: _caption(context));
     }
     final top = values.whereType<double>().reduce(max);
     return LayoutBuilder(
@@ -448,10 +533,21 @@ class HistoryGraph extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  CustomPaint(painter: _Plot(values, focus, bars, max(1, top))),
+                  CustomPaint(
+                    painter: _Plot(
+                      values,
+                      focus,
+                      bars,
+                      max(1, top),
+                      Theme.of(context).colorScheme,
+                    ),
+                  ),
                   Align(
                     alignment: Alignment.topLeft,
-                    child: Text(top.toStringAsFixed(1), style: _sub),
+                    child: Text(
+                      top.toStringAsFixed(1),
+                      style: _caption(context),
+                    ),
                   ),
                 ],
               ),
@@ -464,7 +560,8 @@ class HistoryGraph extends StatelessWidget {
 }
 
 class _Plot extends CustomPainter {
-  _Plot(this.values, this.focus, this.bars, this.top);
+  _Plot(this.values, this.focus, this.bars, this.top, this.scheme);
+  final ColorScheme scheme;
   final List<double?> values;
   final int focus;
   final bool bars;
@@ -473,14 +570,18 @@ class _Plot extends CustomPainter {
   void paint(Canvas c, Size size) {
     final w = size.width / values.length, h = size.height - 6;
     final pen = Paint()
-      ..color = _line
+      ..color = scheme.outlineVariant
       ..strokeWidth = 1;
     for (int i = 0; i < 4; i++) {
       final y = h - (h - 23) * i / 3;
       c.drawLine(Offset(0, y), Offset(size.width, y), pen);
     }
     final x = (focus + .5) * w;
-    c.drawLine(Offset(x, 16), Offset(x, h), pen..color = Colors.white30);
+    c.drawLine(
+      Offset(x, 16),
+      Offset(x, h),
+      pen..color = scheme.onSurface.withAlpha(75),
+    );
     final path = Path();
     int first = -1;
     void finish(int i) {
@@ -490,7 +591,7 @@ class _Plot extends CustomPainter {
         pen
           ..style = PaintingStyle.stroke
           ..strokeWidth = 2.6
-          ..color = mint,
+          ..color = scheme.primary,
       );
       path
         ..lineTo((i + .5) * w, h)
@@ -529,7 +630,7 @@ class _Plot extends CustomPainter {
             ),
             const Radius.circular(5),
           ),
-          pen..color = i == focus ? violet : mint,
+          pen..color = i == focus ? scheme.secondary : scheme.primary,
         );
       } else {
         if (first < 0) {
@@ -538,14 +639,14 @@ class _Plot extends CustomPainter {
         } else {
           path.lineTo(point.dx, point.dy);
         }
-        c.drawCircle(point, 3, pen..color = mint);
+        c.drawCircle(point, 3, pen..color = scheme.primary);
       }
     }
     finish(values.length - 1);
     final v = values[focus];
     if (v != null && !bars) {
       final pt = Offset(x, h - v / top * (h - 23));
-      c.drawCircle(pt, 7, pen..color = violet);
+      c.drawCircle(pt, 7, pen..color = scheme.secondary);
       c.drawCircle(pt, 3, pen..color = Colors.white);
     }
   }
@@ -570,20 +671,22 @@ class _TimelineState extends State<Timeline> {
     final item = index == null ? set : clips[index!];
     final ranked = item.muscles.entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
-    return _card([
+    return _card(context, [
       _title('Repetition timeline'),
       _space,
       if (clips.isEmpty)
-        const Text('No retained rep clips for this set.', style: _sub)
+        Text('No retained rep clips for this set.', style: _caption(context))
       else ...[
         _strip([
           _choice(
+            context,
             'Set mean',
             index == null,
             () => setState(() => index = null),
           ),
           for (int i = 0; i < clips.length; i++)
             _choice(
+              context,
               clips[i].label,
               index == i,
               () => setState(() => index = i),
@@ -596,21 +699,24 @@ class _TimelineState extends State<Timeline> {
               : item.values["range"] == null
               ? "sampled"
               : "per rep"}   ·   ${displayValue('loaded', item.values['loaded'])} estimated under load',
-          style: _sub,
+          style: _caption(context),
         ),
         if (index != null && item.values['range'] != null)
           Text(
             "Range ${displayValue('range', item.values['range'])}   ·   Speed ${displayValue('speed', item.values['speed'])}",
-            style: _sub,
+            style: _caption(context),
           ),
       ],
       if (ranked.isEmpty)
-        const Text(
+        Text(
           'No muscle estimates available. Check load settings and visibility.',
-          style: _sub,
+          style: _caption(context),
         )
       else ...[
-        const Divider(color: _line, height: 28),
+        Divider(
+          color: Theme.of(context).colorScheme.outlineVariant,
+          height: 28,
+        ),
         _title('Muscle demand'),
         _space,
         ClipRRect(
@@ -632,13 +738,15 @@ class _TimelineState extends State<Timeline> {
             padding: const EdgeInsets.symmetric(vertical: 5),
             child: Row(
               children: [
-                Expanded(flex: 3, child: Text(e.key, style: _sub)),
+                Expanded(flex: 3, child: Text(e.key, style: _caption(context))),
                 Expanded(
                   flex: 2,
                   child: LinearProgressIndicator(
                     value: (e.value / 100).clamp(0, 1),
                     color: Color(palette[band(e.value.round())]),
-                    backgroundColor: _line,
+                    backgroundColor: Theme.of(context)
+                        .colorScheme
+                        .outlineVariant,
                     minHeight: 6,
                     borderRadius: BorderRadius.circular(4),
                   ),
@@ -651,9 +759,9 @@ class _TimelineState extends State<Timeline> {
             ),
           ),
         _space,
-        const Text(
+        Text(
           'Estimated demand by muscle in a neutral pose. Red means very high demand, not injury. Clip means use available samples.',
-          style: _sub,
+          style: _caption(context),
         ),
       ],
     ]);
@@ -681,6 +789,7 @@ class _ComparePanelState extends State<ComparePanel> {
         Expanded(
           child: DropdownButtonHideUnderline(
             child: DropdownButton<int>(
+              itemHeight: null,
               isExpanded: true,
               value: id,
               items: [
@@ -689,8 +798,8 @@ class _ComparePanelState extends State<ComparePanel> {
                     value: i,
                     child: Text(
                       options[i].label,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 13),
+
+                      style: TextStyle(fontSize: 13),
                     ),
                   ),
               ],
@@ -706,13 +815,14 @@ class _ComparePanelState extends State<ComparePanel> {
     final points = [
       for (final item in items) [for (final k in _axes.keys) item.values[k]],
     ];
-    return _card([
+    return _card(context, [
       _title('Compare performance'),
       _space,
       Wrap(
         children: [
           for (final m in CompareBy.values)
             _choice(
+              context,
               _titles[m.index],
               m == mode,
               () => setState(() {
@@ -728,12 +838,12 @@ class _ComparePanelState extends State<ComparePanel> {
         _space,
         Text(
           'Select a wider range or save two ${_titles[mode.index].toLowerCase()} records to compare.',
-          style: _sub,
+          style: _caption(context),
         ),
       ] else ...[
         picker(
           a,
-          mint,
+          Theme.of(context).colorScheme.primary,
           (v) => setState(() {
             if (b == v) b = a;
             a = v;
@@ -741,21 +851,21 @@ class _ComparePanelState extends State<ComparePanel> {
         ),
         picker(
           b,
-          violet,
+          Theme.of(context).colorScheme.secondary,
           (v) => setState(() {
             if (a == v) a = b;
             b = v;
           }),
         ),
         if (mode == CompareBy.cycle)
-          const Text(
+          Text(
             'Side-specific movement cycles can include partial reps and hold windows.',
-            style: _sub,
+            style: _caption(context),
           ),
         if (mode == CompareBy.rep)
-          const Text(
+          Text(
             'Rep speed uses twice the angular range divided by total rep time, including pauses. Older clips show sampled duration. Choose Cycle for phase timing.',
-            style: _sub,
+            style: _caption(context),
           ),
         if (points.any((r) => r.whereType<double>().length >= 3)) ...[
           SizedBox(
@@ -773,7 +883,9 @@ class _ComparePanelState extends State<ComparePanel> {
                         5,
                   );
                 },
-                child: CustomPaint(painter: _Radar(points, axis)),
+                child: CustomPaint(
+                  painter: _Radar(points, axis, Theme.of(context).colorScheme),
+                ),
               ),
             ),
           ),
@@ -782,12 +894,15 @@ class _ComparePanelState extends State<ComparePanel> {
             textAlign: TextAlign.center,
           ),
           _space,
-          const Text(
+          Text(
             'Tap an axis. Each scale runs from 0 to 100. A larger load indicates more estimated demand. Missing axes stay blank.',
-            style: _sub,
+            style: _caption(context),
           ),
         ],
-        const Divider(height: 26, color: _line),
+        Divider(
+          height: 26,
+          color: Theme.of(context).colorScheme.outlineVariant,
+        ),
         for (final k in measures.keys.where(
           (k) => items.any((e) => e.values[k] != null),
         ))
@@ -795,14 +910,19 @@ class _ComparePanelState extends State<ComparePanel> {
             padding: const EdgeInsets.symmetric(vertical: 5),
             child: Row(
               children: [
-                Expanded(flex: 2, child: Text(measures[k]!.$1, style: _sub)),
+                Expanded(
+                  flex: 2,
+                  child: Text(measures[k]!.$1, style: _caption(context)),
+                ),
                 for (int i = 0; i < 2; i++)
                   Expanded(
                     child: Text(
                       displayValue(k, items[i].values[k]),
                       textAlign: TextAlign.right,
                       style: TextStyle(
-                        color: i == 0 ? mint : violet,
+                        color: i == 0
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.secondary,
                         fontSize: 13,
                       ),
                     ),
@@ -815,22 +935,26 @@ class _ComparePanelState extends State<ComparePanel> {
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(
               children: [
-                Expanded(flex: 2, child: Text(k, style: _sub)),
+                Expanded(flex: 2, child: Text(k, style: _caption(context))),
                 for (int i = 0; i < 2; i++)
                   Expanded(
                     child: Text(
                       items[i].muscles[k]?.toStringAsFixed(1) ?? '—',
                       textAlign: TextAlign.right,
-                      style: TextStyle(color: i == 0 ? mint : violet),
+                      style: TextStyle(
+                        color: i == 0
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.secondary,
+                      ),
                     ),
                   ),
               ],
             ),
           ),
         _space,
-        const Text(
+        Text(
           'Totals for counts and time under load or duration. Other values average available measurements. Compare like movements and camera views.',
-          style: _sub,
+          style: _caption(context),
         ),
       ],
     ]);
@@ -846,7 +970,8 @@ const _axes = {
 };
 
 class _Radar extends CustomPainter {
-  _Radar(this.data, this.axis);
+  _Radar(this.data, this.axis, this.scheme);
+  final ColorScheme scheme;
   final List<List<double?>> data;
   final int axis;
   @override
@@ -856,7 +981,7 @@ class _Radar extends CustomPainter {
     Offset pos(int i, double n) =>
         center + Offset.fromDirection(2 * pi * i / 5 - pi / 2, n);
     final pen = Paint()
-      ..color = _line
+      ..color = scheme.outlineVariant
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
     for (int j = 1; j <= 4; j++) {
@@ -874,7 +999,7 @@ class _Radar extends CustomPainter {
           style: TextStyle(
             fontSize: 12,
             fontFamily: 'Roboto',
-            color: axis == i ? Colors.white : _dim,
+            color: axis == i ? scheme.onSurface : scheme.onSurfaceVariant,
           ),
         ),
         textDirection: TextDirection.ltr,
@@ -892,7 +1017,7 @@ class _Radar extends CustomPainter {
       );
     }
     for (int j = 0; j < data.length; j++) {
-      final color = j == 0 ? mint : violet;
+      final color = j == 0 ? scheme.primary : scheme.secondary;
       final pts = [
         for (int i = 0; i < 5; i++)
           data[j][i] == null

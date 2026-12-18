@@ -197,8 +197,8 @@ class _BodyState extends State<Body> {
                 textAlign: TextAlign.center,
               ),
             ],
-            SizedBox(
-              height: 44,
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
               child: Row(
                 children: [
                   Expanded(
@@ -211,7 +211,8 @@ class _BodyState extends State<Body> {
                       ],
                       child: Center(
                         child: Text(
-                          name == null ? 'Select a muscle' : '$name  ▾',
+                          name ?? 'Select a muscle',
+                          textAlign: TextAlign.center,
                           style: const TextStyle(
                             color: mint,
                             fontWeight: FontWeight.bold,
@@ -239,19 +240,24 @@ class _BodyState extends State<Body> {
               ),
             ),
             if (name != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
-                child: Text(
-                  [
-                    '${role?.name ?? "Reference"} · ${functions[name]}',
-                    if (!widget.guide)
-                      values == null
-                          ? 'Estimate unavailable'
-                          : values.length == 1
-                          ? 'Group ${values.first}/100 · sides unavailable'
-                          : 'Left ${values[0]}  ·  Right ${values[1]}  ·  Δ ${(values[0] - values[1]).abs()} pts',
-                  ].join('\n'),
-                  textAlign: TextAlign.center,
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 116),
+                child: SingleChildScrollView(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(10, 0, 10, 8),
+                    child: Text(
+                      [
+                        '${role?.name ?? "Reference"} · ${functions[name]}',
+                        if (!widget.guide)
+                          values == null
+                              ? 'Estimate unavailable'
+                              : values.length == 1
+                              ? 'Group ${values.first}/100 · sides unavailable'
+                              : 'Left ${values[0]}  ·  Right ${values[1]}  ·  Δ ${(values[0] - values[1]).abs()} pts',
+                      ].join('\n'),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
                 ),
               ),
           ],

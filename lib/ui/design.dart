@@ -1,0 +1,214 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+const midnight = Color(0xff09121d);
+const aqua = Color(0xff61f0c5);
+const lilac = Color(0xffbda7ff);
+const slate = Color(0xff142331);
+
+void pulse(BuildContext context, {bool confirm = false}) {
+  if (MediaQuery.disableAnimationsOf(context)) return;
+  if (confirm) {
+    HapticFeedback.mediumImpact();
+  } else {
+    HapticFeedback.selectionClick();
+  }
+}
+
+ThemeData fitnessTheme(Brightness brightness) {
+  final dark = brightness == Brightness.dark;
+  final bg = dark ? midnight : const Color(0xfff1f4f8);
+  final base = ColorScheme.fromSeed(
+    seedColor: const Color(0xff008878),
+    brightness: brightness,
+  );
+  final colors = base.copyWith(
+    primary: dark ? aqua : const Color(0xff006953),
+    onPrimary: dark ? midnight : Colors.white,
+    secondary: dark ? lilac : const Color(0xff6745bc),
+    surface: dark ? slate : Colors.white,
+    onSurface: dark ? const Color(0xfff3f7fd) : const Color(0xff122134),
+    onSurfaceVariant: dark ? const Color(0xffb5c5d7) : const Color(0xff536375),
+    outlineVariant: dark ? const Color(0xff2b3d4e) : const Color(0xffd9e1ea),
+    secondaryContainer: dark
+        ? const Color(0xff203f42)
+        : const Color(0xffd8f5ec),
+    onSecondaryContainer: dark ? aqua : const Color(0xff005644),
+  );
+  final theme = ThemeData(colorScheme: colors, scaffoldBackgroundColor: bg);
+  final tt = theme.textTheme;
+  return theme.copyWith(
+    textTheme: tt.copyWith(
+      titleLarge: tt.titleLarge?.copyWith(
+        fontWeight: FontWeight.w700,
+        letterSpacing: -.6,
+      ),
+      titleMedium: tt.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+      bodyMedium: tt.bodyMedium?.copyWith(fontSize: 15, height: 1.38),
+      labelLarge: tt.labelLarge?.copyWith(
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+    appBarTheme: AppBarTheme(
+      backgroundColor: bg,
+      surfaceTintColor: Colors.transparent,
+      centerTitle: false,
+    ),
+    dividerTheme: DividerThemeData(color: colors.outlineVariant, thickness: .8),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: colors.surface,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+      ),
+      constraints: const BoxConstraints(maxWidth: 640),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: bg,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide.none,
+      ),
+      contentPadding: const EdgeInsets.all(16),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(48, 52),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(17)),
+        textStyle: tt.labelLarge?.copyWith(
+          fontSize: 16,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+    ),
+  );
+}
+
+class AdaptiveCards extends StatelessWidget {
+  const AdaptiveCards(
+    this.children, {
+    this.minimum = 270,
+    this.limit = 3,
+    super.key,
+  });
+  final List<Widget> children;
+  final double minimum;
+  final int limit;
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (ctx, b) {
+      final scale = MediaQuery.textScalerOf(ctx).scale(16) / 16;
+      final n = ((b.maxWidth + 12) / (minimum * scale.clamp(1, 1.6) + 12))
+          .floor()
+          .clamp(1, limit);
+      final w = (b.maxWidth - 12 * (n - 1)) / n;
+      return Wrap(
+        spacing: 12,
+        runSpacing: 12,
+        children: [
+          for (final child in children) SizedBox(width: w, child: child),
+        ],
+      );
+    },
+  );
+}
+
+class Orbit extends CustomPainter {
+  const Orbit();
+  @override
+  void paint(Canvas c, Size s) {
+    final center = s.center(Offset.zero);
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    c.drawCircle(
+      center,
+      s.shortestSide * .74,
+      Paint()
+        ..shader =
+            const RadialGradient(colors: [Color(0x5556efc1), Color(0x0056efc1)])
+                .createShader(
+                  Rect.fromCircle(center: center, radius: s.shortestSide * .74),
+                ),
+    );
+    for (final r in [.37, .52, .66]) {
+      c.drawCircle(center, s.shortestSide * r, p..color = aqua.withAlpha(44));
+    }
+    for (int i = 0; i < 48; i++) {
+      final d = Offset.fromDirection(i * 3.14159265 / 24);
+      c.drawLine(
+        center + d * s.shortestSide * .52,
+        center + d * (s.shortestSide * .52 + (i % 6 == 0 ? 7 : 3)),
+        p..color = aqua.withAlpha(i % 6 == 0 ? 160 : 65),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(Orbit old) => false;
+}
+
+class WeekBars extends StatelessWidget {
+  const WeekBars(this.days, this.totals, {super.key});
+  final List<DateTime> days;
+  final List<int> totals;
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme;
+    final max = totals.fold(1, (a, b) => a > b ? a : b);
+    return Row(
+      children: [
+        for (int i = 0; i < 7; i++)
+          Expanded(
+            child: Semantics(
+              label:
+                  '${MaterialLocalizations.of(context).formatFullDate(days[i])}, ${totals[i]} seconds',
+              excludeSemantics: true,
+              child: Column(
+                children: [
+                  Container(
+                    height: 60,
+                    width: 18,
+                    alignment: Alignment.bottomCenter,
+                    decoration: BoxDecoration(
+                      color: c.outlineVariant.withAlpha(125),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: AnimatedContainer(
+                      duration: MediaQuery.disableAnimationsOf(context)
+                          ? Duration.zero
+                          : const Duration(milliseconds: 340),
+                      height: totals[i] == 0 ? 0 : 6 + 54 * totals[i] / max,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [c.primary, c.primary.withAlpha(160)],
+                        ),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 7),
+                  Text(
+                    'MTWTFSS'[days[i].weekday - 1],
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold,
+                      color: i == 6 ? c.primary : c.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

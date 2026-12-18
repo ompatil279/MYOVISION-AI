@@ -1,3 +1,4 @@
+import 'design.dart';
 import 'analytics.dart';
 import 'twin.dart';
 import '../vision/loading.dart';
@@ -39,14 +40,19 @@ class _ShellState extends State<Shell> {
   ];
   ColorScheme get colors => Theme.of(context).colorScheme;
   void go(int index) => setState(() {
+    pulse(context);
+    FocusScope.of(context).unfocus();
     page = index;
     draft = null;
     query = '';
   });
-  Future<void> live() async {
+  Future<void> live([Lift? direct]) async {
+    pulse(context, confirm: true);
     final saved = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (_) => Live(j, page == 0 ? null : lift)),
+      MaterialPageRoute(
+        builder: (_) => Live(j, direct ?? (page == 0 ? null : lift)),
+      ),
     );
     if (mounted && saved == true) go(3);
   }
@@ -63,6 +69,7 @@ class _ShellState extends State<Shell> {
   );
   Widget panel(Widget child, {bool hero = false}) => Container(
     width: double.infinity,
+    clipBehavior: Clip.antiAlias,
     padding: const EdgeInsets.all(18),
     margin: const EdgeInsets.only(bottom: 14),
     decoration: BoxDecoration(
@@ -72,7 +79,7 @@ class _ShellState extends State<Shell> {
           ? const LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xff102331), Color(0xff113e44)],
+              colors: [Color(0xff142c3c), Color(0xff123d42)],
             )
           : null,
     ),
@@ -108,7 +115,7 @@ class _ShellState extends State<Shell> {
       foregroundColor: const Color(0xff08261f),
     ),
     onPressed: live,
-    icon: const Icon(Icons.center_focus_strong),
+    icon: const Icon(Icons.play_arrow_rounded, size: 26),
     label: const Text('Start workout'),
   );
   Widget records(Iterable<Entry> rows) => panel(
@@ -151,15 +158,9 @@ class _ShellState extends State<Shell> {
                   ),
                   title: Text(e.lift.title),
                   subtitle: Text(
-                    '${MaterialLocalizations.of(context).formatShortDate(e.time)}  ·  ${TimeOfDay.fromDateTime(e.time).format(context)}',
+                    '${MaterialLocalizations.of(context).formatShortDate(e.time)}  ·  ${TimeOfDay.fromDateTime(e.time).format(context)}   ·   ${clock(e.seconds)}',
                   ),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(clock(e.seconds)),
-                      const Icon(Icons.chevron_right),
-                    ],
-                  ),
+                  trailing: const Icon(Icons.chevron_right),
                 ),
             ],
           ),
@@ -167,6 +168,7 @@ class _ShellState extends State<Shell> {
   Widget selector() => DropdownButtonFormField<Lift>(
     key: ValueKey(lift),
     initialValue: lift,
+    itemHeight: null,
     isExpanded: true,
     decoration: const InputDecoration(
       labelText: 'Exercise',
@@ -178,145 +180,286 @@ class _ShellState extends State<Shell> {
     ],
     onChanged: (x) => setState(() => lift = x!),
   );
-  List<Widget> home() {
-    final now = DateTime.now(), today = DateUtils.dateOnly(now);
-    final days = [
-      for (int i = 6; i >= 0; i--)
-        DateTime(today.year, today.month, today.day - i),
-    ];
-    final recent = j.entries.where(
-      (e) => !e.time.isBefore(days.first) && !e.time.isAfter(now),
-    );
-    return [
-      panel(
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
+  Widget shortcut(String title, IconData icon, Color tone, VoidCallback open) =>
+      Material(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(22),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () {
+            pulse(context);
+            open();
+          },
+          child: Padding(
+            padding: const EdgeInsets.all(15),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 20,
+                      backgroundColor: tone.withAlpha(28),
+                      child: Icon(icon, color: tone),
+                    ),
+                    const Spacer(),
+                    Icon(
+                      Icons.north_east_rounded,
+                      size: 19,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(title, style: Theme.of(context).textTheme.titleMedium),
+              ],
+            ),
+          ),
+        ),
+      );
+  List<Widget> home() {
+    final now = DateTime.now();
+    final days = [
+      for (int i = 6; i >= 0; i--) DateTime(now.year, now.month, now.day - i),
+    ];
+    final recent = j.entries
+        .where((e) => !e.time.isBefore(days.first) && !e.time.isAfter(now))
+        .toList();
+    final totals = [
+      for (final d in days)
+        recent
+            .where((e) => DateUtils.isSameDay(e.time, d))
+            .fold(0, (a, b) => a + b.seconds),
+    ];
+    final first = j.entries.isEmpty;
+    final featured = first ? Lift.lateral : j.entries.first.lift;
+    final launch = panel(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LayoutBuilder(
+            builder: (ctx, box) {
+              final narrow =
+                  box.maxWidth < 245 ||
+                  MediaQuery.textScalerOf(ctx).scale(16) > 20;
+              final intro = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Row(
                     children: [
-                      const Text(
-                        'LIVE COACH',
-                        style: TextStyle(
-                          color: mint,
-                          fontSize: 11,
-                          letterSpacing: 2,
-                          fontWeight: FontWeight.bold,
+                      Icon(Icons.center_focus_strong, color: aqua, size: 18),
+                      SizedBox(width: 7),
+                      Expanded(
+                        child: Text(
+                          'LIVE COACH',
+                          style: TextStyle(
+                            color: aqua,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 1.4,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 14),
-                      Text(
-                        lift.title,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 27,
-                          letterSpacing: -1,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        lift.timed
-                            ? 'Timed hold'
-                            : '${lift.joint} angle & reps',
-                        style: const TextStyle(color: Colors.white70),
-                      ),
-                      TextButton(
-                        style: TextButton.styleFrom(
-                          foregroundColor: mint,
-                          padding: EdgeInsets.zero,
-                        ),
-                        onPressed: () => go(1),
-                        child: const Text('Change exercise'),
                       ),
                     ],
                   ),
-                ),
-                Expanded(
+                  const SizedBox(height: 14),
+                  Text(
+                    first ? 'Your first set' : 'Train with AI',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 27,
+                      height: 1.08,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -.9,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    first
+                        ? 'Allow camera access, step into view and tap Start.'
+                        : 'Auto-detect exercises and follow live form cues.',
+                    style: const TextStyle(
+                      color: Color(0xffd1dfea),
+                      fontSize: 15,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
+              );
+              final figure = Semantics(
+                label: 'Open interactive muscle guide for ${featured.title}',
+                button: true,
+                child: GestureDetector(
+                  onTap: () {
+                    lift = featured;
+                    go(2);
+                  },
                   child: SizedBox(
-                    height: 192,
-                    child: Body(lift, compact: true),
+                    height: 184,
+                    child: CustomPaint(
+                      painter: const Orbit(),
+                      child: Body(featured, compact: true, twin: j.twin),
+                    ),
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            start(),
-            TextButton(
-              onPressed: () => go(2),
+              );
+              return narrow
+                  ? intro
+                  : Row(
+                      children: [
+                        Expanded(flex: 6, child: intro),
+                        Expanded(flex: 5, child: figure),
+                      ],
+                    );
+            },
+          ),
+          const SizedBox(height: 12),
+          start(),
+          if (first)
+            const Padding(
+              padding: EdgeInsets.only(top: 12),
               child: Text(
-                'Track ${lift.title} manually',
-                style: const TextStyle(color: mint),
+                'Video stays on your phone. No setup needed.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xffc4d5e5), fontSize: 13),
               ),
             ),
-          ],
-        ),
-        hero: true,
+        ],
       ),
-      headline('Last 7 days'),
-      panel(
-        Column(
-          children: [
-            Row(
+      hero: true,
+    );
+    final week = first
+        ? panel(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                stat('${recent.length}', 'Sets'),
-                stat('${recent.fold(0, (a, e) => a + e.reps)}', 'Reps'),
-                stat(clock(recent.fold(0, (a, e) => a + e.seconds)), 'Time'),
-              ],
-            ),
-            const Divider(height: 32),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                for (final d in days)
-                  Column(
-                    children: [
-                      Text('MTWTFSS'[d.weekday - 1]),
-                      const SizedBox(height: 6),
-                      CircleAvatar(
-                        radius: 15,
-                        backgroundColor:
-                            recent.any((e) => DateUtils.isSameDay(e.time, d))
-                            ? colors.primary
-                            : colors.surfaceContainerHighest,
-                        child: recent.any((e) => DateUtils.isSameDay(e.time, d))
-                            ? Icon(
-                                Icons.check,
-                                size: 16,
-                                color: colors.onPrimary,
-                              )
-                            : Text(
-                                '${d.day}',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: colors.onSurface,
-                                ),
-                              ),
-                      ),
-                    ],
+                Text(
+                  'Camera setup',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 14),
+                for (final tip in [
+                  (Icons.phone_android_rounded, 'Prop your phone upright.'),
+                  (Icons.wb_sunny_outlined, 'Face a light source.'),
+                  (
+                    Icons.accessibility_new_rounded,
+                    'Keep hands and feet in frame.',
+                  ),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          radius: 18,
+                          backgroundColor: colors.primary.withAlpha(25),
+                          child: Icon(tip.$1, size: 20, color: colors.primary),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text(tip.$2)),
+                      ],
+                    ),
                   ),
               ],
             ),
-          ],
-        ),
+          )
+        : panel(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Last 7 days',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Open workout analytics',
+                      onPressed: analytics,
+                      icon: Icon(Icons.insights_rounded, color: colors.primary),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    stat('${recent.length}', 'Sets'),
+                    stat('${recent.fold(0, (a, e) => a + e.reps)}', 'Reps'),
+                    stat(
+                      clock(recent.fold(0, (a, e) => a + e.seconds)),
+                      'Time',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                WeekBars(days, totals),
+                const SizedBox(height: 10),
+                Text(
+                  'Active time   ·   ${totals.where((t) => t > 0).length} of 7 days',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          );
+    return [
+      LayoutBuilder(
+        builder: (ctx, b) => b.maxWidth >= 730
+            ? Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(children: [launch, if (first) manual()]),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(child: week),
+                ],
+              )
+            : Column(children: [launch, if (first) manual(), week]),
       ),
-      FilledButton.tonalIcon(
-        onPressed: () =>
-            Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => TwinPage(j))),
-        icon: const Icon(Icons.accessibility_new),
-        label: const Text('Digital twin'),
+      if (!first) manual(),
+      AdaptiveCards(
+        [
+          shortcut(
+            'Digital twin',
+            Icons.accessibility_new_rounded,
+            colors.secondary,
+            () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => TwinPage(j)),
+            ),
+          ),
+          shortcut(
+            'Workout analytics',
+            Icons.stacked_line_chart_rounded,
+            colors.primary,
+            analytics,
+          ),
+        ],
+        minimum: 130,
+        limit: 2,
       ),
-      const SizedBox(height: 10),
-      analyticsButton(),
-      headline('Recent sets'),
-      records(j.entries.take(3)),
+      const SizedBox(height: 14),
+      if (!first) ...[headline('Recent sets'), records(j.entries.take(3))],
     ];
   }
 
+  Widget manual() => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: TextButton.icon(
+      icon: const Icon(Icons.grid_view_rounded),
+      label: const Text('Choose an exercise'),
+      onPressed: () => go(1),
+    ),
+  );
+  void analytics() => Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => AnalyticsPage(j)),
+  );
   List<Widget> library() {
     final matches = Lift.values.where(
       (x) => '${x.title} ${x.primary} ${x.secondary}'.toLowerCase().contains(
@@ -338,26 +481,45 @@ class _ShellState extends State<Shell> {
       ),
       const SizedBox(height: 18),
       if (matches.isEmpty) const Text('No matching exercise'),
-      for (final x in matches)
-        panel(
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: CircleAvatar(
-              child: Icon(
-                x.metric == Metric.knee
-                    ? Icons.directions_walk
-                    : Icons.fitness_center,
+      AdaptiveCards([
+        for (final x in matches)
+          Material(
+            color: colors.surface,
+            borderRadius: BorderRadius.circular(22),
+            clipBehavior: Clip.antiAlias,
+            child: Padding(
+              padding: const EdgeInsets.all(10),
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: CircleAvatar(
+                  backgroundColor: colors.primary.withAlpha(22),
+                  foregroundColor: colors.primary,
+                  child: Icon(switch (x.metric) {
+                    Metric.knee || Metric.hip => Icons.directions_walk_rounded,
+                    Metric.hold => Icons.timer_outlined,
+                    Metric.shoulder => Icons.accessibility_new_rounded,
+                    _ => Icons.fitness_center_rounded,
+                  }),
+                ),
+                title: Text(x.title),
+                subtitle: Text('${x.primary} · ${x.secondary}'),
+                trailing: IconButton(
+                  tooltip: 'Start ${x.title}',
+                  icon: Icon(
+                    Icons.play_circle_fill_rounded,
+                    color: colors.primary,
+                    size: 32,
+                  ),
+                  onPressed: () => live(x),
+                ),
+                onTap: () {
+                  lift = x;
+                  go(2);
+                },
               ),
             ),
-            title: Text(x.title),
-            subtitle: Text('${x.primary} · ${x.secondary}'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              lift = x;
-              go(2);
-            },
           ),
-        ),
+      ], minimum: 300),
     ];
   }
 
@@ -367,7 +529,13 @@ class _ShellState extends State<Shell> {
     panel(
       Column(
         children: [
-          SizedBox(height: 476, child: Body(lift)),
+          SizedBox(
+            height: 476,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: Body(lift, twin: j.twin),
+            ),
+          ),
           const Text(
             'Drag to rotate · Pinch to zoom · Tap to inspect',
             style: TextStyle(color: Colors.white70),
@@ -464,6 +632,8 @@ class _ShellState extends State<Shell> {
         children: [
           DropdownButtonFormField(
             initialValue: j.theme,
+            isExpanded: true,
+            itemHeight: null,
             decoration: const InputDecoration(labelText: 'Appearance'),
             items: [
               for (final mode in ThemeMode.values)
@@ -524,10 +694,79 @@ class _ShellState extends State<Shell> {
       child: const Text('Open-source licenses'),
     ),
   ];
+  Widget navigation() => Material(
+    color: colors.surface,
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: LayoutBuilder(
+          builder: (ctx, b) {
+            final tight =
+                b.maxWidth < 355 || MediaQuery.textScalerOf(ctx).scale(12) > 14;
+            return Row(
+              children: [
+                for (int i = 0; i < 5; i++)
+                  Expanded(
+                    child: Semantics(
+                      selected: page.clamp(0, 4) == i,
+                      button: true,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(18),
+                        onTap: () => go(i),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 5),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              AnimatedContainer(
+                                duration: MediaQuery.disableAnimationsOf(ctx)
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 180),
+                                width: 48,
+                                height: 32,
+                                decoration: BoxDecoration(
+                                  color: page.clamp(0, 4) == i
+                                      ? colors.primary.withAlpha(32)
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                                child: Icon(
+                                  icons[i],
+                                  color: page.clamp(0, 4) == i
+                                      ? colors.primary
+                                      : colors.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                labels[i],
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  color: page.clamp(0, 4) == i
+                                      ? colors.primary
+                                      : colors.onSurfaceVariant,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: tight ? 11 : 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    ),
+  );
   @override
   Widget build(BuildContext context) {
     final title = page == 0
-        ? (j.name.isEmpty ? 'Your workout' : 'Hi, ${j.name}')
+        ? (j.name.isEmpty ? 'Today' : 'Hi, ${j.name}')
         : [
             '',
             'Exercise library',
@@ -542,29 +781,46 @@ class _ShellState extends State<Shell> {
         if (!popped) go(page == 5 ? 4 : 0);
       },
       child: Scaffold(
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: page.clamp(0, 4),
-          onDestinationSelected: go,
-          destinations: [
-            for (int i = 0; i < 5; i++)
-              NavigationDestination(icon: Icon(icons[i]), label: labels[i]),
-          ],
-        ),
+        bottomNavigationBar: navigation(),
         body: SafeArea(
           child: Align(
             alignment: Alignment.topCenter,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 680),
+              constraints: BoxConstraints(
+                maxWidth: page == 0 || page == 1 ? 1040 : 680,
+              ),
               child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 240),
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 220),
+                transitionBuilder: (w, a) => FadeTransition(
+                  opacity: a,
+                  child: SlideTransition(
+                    position: Tween(
+                      begin: const Offset(0, .025),
+                      end: Offset.zero,
+                    ).animate(a),
+                    child: w,
+                  ),
+                ),
                 child: ListView(
                   key: ValueKey(page),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 26),
                   children: [
                     Row(
                       children: [
                         if (page == 5) BackButton(onPressed: () => go(4)),
-                        Icon(Icons.graphic_eq_rounded, color: colors.primary),
+                        CircleAvatar(
+                          radius: 16,
+                          backgroundColor: colors.primary,
+                          child: Icon(
+                            Icons.graphic_eq_rounded,
+                            size: 21,
+                            color: colors.onPrimary,
+                          ),
+                        ),
                         const SizedBox(width: 7),
                         const Expanded(
                           child: Text(

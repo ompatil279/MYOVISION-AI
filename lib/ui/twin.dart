@@ -8,10 +8,6 @@ import '../vision/twin.dart';
 import 'body.dart';
 import 'metrics.dart' show editBody;
 
-const _bg = Color(0xff09141f),
-    _tile = Color(0xff132636),
-    _muted = Color(0xffb1c4d5);
-const _hint = TextStyle(fontSize: 13, height: 1.42, color: _muted);
 const _gap = SizedBox(height: 14);
 
 class TwinPage extends StatefulWidget {
@@ -29,10 +25,10 @@ class _TwinPageState extends State<TwinPage> {
     builder: (ctx, s) {
       if (!s.hasData) {
         return Scaffold(
-          appBar: AppBar(title: const Text('Digital twin')),
+          appBar: AppBar(title: Text('Digital twin')),
           body: Center(
             child: s.hasError
-                ? const Text('Unable to load saved movement.')
+                ? Text('Unable to load saved movement.')
                 : const CircularProgressIndicator(),
           ),
         );
@@ -52,6 +48,9 @@ class TwinView extends StatefulWidget {
 }
 
 class _TwinViewState extends State<TwinView> {
+  ColorScheme get colors => Theme.of(context).colorScheme;
+  TextStyle get _hint =>
+      TextStyle(fontSize: 14, height: 1.4, color: colors.onSurfaceVariant);
   Journal get j => widget.journal;
   late Twin draft = j.twin;
   late int tab = widget.initial;
@@ -59,7 +58,7 @@ class _TwinViewState extends State<TwinView> {
   int selected = 0;
   bool busy = false;
   Widget box(List<Widget> children) => Material(
-    color: _tile,
+    color: colors.surface,
     borderRadius: BorderRadius.circular(20),
     child: Padding(
       padding: const EdgeInsets.all(16),
@@ -69,10 +68,8 @@ class _TwinViewState extends State<TwinView> {
       ),
     ),
   );
-  Widget title(String s) => Text(
-    s,
-    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-  );
+  Widget title(String s) =>
+      Text(s, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold));
   String quantity(double? x, String unit) =>
       x == null ? 'Unset' : '${x.toStringAsFixed(1)} $unit';
   Future<void> save() async {
@@ -122,23 +119,22 @@ class _TwinViewState extends State<TwinView> {
     final cm = j.height;
     final arcValue = draft.arcs[lift.name];
     return Theme(
-      data: ThemeData(
-        brightness: Brightness.dark,
-        fontFamily: 'Roboto',
-        colorSchemeSeed: mint,
-        scaffoldBackgroundColor: _bg,
-      ),
+      data: Theme.of(context),
       child: Scaffold(
-        backgroundColor: _bg,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
-          backgroundColor: _bg,
-          title: const Text('Digital twin'),
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+          title: Text('Digital twin'),
           actions: [
             TextButton(
               onPressed: busy || draft == j.twin ? null : save,
               child: Text(
                 busy ? 'Saving…' : 'Save',
-                style: TextStyle(color: draft == j.twin ? _muted : mint),
+                style: TextStyle(
+                  color: draft == j.twin
+                      ? colors.onSurfaceVariant
+                      : colors.primary,
+                ),
               ),
             ),
           ],
@@ -158,9 +154,11 @@ class _TwinViewState extends State<TwinView> {
                             showCheckmark: false,
                             label: Text(['Model', 'Body', 'Patterns'][i]),
                             selected: tab == i,
-                            selectedColor: mint,
+                            selectedColor: colors.primary,
                             labelStyle: TextStyle(
-                              color: tab == i ? _bg : Colors.white,
+                              color: tab == i
+                                  ? Theme.of(context).colorScheme.onPrimary
+                                  : Theme.of(context).colorScheme.onSurface,
                               fontSize: 13,
                               fontWeight: FontWeight.bold,
                             ),
@@ -179,6 +177,7 @@ class _TwinViewState extends State<TwinView> {
                     _gap,
                     if (tab != 1) ...[
                       DropdownButton<Lift>(
+                        itemHeight: null,
                         isExpanded: true,
                         value: lift,
                         items: [
@@ -192,6 +191,7 @@ class _TwinViewState extends State<TwinView> {
                       ),
                       if (current != null)
                         DropdownButton<int>(
+                          itemHeight: null,
                           isExpanded: true,
                           value: selected,
                           items: [
@@ -226,15 +226,15 @@ class _TwinViewState extends State<TwinView> {
                         FilledButton.icon(
                           onPressed: () => replay(current!),
                           icon: const Icon(Icons.play_arrow),
-                          label: const Text('Replay in 3D'),
+                          label: Text('Replay in 3D'),
                         ),
                         _gap,
-                        const Text(
+                        Text(
                           'First clip at midpoint. Replay uses current proportions and the original estimated demand. Missing joints may follow the rest pose.',
                           style: _hint,
                         ),
                       ] else
-                        const Text(
+                        Text(
                           'Neutral anatomy guide. Save a tracked rep or hold to enable 3D replay.',
                           style: _hint,
                         ),
@@ -247,7 +247,7 @@ class _TwinViewState extends State<TwinView> {
                           style: _hint,
                         ),
                         _gap,
-                        const Text(
+                        Text(
                           'Approximate anatomy for movement review. This is a simplified visual model, unsuitable for clinical assessment.',
                           style: _hint,
                         ),
@@ -259,9 +259,9 @@ class _TwinViewState extends State<TwinView> {
                         _gap,
                         Text(
                           '${quantity(cm, "cm")}    /    ${quantity(j.weight, "kg")}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 22,
-                            color: mint,
+                            color: colors.primary,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
@@ -270,9 +270,9 @@ class _TwinViewState extends State<TwinView> {
                             await editBody(context, j);
                             if (mounted) setState(() {});
                           },
-                          child: const Text('Edit measurements & resistance'),
+                          child: Text('Edit measurements & resistance'),
                         ),
-                        const Text(
+                        Text(
                           'Height sets the approximate scale. Weight informs supported body-weight exercises. The viewer automatically fits your model to the screen.',
                           style: _hint,
                         ),
@@ -281,7 +281,7 @@ class _TwinViewState extends State<TwinView> {
                       box([
                         title('Limb proportions'),
                         _gap,
-                        const Text(
+                        Text(
                           'Adjust both sides together. 100% follows the reference model. Lengths are approximate.',
                           style: _hint,
                         ),
@@ -295,7 +295,7 @@ class _TwinViewState extends State<TwinView> {
                             min: .85,
                             max: 1.15,
                             divisions: 30,
-                            activeColor: mint,
+                            activeColor: colors.primary,
                             onChanged: (v) => setState(
                               () => draft = Twin.read({
                                 ...draft.encode(),
@@ -308,7 +308,7 @@ class _TwinViewState extends State<TwinView> {
                           onPressed: () => setState(
                             () => draft = Twin.read({'arcs': draft.arcs}),
                           ),
-                          child: const Text('Reset proportions'),
+                          child: Text('Reset proportions'),
                         ),
                       ]),
                       _gap,
@@ -317,10 +317,10 @@ class _TwinViewState extends State<TwinView> {
                         _gap,
                         Text(
                           'Forearm reach ×${draft.lever(false, cm).toStringAsFixed(2)}   ·   Full arm ×${draft.lever(true, cm).toStringAsFixed(2)}',
-                          style: const TextStyle(color: mint),
+                          style: TextStyle(color: colors.primary),
                         ),
                         _gap,
-                        const Text(
+                        Text(
                           'Saved reach factors adjust future dumbbell estimates when resistance is available. Grip and recorded results stay unchanged. These factors are experimental.',
                           style: _hint,
                         ),
@@ -337,9 +337,9 @@ class _TwinViewState extends State<TwinView> {
                         if (!lift.timed) ...[
                           Text(
                             'Reference   ${displayValue("range", ref.range)}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 24,
-                              color: mint,
+                              color: colors.primary,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
@@ -352,7 +352,7 @@ class _TwinViewState extends State<TwinView> {
                           ),
                           SwitchListTile(
                             contentPadding: EdgeInsets.zero,
-                            title: const Text('Use my own range'),
+                            title: Text('Use my own range'),
                             value: arcValue != null,
                             onChanged: (v) => arc(
                               v
@@ -370,7 +370,7 @@ class _TwinViewState extends State<TwinView> {
                               divisions: 179,
                               value: arcValue.clamp(1, 180).toDouble(),
                               label: '${arcValue.round()}°',
-                              activeColor: mint,
+                              activeColor: colors.primary,
                               onChanged: arc,
                             ),
                           if (current?.summary.values['range'] != null &&
@@ -380,12 +380,12 @@ class _TwinViewState extends State<TwinView> {
                               style: _hint,
                             ),
                           _gap,
-                          const Text(
+                          Text(
                             'A comparison only. This does not prescribe a target or change rep counting.',
                             style: _hint,
                           ),
                         ] else
-                          const Text(
+                          Text(
                             'Compare recorded hold duration with earlier sets.',
                             style: _hint,
                           ),
@@ -410,16 +410,16 @@ class _TwinViewState extends State<TwinView> {
                             children: [
                               Text(
                                 displayValue(key, current?.summary.values[key]),
-                                style: const TextStyle(
-                                  color: mint,
+                                style: TextStyle(
+                                  color: colors.primary,
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
                               Text(
                                 '    /    ${displayValue(key, ref.typical(key))}',
-                                style: const TextStyle(
-                                  color: violet,
+                                style: TextStyle(
+                                  color: colors.secondary,
                                   fontSize: 18,
                                 ),
                               ),
@@ -427,7 +427,7 @@ class _TwinViewState extends State<TwinView> {
                           ),
                           const SizedBox(height: 10),
                         ],
-                        const Text(
+                        Text(
                           'Each median needs three usable observations among up to 12 earlier sets of this exercise. Different loads, variations or camera angles can affect comparisons.',
                           style: _hint,
                         ),
@@ -435,9 +435,9 @@ class _TwinViewState extends State<TwinView> {
                     ],
                     if (draft != j.twin) ...[
                       _gap,
-                      const Text(
+                      Text(
                         'Unsaved changes • Tap Save before leaving.',
-                        style: TextStyle(color: mint),
+                        style: TextStyle(color: colors.primary),
                       ),
                     ],
                   ],

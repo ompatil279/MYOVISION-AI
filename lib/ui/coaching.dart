@@ -88,7 +88,7 @@ class CoachBar extends StatelessWidget {
                             ? (coach.reliable
                                   ? 'Tracking movement'
                                   : 'Waiting for a clear movement')
-                            : 'Choose your variation before starting'),
+                            : 'Keep your full body in view'),
                     style: const TextStyle(
                       fontSize: 14,
                       height: 1.25,
