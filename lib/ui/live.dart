@@ -49,6 +49,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   Calibration calibration = Calibration();
   late Biomechanics bio = Biomechanics(calibration, widget.journal.height);
   StabilityEngine stability = StabilityEngine();
+  final workoutId = DateTime.now().microsecondsSinceEpoch.toString();
   Performance performance = Performance();
   Coach coach = Coach();
   final voice = CoachVoice();
@@ -108,6 +109,8 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
           weight: widget.journal.weight,
           resistance: widget.journal.resistance,
         )
+        ..['repMetrics'] = counter.details[counter.selected]
+        ..['workout'] = workoutId
         ..['performance'] = performance.report(coach.variation)
         ..['coach'] = coach.report()
         ..['heat'] = loadingModel.tape.report()

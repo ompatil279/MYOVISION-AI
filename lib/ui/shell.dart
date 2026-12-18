@@ -1,3 +1,4 @@
+import 'analytics.dart';
 import '../vision/loading.dart';
 import 'metrics.dart';
 
@@ -49,6 +50,16 @@ class _ShellState extends State<Shell> {
     if (mounted && saved == true) go(3);
   }
 
+  Widget analyticsButton() => Padding(
+    padding: const EdgeInsets.only(bottom: 14),
+    child: FilledButton.tonalIcon(
+      icon: const Icon(Icons.insights),
+      label: const Text('Workout analytics'),
+      onPressed: () =>
+          Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => AnalyticsPage(j))),
+    ),
+  );
   Widget panel(Widget child, {bool hero = false}) => Container(
     width: double.infinity,
     padding: const EdgeInsets.all(18),
@@ -291,6 +302,7 @@ class _ShellState extends State<Shell> {
           ],
         ),
       ),
+      analyticsButton(),
       headline('Recent sets'),
       records(j.entries.take(3)),
     ];
@@ -579,7 +591,7 @@ class _ShellState extends State<Shell> {
                       0 => home(),
                       1 => library(),
                       2 => muscles(),
-                      3 => [records(j.entries)],
+                      3 => [analyticsButton(), records(j.entries)],
                       4 => profile(),
                       _ => settings(),
                     },

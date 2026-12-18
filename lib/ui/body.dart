@@ -139,7 +139,8 @@ class _BodyState extends State<Body> {
     return ColoredBox(
       color: const Color(0xff101d2e),
       child: DefaultTextStyle(
-        style: const TextStyle(color: Colors.white, fontSize: 13, height: 1.35),
+        style: DefaultTextStyle.of(context).style
+            .copyWith(color: Colors.white, fontSize: 13, height: 1.35),
         child: Column(
           children: [
             FittedBox(
@@ -206,9 +207,7 @@ class _BodyState extends State<Body> {
                       ],
                       child: Center(
                         child: Text(
-                          name == null
-                              ? 'Tap a muscle or select ▾'
-                              : '$name  ▾',
+                          name == null ? 'Select a muscle' : '$name  ▾',
                           style: const TextStyle(
                             color: mint,
                             fontWeight: FontWeight.bold,

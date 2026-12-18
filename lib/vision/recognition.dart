@@ -16,6 +16,9 @@ class Cycle {
   Cycle(this.lift);
   final Lift lift;
   int stage = 0, stable = 0, started = 0, last = -1, gripVotes = 0, votes = 0;
+  double? low, high;
+  bool tracked = false;
+  Map<String, double>? detail;
   double? degrees;
   double wrist = 0, shoulder = 0, scale = 1, score = 0;
   String phase = 'Get ready';
@@ -23,6 +26,8 @@ class Cycle {
     stage = stable = gripVotes = votes = 0;
     last = -1;
     degrees = null;
+    tracked = false;
+    detail = null;
     phase = 'Get ready';
   }
 
@@ -32,9 +37,11 @@ class Cycle {
     if (q < .45 || !f.matches(lift, false, manual)) {
       stable = 0;
       degrees = null;
+      tracked = false;
       phase = 'Adjust position';
       return false;
     }
+    final prior = last;
     last = ms;
     final angle = f.value(lift);
     degrees = angle;
@@ -47,6 +54,16 @@ class Cycle {
       started = ms;
       gripVotes = votes = 0;
       score = q;
+    }
+    if (stage == 0 || (stage == 1 && home)) {
+      low = high = angle;
+      tracked = q >= .8 && f.p.light >= 48 && f.p.light <= 222;
+    } else {
+      if (q < .8 || f.p.light < 48 || f.p.light > 222 || ms - prior > 220) {
+        tracked = false;
+      }
+      low = min(low ?? angle, angle);
+      high = max(high ?? angle, angle);
     }
     if (stage != 0 && ms - started > 12000) {
       reset();
@@ -101,6 +118,16 @@ class Cycle {
       return false;
     }
     final valid = ms - started >= 300;
+    final seconds = (ms - started) / 1000;
+    detail = valid && tracked && high != null && low != null
+        ? {
+            'duration': seconds,
+            'range': high! - low!,
+            'speed': 2 * (high! - low!) / seconds,
+          }
+        : null;
+    low = high = angle;
+    tracked = q >= .8;
     score = (score + q) / 2;
     stage = 1;
     phase = 'Ready';
@@ -120,6 +147,7 @@ class ExerciseEngine {
     for (final l in Lift.values)
       if (!l.timed) l: [Cycle(l), Cycle(l)],
   };
+  final details = <Lift, Map<String, Map<String, double>>>{};
   final counts = <Lift, int>{}, lastRep = <Lift, int>{};
   int holdMs = 0, continuous = 0;
   int? previousHold, firstFrame;
@@ -166,6 +194,9 @@ class ExerciseEngine {
         if (ms - (lastRep[l] ?? -1000) < 380) continue;
         lastRep[l] = ms;
         counts[l] = (counts[l] ?? 0) + 1;
+        if (c.detail != null) {
+          (details[l] ??= {})[counts[l].toString()] = c.detail!;
+        }
         double score = .52 + .43 * c.score;
         if (l.pattern == Pattern.curl && manual == null) {
           score = c.votes >= 2 && c.gripVotes / c.votes >= .75

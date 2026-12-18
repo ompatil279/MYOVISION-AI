@@ -3,7 +3,48 @@ import Flutter
 import UIKit
 
 @main
-@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate, UIDocumentPickerDelegate {
+  private var reportResult: FlutterResult?
+  private var reportFile: URL?
+
+  private func finishExport(_ saved: Bool) {
+    if let file = reportFile { try? FileManager.default.removeItem(at: file) }
+    reportFile = nil
+    let reply = reportResult
+    reportResult = nil
+    reply?(saved)
+  }
+
+  func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+    finishExport(false)
+  }
+
+  func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    finishExport(!urls.isEmpty)
+  }
+
+  private func saveCsv(_ text: String, reply: @escaping FlutterResult) {
+    guard reportResult == nil,
+          let host = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
+            .flatMap({ $0.windows }).first(where: { $0.isKeyWindow })?.rootViewController,
+          host.presentedViewController == nil else {
+      reply(FlutterError(code: "busy", message: "File picker unavailable", details: nil))
+      return
+    }
+    let file = FileManager.default.temporaryDirectory.appendingPathComponent("MYOVISION-workout.csv")
+    do {
+      try text.write(to: file, atomically: true, encoding: .utf8)
+      let picker = UIDocumentPickerViewController(forExporting: [file], asCopy: true)
+      reportFile = file
+      reportResult = reply
+      picker.delegate = self
+      picker.modalPresentationStyle = .fullScreen
+      host.present(picker, animated: true)
+    } catch {
+      reply(FlutterError(code: "write", message: "Could not prepare report", details: nil))
+    }
+  }
+
   private let speech = AVSpeechSynthesizer()
   private let voice = AVSpeechSynthesisVoice(language: "en-US")
 
@@ -16,6 +57,15 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    let files = FlutterMethodChannel(name: "myovision/reports",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger())
+    files.setMethodCallHandler { [weak self] call, reply in
+      guard let self = self, call.method == "saveCsv", let csv = call.arguments as? String else {
+        reply(FlutterMethodNotImplemented)
+        return
+      }
+      self.saveCsv(csv, reply: reply)
+    }
     let channel = FlutterMethodChannel(name: "myovision/coach",
       binaryMessenger: engineBridge.applicationRegistrar.messenger())
     channel.setMethodCallHandler { [weak self] call, result in

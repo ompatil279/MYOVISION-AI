@@ -16,6 +16,16 @@ For development, install Flutter 3.50.3 and check `flutter doctor`. Use JDK 21 a
 4. Use one exercise per set. The selected exercise stays locked until you save or change selection. A sustained high plank may resolve to a push-up on completion of the first rep. Pause and lens switching cancel partial reps. Planks record tracked hold time. Other sets record active duration and estimated reps.
 5. Save set writes to local history, releases the camera and starts a 60-second rest. Choose 30, 60, 90 or 120 seconds to restart the countdown. Skip rest or start the next set when ready. Finish workout opens History.
 
+## Phase 10 of 14 · Workout analytics
+
+Open **Workout analytics** from Home or History. Filter by exercise and date, swipe the metric list, switch between lines and bars, then tap or drag over a set. Choose a rep to inspect its recorded measurements and estimated muscle demand. Compare two workouts, exercises, sets, reps or side-specific cycles. Tap radar axes for values. Compare like movements and similar resistance and camera positions when interpreting changes.
+
+Saved sets remain in local SQLite. Sets saved during one live workout share an ID. Each older set without an ID appears separately. The activity strip counts distinct local training days (last 28 days for All time). Duration excludes rest. Grouped totals sum counts, duration and available estimated load time. Other metrics average available set values equally. Missing data appears as a dash or an empty CSV cell, so partial totals can understate time under load.
+
+Form averages the percentage of tracked time without technique flags across scored cycles. Paired symmetry scales the largest observed joint angle difference from 100% at 0° to 0% at 180°. Both are experimental. Set speed uses side-specific cycle data. Counted rep speed approximates a round trip as twice the tracked angular range divided by rep duration. Low tracking quality can suppress these details. Side cycles may include partial returns and do not determine rep totals. Retained replay clips provide sampled duration when counter details are absent. Heatmaps show estimated demand, using the larger available side per muscle per clip frame averaged over samples. No physiological measurement is implied.
+
+Tap **CSV** and select a destination in the Android or iOS file picker. The filtered export includes set summaries, rep and hold records, muscle estimates and separate cycle rows. Use only set rows to total the workout. Camera images and raw pose coordinates are excluded.
+
 ## Phase 9 of 14 · Movement-based fatigue indicators
 
 Open Movement report during a pause, during rest or from a saved set. Choose a side when both are available. Tap a metric to change the chart and tap a bar for a cycle or hold window. Mint marks the first three usable samples and lavender marks the last three. Middle samples remain visible. With fewer than six usable samples on that side, the app shows measurements and withholds the comparison.
