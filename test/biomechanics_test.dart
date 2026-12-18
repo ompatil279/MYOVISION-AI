@@ -1,3 +1,5 @@
+import 'test_vault.dart';
+
 import 'package:myovision/vision/loading.dart';
 
 import 'dart:math';
@@ -135,7 +137,11 @@ void main() {
       ),
     );
     await db.close();
-    final j = await Journal.open(factory: factory, path: file);
+    final j = await Journal.open(
+      protection: const TestVault(),
+      factory: factory,
+      path: file,
+    );
     expect(await j.report(j.entries.single), isNull);
     await j.measurements(177, 72, 12, equipment: Setup.pair, aligned: true);
     await j.save(
@@ -143,7 +149,11 @@ void main() {
       metrics: {'weight': 72.0},
     );
     await j.db.close();
-    final next = await Journal.open(factory: factory, path: file);
+    final next = await Journal.open(
+      protection: const TestVault(),
+      factory: factory,
+      path: file,
+    );
     expect(next.setup, Setup.pair);
     expect(next.plane, isFalse);
     expect(next.entries.length, 2);

@@ -1,3 +1,4 @@
+import 'sync.dart';
 import 'design.dart';
 import 'analytics.dart';
 import 'twin.dart';
@@ -659,7 +660,20 @@ class _ShellState extends State<Shell> {
         children: [
           headline('Privacy'),
           const Text(
-            'Video is processed on this device and discarded. Your journal stores set reports, trajectory samples and entered measurements locally. Clearing sets removes reports. Clear measurements separately in Profile.',
+            'Video is processed on this device and discarded. Your device encrypts journal entries and measurements. CSV exports are readable files. Clearing sets removes reports. Clear measurements separately in Profile.',
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.cloud_outlined),
+            title: const Text('Private cloud copy'),
+            subtitle: const Text('Manual only • encrypted totals'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              useSafeArea: true,
+              builder: (_) => SyncSheet(j),
+            ),
           ),
           TextButton(
             onPressed: j.entries.isEmpty

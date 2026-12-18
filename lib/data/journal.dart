@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'vault.dart';
 import '../vision/loading.dart';
 import '../vision/twin.dart';
 
@@ -11,7 +14,8 @@ import '../vision/motion.dart';
 typedef Entry = ({Lift lift, int seconds, int reps, DateTime time});
 
 class Journal extends ChangeNotifier {
-  Journal._(this.db);
+  Journal._(this.db, this.vault);
+  final Vault vault;
   final Database db;
   String name = '';
   ThemeMode theme = ThemeMode.system;
@@ -21,10 +25,7 @@ class Journal extends ChangeNotifier {
   double? height, weight, resistance;
   Twin twin = Twin.standard;
   Future<void> saveTwin(Twin value) async {
-    await db.insert('prefs', {
-      'key': 'twin',
-      'value': jsonEncode(value.encode()),
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
+    await _write({'twin': jsonEncode(value.encode())});
     twin = value;
     notifyListeners();
   }
@@ -38,18 +39,12 @@ class Journal extends ChangeNotifier {
     Setup equipment = Setup.unknown,
     bool aligned = false,
   }) async {
-    final b = db.batch();
-    for (final e in {'height': cm, 'weight': kg, 'resistance': load}.entries) {
-      b.insert('prefs', {
-        'key': e.key,
-        'value': e.value?.toString() ?? '',
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
-    }
-    b.insert('prefs', {
-      'key': 'equipment',
-      'value': equipment.name,
-    }, conflictAlgorithm: ConflictAlgorithm.replace);
-    await b.commit(noResult: true);
+    await _write({
+      'height': cm?.toString() ?? '',
+      'weight': kg?.toString() ?? '',
+      'resistance': load?.toString() ?? '',
+      'equipment': equipment.name,
+    });
     setup = equipment;
     plane = aligned && equipment == Setup.pair;
     height = cm;
@@ -59,55 +54,132 @@ class Journal extends ChangeNotifier {
   }
 
   Future<Map<String, dynamic>?> report(Entry e) async {
+    final id = ids[e];
+    if (id == null) return null;
     final rows = await db.query(
-      'sessions',
-      columns: ['metrics'],
+      'records',
+      columns: ['report'],
       where: 'id=?',
-      whereArgs: [ids[e]],
+      whereArgs: [id],
     );
-    final raw = rows.isEmpty ? null : rows.first['metrics'] as String?;
-    return raw == null ? null : jsonDecode(raw) as Map<String, dynamic>;
+    if (rows.isEmpty || rows.first['report'] == null) return null;
+    return jsonDecode(await vault.open('report/$id', rows.first['report']))
+        as Map<String, dynamic>;
   }
 
-  static Future<Journal> open({DatabaseFactory? factory, String? path}) async {
+  static Future<void> create(Database db) async {
+    await db.execute(
+      'CREATE TABLE records(id INTEGER PRIMARY KEY AUTOINCREMENT, info BLOB NOT NULL, report BLOB)',
+    );
+    await db.execute(
+      'CREATE TABLE settings(key TEXT PRIMARY KEY, value BLOB NOT NULL)',
+    );
+  }
+
+  static Future<void> insert(
+    DatabaseExecutor db,
+    Vault vault,
+    Map<String, Object?> row,
+  ) async {
+    final id = await db.insert('records', {
+      'id': row['id'],
+      'info': Uint8List(0),
+    });
+    final info = jsonEncode([
+      row['lift'],
+      row['seconds'],
+      row['reps'],
+      row['stamp'],
+    ]);
+    await db.update(
+      'records',
+      {
+        'info': await vault.seal('info/$id', info),
+        if (row['metrics'] != null)
+          'report': await vault.seal('report/$id', row['metrics'] as String),
+      },
+      where: 'id=?',
+      whereArgs: [id],
+    );
+  }
+
+  static Future<Journal> open({
+    DatabaseFactory? factory,
+    String? path,
+    Vault? protection,
+  }) async {
+    final vault = protection ?? const Vault();
     final db = await (factory ?? databaseFactory).openDatabase(
       path ?? '${await getDatabasesPath()}/journal.db',
       options: OpenDatabaseOptions(
-        version: 2,
-        onUpgrade: (db, from, to) async {
-          if (from < 2) {
-            await db.execute('ALTER TABLE sessions ADD COLUMN metrics TEXT');
-          }
+        version: 3,
+        onConfigure: (db) async {
+          await db.rawQuery('PRAGMA secure_delete=ON');
         },
-        onCreate: (db, v) async {
-          await db.execute(
-            'CREATE TABLE sessions(id INTEGER PRIMARY KEY, lift TEXT NOT NULL, seconds INTEGER NOT NULL, reps INTEGER NOT NULL, stamp INTEGER NOT NULL, metrics TEXT)',
-          );
-          await db.execute(
-            'CREATE TABLE prefs(key TEXT PRIMARY KEY, value TEXT NOT NULL)',
-          );
+        onCreate: (db, _) => create(db),
+        onUpgrade: (db, from, to) async {
+          await create(db);
+          // Keep the whole migration in sqflite's upgrade transaction. One report per read.
+          for (final row in await db.query(
+            'sessions',
+            columns: ['id'],
+            orderBy: 'id',
+          )) {
+            final item = (await db.query(
+              'sessions',
+              where: 'id=?',
+              whereArgs: [row['id']],
+            )).single;
+            await insert(db, vault, item);
+          }
+          for (final row in await db.query('prefs')) {
+            final k = row['key'] as String;
+            await db.insert('settings', {
+              'key': k,
+              'value': await vault.seal('pref/$k', row['value'] as String),
+            });
+          }
+          await db.execute('DROP TABLE sessions');
+          await db.execute('DROP TABLE prefs');
         },
       ),
     );
-    final j = Journal._(db);
-    final p = {
-      for (final row in await db.query('prefs')) row['key']: row['value'],
-    };
-    if (p['twin'] is String) {
-      j.twin = Twin.read(jsonDecode(p['twin'] as String));
+    try {
+      final j = Journal._(db, vault);
+      final p = <String, String>{};
+      for (final row in await db.query('settings')) {
+        final k = row['key'] as String;
+        p[k] = await vault.open('pref/$k', row['value']);
+      }
+      if (p['twin'] != null) j.twin = Twin.read(jsonDecode(p['twin']!));
+      j.setup =
+          Setup.values.where((e) => e.name == p['equipment']).firstOrNull ??
+          Setup.unknown;
+      j.height = double.tryParse(p['height'] ?? '');
+      j.weight = double.tryParse(p['weight'] ?? '');
+      j.resistance = double.tryParse(p['resistance'] ?? '');
+      j.name = p['name'] ?? '';
+      j.front = p['front'] == 'true';
+      j.theme =
+          ThemeMode.values.where((e) => e.name == p['theme']).firstOrNull ??
+          ThemeMode.system;
+      await j.reload();
+      return j;
+    } catch (_) {
+      await db.close();
+      rethrow;
     }
-    j.setup = Setup.values.firstWhere(
-      (e) => e.name == p['equipment'],
-      orElse: () => Setup.unknown,
-    );
-    j.height = double.tryParse(p['height'] as String? ?? '');
-    j.weight = double.tryParse(p['weight'] as String? ?? '');
-    j.resistance = double.tryParse(p['resistance'] as String? ?? '');
-    j.name = p['name'] as String? ?? '';
-    j.front = p['front'] == 'true';
-    j.theme = ThemeMode.values.byName(p['theme'] as String? ?? 'system');
-    await j.reload();
-    return j;
+  }
+
+  Future<void> _write(Map<String, String> values) async {
+    final batch = db.batch();
+    for (final e in values.entries) {
+      batch.insert('settings', {
+        'key': e.key,
+        'value': await vault.seal('pref/${e.key}', e.value),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+    await batch.commit(noResult: true);
   }
 
   Future<void> preferences({
@@ -115,19 +187,11 @@ class Journal extends ChangeNotifier {
     ThemeMode? mode,
     bool? selfie,
   }) async {
-    final values = {
+    await _write({
       'name': ?user,
       'theme': ?mode?.name,
       'front': ?selfie?.toString(),
-    };
-    final batch = db.batch();
-    values.forEach(
-      (k, v) => batch.insert('prefs', {
-        'key': k,
-        'value': v,
-      }, conflictAlgorithm: ConflictAlgorithm.replace),
-    );
-    await batch.commit(noResult: true);
+    });
     name = user ?? name;
     theme = mode ?? theme;
     front = selfie ?? front;
@@ -135,38 +199,50 @@ class Journal extends ChangeNotifier {
   }
 
   Future<void> save(Entry e, {Map<String, dynamic>? metrics}) async {
-    await db.insert('sessions', {
-      'lift': e.lift.name,
-      'metrics': metrics == null ? null : jsonEncode(metrics),
-      'seconds': e.seconds,
-      'reps': e.reps,
-      'stamp': e.time.millisecondsSinceEpoch,
-    });
+    await db.transaction(
+      (txn) => insert(txn, vault, {
+        'lift': e.lift.name,
+        'seconds': e.seconds,
+        'reps': e.reps,
+        'stamp': e.time.millisecondsSinceEpoch,
+        'metrics': metrics == null ? null : jsonEncode(metrics),
+      }),
+    );
     await reload();
   }
 
   Future<void> clear() async {
-    await db.delete('sessions');
+    await db.delete('records');
     await reload();
   }
 
   Future<void> reload() async {
     final rows = await db.query(
-      'sessions',
-      columns: ['id', 'lift', 'seconds', 'reps', 'stamp'],
-      orderBy: 'stamp DESC, id DESC',
+      'records',
+      columns: ['id', 'info'],
+      orderBy: 'id DESC',
     );
-    ids.clear();
-    entries = rows.map((row) {
-      final entry = (
-        lift: Lift.values.byName(row['lift'] as String),
-        seconds: row['seconds'] as int,
-        reps: row['reps'] as int,
-        time: DateTime.fromMillisecondsSinceEpoch(row['stamp'] as int),
+    final next = <Entry, int>{};
+    for (final r in rows) {
+      final id = r['id'] as int;
+      final fields =
+          jsonDecode(await vault.open('info/$id', r['info'])) as List;
+      var time = DateTime.fromMillisecondsSinceEpoch(fields[3] as int);
+      Entry entry() => (
+        lift: Lift.values.byName(fields[0]),
+        seconds: fields[1] as int,
+        reps: fields[2] as int,
+        time: time,
       );
-      ids[entry] = row['id'] as int;
-      return entry;
-    }).toList();
+      while (next.containsKey(entry())) {
+        time = time.subtract(const Duration(microseconds: 1));
+      }
+      next[entry()] = id;
+    }
+    ids
+      ..clear()
+      ..addAll(next);
+    entries = next.keys.toList()..sort((a, b) => b.time.compareTo(a.time));
     notifyListeners();
   }
 }

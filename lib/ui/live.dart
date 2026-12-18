@@ -243,8 +243,10 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     });
     try {
       await closing;
+      if (token != generation) return;
       final devices = await availableCameras();
       if (token != generation) return;
+      if (devices.isEmpty) throw CameraException("NoCamera", "No camera");
       final direction = front
           ? CameraLensDirection.front
           : CameraLensDirection.back;

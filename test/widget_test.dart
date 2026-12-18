@@ -1,3 +1,5 @@
+import 'test_vault.dart';
+
 import 'package:camera_platform_interface/camera_platform_interface.dart';
 
 import 'dart:io';
@@ -47,6 +49,7 @@ void main() {
       final dir = Directory.systemTemp.createTempSync();
       addTearDown(() => dir.deleteSync(recursive: true));
       Future<Journal> open() => Journal.open(
+        protection: const TestVault(),
         factory: databaseFactoryFfiNoIsolate,
         path: '${dir.path}/test.db',
       );
@@ -78,6 +81,7 @@ void main() {
       addTearDown(t.view.reset);
       final j = (await t.runAsync(
         () => Journal.open(
+          protection: const TestVault(),
           factory: databaseFactoryFfiNoIsolate,
           path: inMemoryDatabasePath,
         ),

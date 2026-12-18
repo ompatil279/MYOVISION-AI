@@ -1,3 +1,5 @@
+import 'test_vault.dart';
+
 import 'dart:io';
 import 'dart:math';
 
@@ -177,6 +179,7 @@ void main() {
     final dir = Directory.systemTemp.createTempSync();
     addTearDown(() => dir.deleteSync(recursive: true));
     Future<Journal> open() => Journal.open(
+      protection: const TestVault(),
       factory: databaseFactoryFfiNoIsolate,
       path: '${dir.path}/t.db',
     );
@@ -197,6 +200,7 @@ void main() {
     addTearDown(t.view.resetDevicePixelRatio);
     final j = (await t.runAsync(() async {
       final j = await Journal.open(
+        protection: const TestVault(),
         factory: databaseFactoryFfiNoIsolate,
         path: inMemoryDatabasePath,
       );

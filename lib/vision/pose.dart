@@ -164,8 +164,9 @@ class PoseEngine {
       'assets/pose_landmarks_detector.tflite',
     );
     final ready = ReceivePort();
+    Isolate? startup;
     try {
-      await Isolate.spawn(_worker, (
+      startup = await Isolate.spawn(_worker, (
         ready.sendPort,
         Uint8List.sublistView(model),
         Uint8List.sublistView(landmarks),
@@ -173,6 +174,9 @@ class PoseEngine {
       return PoseEngine._(
         await ready.first.timeout(const Duration(seconds: 10)) as SendPort,
       );
+    } catch (_) {
+      startup?.kill(priority: Isolate.immediate);
+      rethrow;
     } finally {
       ready.close();
     }

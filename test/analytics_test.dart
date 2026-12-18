@@ -1,3 +1,5 @@
+import 'test_vault.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -116,6 +118,7 @@ void main() {
       final temp = Directory.systemTemp.createTempSync();
       addTearDown(() => temp.deleteSync(recursive: true));
       Future<Journal> open() => Journal.open(
+        protection: const TestVault(),
         factory: databaseFactoryFfiNoIsolate,
         path: '${temp.path}/journal.db',
       );

@@ -36,10 +36,58 @@ class MainActivity : FlutterActivity() {
         }.start()
     }
 
+    private val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private fun deviceKey(): javax.crypto.SecretKey {
+        val alias = "ai.myovision.journal.v1"
+        val keys = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val existing = keys.getKey(alias, null)
+        if (existing != null) return existing as javax.crypto.SecretKey
+        val generator = javax.crypto.KeyGenerator.getInstance("AES", "AndroidKeyStore")
+        generator.init(android.security.keystore.KeyGenParameterSpec.Builder(alias,
+            android.security.keystore.KeyProperties.PURPOSE_ENCRYPT or
+                android.security.keystore.KeyProperties.PURPOSE_DECRYPT)
+            .setKeySize(256).setBlockModes("GCM").setEncryptionPaddings("NoPadding").build())
+        return generator.generateKey()
+    }
+
+    private fun journalChannel(engine: FlutterEngine) {
+        MethodChannel(engine.dartExecutor.binaryMessenger, "myovision/vault")
+            .setMethodCallHandler { call, reply ->
+                if (call.method != "seal" && call.method != "open") {
+                    reply.notImplemented()
+                    return@setMethodCallHandler
+                }
+                worker.execute {
+                    try {
+                        val data = checkNotNull(call.argument<ByteArray>("data"))
+                        val aad = checkNotNull(call.argument<String>("context"))
+                        val cipher = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding")
+                        val encrypt = call.method == "seal"
+                        if (encrypt) {
+                            cipher.init(javax.crypto.Cipher.ENCRYPT_MODE, deviceKey())
+                        } else {
+                            require(data.size >= 28)
+                            cipher.init(javax.crypto.Cipher.DECRYPT_MODE, deviceKey(),
+                                javax.crypto.spec.GCMParameterSpec(128, data, 0, 12))
+                        }
+                        cipher.updateAAD(aad.toByteArray(Charsets.UTF_8))
+                        val output = if (encrypt) {
+                            require(cipher.iv.size == 12)
+                            cipher.iv + cipher.doFinal(data)
+                        } else cipher.doFinal(data, 12, data.size - 12)
+                        runOnUiThread { reply.success(output) }
+                    } catch (_: Exception) {
+                        runOnUiThread { reply.error("vault", "Journal protection unavailable", null) }
+                    }
+                }
+            }
+    }
+
     private var ready = false
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        journalChannel(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "myovision/reports")
             .setMethodCallHandler { call, result ->
                 if (call.method != "saveCsv") {
@@ -95,6 +143,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        worker.shutdown()
         speech?.shutdown()
         speech = null
         ready = false

@@ -1,3 +1,5 @@
+import 'test_vault.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:myovision/ui/workout.dart';
@@ -28,6 +30,7 @@ void main() {
       addTearDown(t.view.reset);
       final j = (await t.runAsync(
         () => Journal.open(
+          protection: const TestVault(),
           factory: databaseFactoryFfiNoIsolate,
           path: inMemoryDatabasePath,
         ),

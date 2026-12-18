@@ -1,7 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission xmlns:tools="http://schemas.android.com/tools" android:name="android.permission.RECORD_AUDIO" tools:node="remove"/>
     <uses-feature android:name="android.hardware.camera.any" android:required="false"/>
-    <application android:allowBackup="false"
+    <application android:allowBackup="false" android:usesCleartextTraffic="false"
         android:label="MYOVISION AI"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
