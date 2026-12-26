@@ -384,6 +384,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
           weight: widget.journal.weight,
           resistance: widget.journal.resistance,
         )
+        ..['targetUnit'] = planned ? widget.plan[sets].unit : null
         ..['plannedTarget'] = planned ? goal : null
         ..['partialReps'] = counter.incomplete
         ..['fullReps'] = counter.reps

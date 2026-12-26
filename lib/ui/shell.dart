@@ -1,3 +1,4 @@
+import 'notes.dart';
 import 'planner.dart';
 import 'recap.dart';
 import 'guide.dart';
@@ -47,6 +48,10 @@ class _ShellState extends State<Shell> {
     pulse(context);
     FocusScope.of(context).unfocus();
     page = index;
+    filter = null;
+    daysBack = 0;
+    oldest = false;
+    pageSize = 20;
     draft = null;
     query = '';
   });
@@ -122,6 +127,74 @@ class _ShellState extends State<Shell> {
     icon: const Icon(Icons.play_arrow_rounded, size: 26),
     label: const Text('Start workout'),
   );
+  Lift? filter;
+  int daysBack = 0;
+  bool oldest = false;
+  int pageSize = 20;
+  List<Widget> logbook() {
+    if (j.entries.isEmpty) return [records(j.entries)];
+    final d = DateTime.now();
+    final from = DateTime(d.year, d.month, d.day - daysBack + 1);
+    final rows = j.entries
+        .where(
+          (e) =>
+              (filter == null || filter == e.lift) &&
+              (daysBack == 0 || !e.time.isBefore(from)),
+        )
+        .toList();
+    final sorted = oldest ? rows.reversed : rows;
+    return [
+      DropdownButtonFormField<Lift>(
+        key: ValueKey(filter),
+        initialValue: filter,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'Filter exercise'),
+        hint: const Text('All exercises'),
+        items: [
+          const DropdownMenuItem<Lift>(child: Text('All exercises')),
+          for (final l in Lift.values)
+            if (j.entries.any((e) => e.lift == l))
+              DropdownMenuItem(value: l, child: Text(l.title)),
+        ],
+        onChanged: (v) => setState(() {
+          filter = v;
+          pageSize = 20;
+        }),
+      ),
+      Wrap(
+        spacing: 8,
+        children: [
+          for (final n in [0, 7, 30, 90])
+            ChoiceChip(
+              label: Text(n == 0 ? 'All time' : '${n}d'),
+              selected: daysBack == n,
+              onSelected: (_) => setState(() {
+                daysBack = n;
+                pageSize = 20;
+              }),
+            ),
+          ActionChip(
+            label: Text(oldest ? 'Oldest first' : 'Newest first'),
+            onPressed: () => setState(() => oldest = !oldest),
+          ),
+        ],
+      ),
+      if (rows.isEmpty)
+        const Text('No sets match these filters.')
+      else ...[
+        Text(
+          '${rows.length} sets · ${rows.fold<int>(0, (a, b) => a + b.reps)} reps · ${clock(rows.fold<int>(0, (a, b) => a + b.seconds))}',
+        ),
+        records(sorted.take(pageSize)),
+        if (rows.length > pageSize)
+          TextButton(
+            onPressed: () => setState(() => pageSize += 20),
+            child: const Text('Load more sets'),
+          ),
+      ],
+    ];
+  }
+
   Widget records(Iterable<Entry> rows) => panel(
     rows.isEmpty
         ? Column(
@@ -164,7 +237,11 @@ class _ShellState extends State<Shell> {
                   subtitle: Text(
                     '${MaterialLocalizations.of(context).formatShortDate(e.time)}  ·  ${TimeOfDay.fromDateTime(e.time).format(context)}   ·   ${clock(e.seconds)}',
                   ),
-                  trailing: const Icon(Icons.chevron_right),
+                  trailing: IconButton(
+                    tooltip: 'Set notes and effort',
+                    icon: const Icon(Icons.edit_note),
+                    onPressed: () => editNote(context, j, e),
+                  ),
                 ),
             ],
           ),
@@ -909,7 +986,7 @@ class _ShellState extends State<Shell> {
                               MaterialPageRoute(builder: (_) => Recap(j)),
                             ),
                           ),
-                        records(j.entries),
+                        ...logbook(),
                       ],
                       4 => profile(),
                       _ => settings(),

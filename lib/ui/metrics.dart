@@ -215,6 +215,13 @@ Future<void> showMetrics(BuildContext context, Report r) async {
             Text(
               'Observed • ${r['frames']} usable frames\nSampled brightness (0–255)   ${fmt(r['lightMin'])}–${fmt(r['lightMax'])}\nFrame arrival interval   ${fmt(r['gapMin'])}–${fmt(r['gapMax'])} ms\n\nThe pose model estimates all joint positions. A dash means insufficient data.',
             ),
+            if (r['plannedTarget'] != null)
+              Text(
+                "Routine target · ${r['plannedTarget']} ${r['targetUnit'] ?? ''}",
+              ),
+            if (r['effort'] != null)
+              Text("Self-rated effort · ${r['effort']}/10"),
+            if (r['note'] != null) Text("Your note · ${r['note']}"),
             if (r['performance'] != null) PerformanceReport(r['performance']),
             if (r['partialReps'] != null)
               Text(

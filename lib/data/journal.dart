@@ -77,6 +77,40 @@ class Journal extends ChangeNotifier {
         as Map<String, dynamic>;
   }
 
+  Future<void> annotate(Entry entry, String note, int? effort) async {
+    final id = ids[entry];
+    if (id == null) throw StateError('Set unavailable');
+    if (note.length > 600 || (effort != null && (effort < 1 || effort > 10))) {
+      throw ArgumentError('Invalid set feedback');
+    }
+    await db.transaction((tx) async {
+      final rows = await tx.query(
+        'records',
+        columns: ['report'],
+        where: 'id=?',
+        whereArgs: [id],
+      );
+      if (rows.isEmpty || rows.single['report'] == null) {
+        throw StateError('No report');
+      }
+      final key = 'report/$id';
+      final data = jsonDecode(
+        await vault.open(key, rows.single['report']),
+      ) as Map<String, dynamic>;
+      data.remove('note');
+      data.remove('effort');
+      if (note.trim().isNotEmpty) data['note'] = note.trim();
+      if (effort != null) data['effort'] = effort;
+      await tx.update(
+        'records',
+        {'report': await vault.seal(key, jsonEncode(data))},
+        where: 'id=?',
+        whereArgs: [id],
+      );
+    });
+    notifyListeners();
+  }
+
   static Future<void> create(Database db) async {
     await db.execute(
       'CREATE TABLE records(id INTEGER PRIMARY KEY AUTOINCREMENT, info BLOB NOT NULL, report BLOB)',
