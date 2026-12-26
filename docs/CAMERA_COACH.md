@@ -65,3 +65,15 @@ Open the layers icon before the set. These choices last for the current workout.
 * **Rest adjustments** subtract 15 seconds or add 30 seconds to this break. The next break uses the selected preset. A foreground haptic and optional voice cue mark expiry. Returning to the app after expiry can trigger the cue then. No background notification permission or automatic camera restart is required.
 
 Design references include [Apple camera timers](https://support.apple.com/en-ie/guide/iphone/iph3dc593597/ios), [workout voice feedback](https://support.apple.com/en-euro/guide/watch/apdd16e8761a/watchos) and [Hevy timer preferences](https://www.hevyapp.com/features/workout-settings/). The visibility gates and cue timing are MYOVISION design choices.
+
+## Routines and workout review
+
+Open **Home → My routine**. Add an exercise and enter your own target in full reps or plank seconds. Tap a row to edit it. The row menu duplicates, moves or removes a set. Save keeps one reusable routine in encrypted local settings. Remove every row and save to clear it. Clearing history leaves the routine intact.
+
+**Repeat a training day** copies all eligible sets on the selected local calendar date, including multiple workouts that day. The draft uses recorded results in chronological order. It ignores zero values and results beyond 999. Days with more than 60 eligible sets cannot be copied. Review the draft before saving. It does not restore weight, camera alignment or equipment. The copy is a convenience, not a recommendation to repeat a load.
+
+**Start routine** saves the draft and opens the first exercise. Check Body & resistance before each set. The exercise and target are locked to the plan. Reaching a target saves automatically. Saving early advances to rest with the actual count. Choose Next set when ready and press Start after repositioning. The last screen compares actual results with your targets. Finishing early preserves sets already saved. Reopening a routine starts at its first set.
+
+**History** includes exercise filters, 7-, 30- and 90-day windows, chronological sorting, filtered totals and more sets in batches of 20. The note icon opens a private journal entry for any set with an existing report. Rate effort from 1 to 10 or leave it blank. Select the same number again to clear. Notes and self-ratings stay in the encrypted report. They are excluded from CSV and optional cloud totals. The camera does not infer effort.
+
+**Weekly review** compares local Monday–Sunday periods. During a partial week it compares through the same weekday, including the entire comparison day. Expand a day for reports. Best sets use full rep counts or plank seconds across saved history. Equipment, loads, range and technique may differ. Ties show the earliest result.

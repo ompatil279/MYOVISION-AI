@@ -1,5 +1,11 @@
 # Camera coaching verification • 18 December 2026
 
+## Routines • 26 December 2026
+
+Android test artifact MYOVISION-Routines-debug.apk, SHA-256 `b40ad7f99e96dffc39d5079936fb0d8cac7731a89e5f2cc85e9e3b03d9d1f33a`. The previous workspace was cleared. This package uses a different debug certificate from Solo Coach. Export important history before uninstalling an older installation. CSV cannot restore the encrypted journal. Prefer a spare test phone.
+
+The full suite passed 121 tests at the guided routine milestone. After adding repeat-day, filtering and note editing, eight targeted tests passed across routine, journal feedback and widget suites. Those runs overlap. Static analysis was clean. No handset, live workout, signed iOS or end-to-end camera transition test was run. The local Flutter debug kernel matched the packaged bytes. The audited Phase 14 native Android host was reused as described below. Signature, alignment, CRC, manifest and model checks passed.
+
 ## Solo Coach • 18 December 2026
 
 The latest Android test artifact is MYOVISION-Solo-Coach-debug.apk. SHA-256 is `65950a6ae5effa3db6b10d414559d5d9b4247bbecaf2082d99f14c7bd1a16393`. It uses the Android host and packaging method below and the same debug certificate as Camera Coach. Android signature, zip alignment, archive integrity, permissions and bundled model checks passed.
