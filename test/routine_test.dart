@@ -12,6 +12,29 @@ import 'test_vault.dart';
 
 void main() {
   sqfliteFfiInit();
+  test(
+    'repeat groups local days and preserves order without zero rep sets',
+    () {
+      final days = trainingDays([
+        (
+          lift: Lift.plank,
+          time: DateTime(2026, 12, 4, 10),
+          seconds: 33,
+          reps: 0,
+        ),
+        (
+          lift: Lift.squat,
+          time: DateTime(2026, 12, 4, 9),
+          seconds: 44,
+          reps: 9,
+        ),
+        (lift: Lift.curl, time: DateTime(2026, 12, 5), seconds: 7, reps: 0),
+        (lift: Lift.row, time: DateTime(2026, 12, 3), seconds: 40, reps: 7),
+      ]);
+      expect(days.length, 2);
+      expect(days.values.first.map((s) => s.target), [9, 33]);
+    },
+  );
   test('routine reopens in saved order independently of history', () async {
     final dir = Directory.systemTemp.createTempSync();
     addTearDown(() => dir.deleteSync(recursive: true));

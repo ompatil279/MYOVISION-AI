@@ -17,6 +17,68 @@ class _PlannerState extends State<Planner> {
   bool saving = false;
   bool get changed =>
       PlannedSet.encode(steps) != PlannedSet.encode(widget.journal.routine);
+  Future<void> copyDay() async {
+    final days = trainingDays(widget.journal.entries);
+    final picked = await showModalBottomSheet<List<PlannedSet>>(
+      context: context,
+      useSafeArea: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const ListTile(
+              title: Text('Repeat a training day'),
+              subtitle: Text(
+                'Copy positive counts and holds in order. Review the targets before saving. The draft replaces the current list.',
+              ),
+            ),
+            if (days.isEmpty)
+              const ListTile(title: Text('No eligible sets yet')),
+            for (final day in days.entries)
+              ListTile(
+                enabled: day.value.length <= PlannedSet.limit,
+                title: Text(
+                  MaterialLocalizations.of(ctx).formatMediumDate(day.key),
+                ),
+                subtitle: Text(
+                  day.value.length > PlannedSet.limit
+                      ? 'More than 60 sets'
+                      : '${day.value.length} sets · ${day.value.first.lift.title} first',
+                ),
+                onTap: () => Navigator.pop(ctx, day.value),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    final old = steps.toList();
+    setState(() {
+      steps
+        ..clear()
+        ..addAll(picked);
+    });
+    ScaffoldMessenger.of(context)
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: const Text('Copied into draft'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () {
+              if (mounted && !saving) {
+                setState(() {
+                  steps
+                    ..clear()
+                    ..addAll(old);
+                });
+              }
+            },
+          ),
+        ),
+      );
+  }
+
   Future<void> edit([int? index]) async {
     final old = index == null ? null : steps[index];
     final step = await showModalBottomSheet<PlannedSet>(
@@ -124,6 +186,12 @@ class _PlannerState extends State<Planner> {
                         'Each target saves a set automatically. You can save early. Check resistance and camera position before each exercise.',
                       ),
                       const SizedBox(height: 12),
+                      if (widget.journal.entries.isNotEmpty)
+                        OutlinedButton.icon(
+                          onPressed: copyDay,
+                          icon: const Icon(Icons.history),
+                          label: const Text('Repeat a training day'),
+                        ),
                       for (int i = 0; i < steps.length; i++)
                         Card(
                           child: ListTile(
@@ -268,4 +336,18 @@ class _EditorState extends State<_Editor> {
       ),
     );
   }
+}
+
+Map<DateTime, List<PlannedSet>> trainingDays(Iterable<Entry> rows) {
+  final result = <DateTime, List<PlannedSet>>{};
+  final sorted = rows.toList()..sort((a, b) => a.time.compareTo(b.time));
+  for (final e in sorted) {
+    final t = e.time.toLocal();
+    final value = e.lift.timed ? e.seconds : e.reps;
+    if (value < 1 || value > 999) continue;
+    (result[DateTime(t.year, t.month, t.day)] ??= []).add(
+      PlannedSet(e.lift, value),
+    );
+  }
+  return {for (final d in result.keys.toList().reversed) d: result[d]!};
 }
