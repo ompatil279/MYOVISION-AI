@@ -1,3 +1,4 @@
+import '../data/routine.dart';
 import '../vision/milestones.dart';
 import '../vision/ready_start.dart';
 import 'design.dart';
@@ -39,7 +40,8 @@ String cameraError(String code) => switch (code) {
 String clock(int s) => '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
 
 class Live extends StatefulWidget {
-  const Live(this.journal, this.lift, {super.key});
+  const Live(this.journal, this.lift, {super.key, this.plan = const []});
+  final List<PlannedSet> plan;
   final Journal journal;
   final Lift? lift;
   @override
@@ -153,20 +155,26 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                     value: announceGoals,
                     onChanged: (v) => change(() => announceGoals = v),
                   ),
-                  const Text(
-                    'Save automatically after full reps or plank seconds',
-                  ),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      for (final n in [0, 5, 8, 10, 12, 15, 30, 60])
-                        ChoiceChip(
-                          label: Text(n == 0 ? 'Off' : '$n'),
-                          selected: n == goal,
-                          onSelected: (_) => change(() => goal = n),
-                        ),
-                    ],
-                  ),
+                  if (planned)
+                    Text(
+                      'Routine target · $goal ${counter.selected!.timed ? "seconds" : "reps"}',
+                    )
+                  else ...[
+                    const Text(
+                      'Save automatically after full reps or plank seconds',
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final n in [0, 5, 8, 10, 12, 15, 30, 60])
+                          ChoiceChip(
+                            label: Text(n == 0 ? 'Off' : '$n'),
+                            selected: n == goal,
+                            onSelected: (_) => change(() => goal = n),
+                          ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 10),
                   const Text(
                     'Stop if you feel pain, discomfort or dizziness. Rest safely and seek medical advice if symptoms persist. This is fitness guidance only.',
@@ -376,6 +384,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
           weight: widget.journal.weight,
           resistance: widget.journal.resistance,
         )
+        ..['plannedTarget'] = planned ? goal : null
         ..['partialReps'] = counter.incomplete
         ..['fullReps'] = counter.reps
         ..['repMetrics'] = counter.details[counter.selected]
@@ -413,12 +422,23 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   }
 
   int sets = 0;
+  bool get planned => widget.plan.isNotEmpty;
+  final achieved = <int>[];
+  bool get complete => planned && sets >= widget.plan.length;
+  void loadStep() {
+    final step = widget.plan[sets];
+    counter = ExerciseEngine(step.lift);
+    goal = step.target;
+  }
+
   bool resting = false;
   int get seconds => counter.selected == Lift.plank
       ? counter.holdMs ~/ 1000
       : watch.elapsed.inSeconds;
   void nextSet() {
     voice.stop();
+    if (complete) return;
+    if (planned) loadStep();
     rest.skip();
     setState(() {
       resting = false;
@@ -451,6 +471,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    if (planned) loadStep();
     voice.prepare().then((_) {
       if (mounted) setState(() {});
     });
@@ -728,10 +749,13 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         ),
       );
       setState(() {
+        if (planned) {
+          achieved.add(counter.selected!.timed ? seconds : counter.reps);
+        }
         sets++;
         saving = false;
         resting = true;
-        rest.start(frameClock.elapsedMilliseconds);
+        if (!complete) rest.start(frameClock.elapsedMilliseconds);
         milestones = Milestones();
         counter = ExerciseEngine(counter.manual);
         coach = Coach(coach.variation);
@@ -877,89 +901,123 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    left > 0 ? 'Rest' : 'Ready for another set?',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 26),
-                  SizedBox.square(
-                    dimension: 196,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Positioned.fill(
-                          child: CircularProgressIndicator(
-                            value: (left / rest.span).clamp(0.0, 1.0),
-                            strokeWidth: 10,
-                            strokeCap: StrokeCap.round,
-                            backgroundColor: Theme.of(context)
-                                .colorScheme
-                                .outlineVariant,
-                            semanticsLabel: 'Remaining rest',
-                            semanticsValue: '$left seconds',
+                  if (planned) ...[
+                    Text(
+                      complete
+                          ? 'Routine finished'
+                          : 'Set $sets of ${widget.plan.length}',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: LinearProgressIndicator(
+                        value: sets / widget.plan.length,
+                      ),
+                    ),
+                    if (!complete)
+                      Text(
+                        'Next · ${widget.plan[sets].description}',
+                        textAlign: TextAlign.center,
+                      ),
+                    if (complete)
+                      for (int i = 0; i < achieved.length; i++)
+                        ListTile(
+                          title: Text(widget.plan[i].lift.title),
+                          subtitle: Text(
+                            '${achieved[i]} / ${widget.plan[i].target} ${widget.plan[i].unit}',
+                          ),
+                          leading: Icon(
+                            achieved[i] >= widget.plan[i].target
+                                ? Icons.check_circle_outline
+                                : Icons.remove_circle_outline,
                           ),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.all(20),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              clock(left),
-                              style: Theme.of(context).textTheme.displayLarge
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    fontFeatures: const [
-                                      FontFeature.tabularFigures(),
-                                    ],
-                                  ),
+                  ],
+                  if (!complete) ...[
+                    Text(
+                      left > 0 ? 'Rest' : 'Ready for another set?',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 26),
+                    SizedBox.square(
+                      dimension: 196,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          Positioned.fill(
+                            child: CircularProgressIndicator(
+                              value: (left / rest.span).clamp(0.0, 1.0),
+                              strokeWidth: 10,
+                              strokeCap: StrokeCap.round,
+                              backgroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .outlineVariant,
+                              semanticsLabel: 'Remaining rest',
+                              semanticsValue: '$left seconds',
                             ),
                           ),
+                          Padding(
+                            padding: const EdgeInsets.all(20),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                clock(left),
+                                style: Theme.of(context).textTheme.displayLarge
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      fontFeatures: const [
+                                        FontFeature.tabularFigures(),
+                                      ],
+                                    ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final n in [30, 60, 90, 120])
+                          ChoiceChip(
+                            label: Text('${n}s'),
+                            selected: rest.seconds == n,
+                            onSelected: (_) => setState(() {
+                              pulse(context);
+                              voice.stop();
+                              rest.seconds = n;
+                              rest.start(frameClock.elapsedMilliseconds);
+                            }),
+                          ),
+                      ],
+                    ),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 12,
+                      children: [
+                        OutlinedButton(
+                          onPressed: left == 0
+                              ? null
+                              : () => setState(
+                                  () => rest.adjust(
+                                    frameClock.elapsedMilliseconds,
+                                    -15,
+                                  ),
+                                ),
+                          child: const Text('−15 s'),
+                        ),
+                        OutlinedButton(
+                          onPressed: () => setState(() {
+                            voice.stop();
+                            rest.adjust(frameClock.elapsedMilliseconds, 30);
+                          }),
+                          child: const Text('+30 s'),
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 24),
-                  Wrap(
-                    spacing: 8,
-                    children: [
-                      for (final n in [30, 60, 90, 120])
-                        ChoiceChip(
-                          label: Text('${n}s'),
-                          selected: rest.seconds == n,
-                          onSelected: (_) => setState(() {
-                            pulse(context);
-                            voice.stop();
-                            rest.seconds = n;
-                            rest.start(frameClock.elapsedMilliseconds);
-                          }),
-                        ),
-                    ],
-                  ),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    spacing: 12,
-                    children: [
-                      OutlinedButton(
-                        onPressed: left == 0
-                            ? null
-                            : () => setState(
-                                () => rest.adjust(
-                                  frameClock.elapsedMilliseconds,
-                                  -15,
-                                ),
-                              ),
-                        child: const Text('−15 s'),
-                      ),
-                      OutlinedButton(
-                        onPressed: () => setState(() {
-                          voice.stop();
-                          rest.adjust(frameClock.elapsedMilliseconds, 30);
-                        }),
-                        child: const Text('+30 s'),
-                      ),
-                    ],
-                  ),
-                  const Text('Adjust this rest only'),
+                    const Text('Adjust this rest only'),
+                  ],
                   const SizedBox(height: 12),
                   if (savedReport != null &&
                       savedReport!['fullReps'] + savedReport!['partialReps'] >
@@ -973,10 +1031,13 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                     label: const Text('Movement report'),
                   ),
                   const SizedBox(height: 24),
-                  FilledButton(
-                    onPressed: nextSet,
-                    child: Text(left > 0 ? 'Skip rest & continue' : 'Next set'),
-                  ),
+                  if (!complete)
+                    FilledButton(
+                      onPressed: nextSet,
+                      child: Text(
+                        left > 0 ? 'Skip rest & continue' : 'Next set',
+                      ),
+                    ),
                   TextButton(
                     onPressed: () => Navigator.pop(context, true),
                     child: const Text('Finish workout'),
@@ -992,6 +1053,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
       canPop: !saving && watch.elapsed.inSeconds == 0,
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop || saving) return;
+        ready.cancel();
         watch.stop();
         counter.interrupt();
         bio.gap();
@@ -1026,7 +1088,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
           titleSpacing: 0,
           leadingWidth: 44,
           title: TextButton(
-            onPressed: saving || ready.armed ? null : chooseExercise,
+            onPressed: saving || ready.armed || planned ? null : chooseExercise,
             style: TextButton.styleFrom(
               foregroundColor: Colors.white,
               padding: EdgeInsets.zero,

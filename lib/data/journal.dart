@@ -1,3 +1,5 @@
+import 'routine.dart';
+
 import 'dart:typed_data';
 
 import 'vault.dart';
@@ -21,6 +23,14 @@ class Journal extends ChangeNotifier {
   ThemeMode theme = ThemeMode.system;
   bool front = false;
   List<Entry> entries = [];
+  List<PlannedSet> routine = const [];
+  Future<void> saveRoutine(List<PlannedSet> steps) async {
+    final copy = List<PlannedSet>.unmodifiable(steps);
+    await _write({'routine': PlannedSet.encode(copy)});
+    routine = copy;
+    notifyListeners();
+  }
+
   final ids = <Entry, int>{};
   double? height, weight, resistance;
   Twin twin = Twin.standard;
@@ -151,6 +161,7 @@ class Journal extends ChangeNotifier {
         final k = row['key'] as String;
         p[k] = await vault.open('pref/$k', row['value']);
       }
+      j.routine = PlannedSet.decode(p['routine']);
       if (p['twin'] != null) j.twin = Twin.read(jsonDecode(p['twin']!));
       j.setup =
           Setup.values.where((e) => e.name == p['equipment']).firstOrNull ??

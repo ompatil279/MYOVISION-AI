@@ -1,0 +1,271 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../data/journal.dart';
+import '../data/routine.dart';
+import '../vision/motion.dart';
+import 'live.dart';
+
+class Planner extends StatefulWidget {
+  const Planner(this.journal, {super.key});
+  final Journal journal;
+  @override
+  State<Planner> createState() => _PlannerState();
+}
+
+class _PlannerState extends State<Planner> {
+  late final steps = widget.journal.routine.toList();
+  bool saving = false;
+  bool get changed =>
+      PlannedSet.encode(steps) != PlannedSet.encode(widget.journal.routine);
+  Future<void> edit([int? index]) async {
+    final old = index == null ? null : steps[index];
+    final step = await showModalBottomSheet<PlannedSet>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => _Editor(old),
+    );
+    if (!mounted || step == null) return;
+    setState(() {
+      if (index == null) {
+        steps.add(step);
+      } else {
+        steps[index] = step;
+      }
+    });
+  }
+
+  Future<void> save({bool launch = false}) async {
+    if (saving) return;
+    setState(() => saving = true);
+    try {
+      await widget.journal.saveRoutine(steps);
+    } catch (_) {
+      if (mounted) {
+        setState(() => saving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not save. Your edits are still here.'),
+          ),
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
+    setState(() => saving = false);
+    if (!launch) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Routine saved on this phone.')),
+      );
+      return;
+    }
+    final done = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Live(
+          widget.journal,
+          steps.first.lift,
+          plan: List.unmodifiable(steps),
+        ),
+      ),
+    );
+    if (mounted && done == true) Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final full = steps.length >= PlannedSet.limit;
+    return PopScope(
+      canPop: !saving && !changed,
+      onPopInvokedWithResult: (popped, _) async {
+        if (popped || saving) return;
+        final discard = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Discard routine edits?'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Keep editing'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Discard'),
+              ),
+            ],
+          ),
+        );
+        if (discard == true && context.mounted) Navigator.pop(context);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('My routine'),
+          actions: [
+            TextButton(
+              onPressed: changed && !saving ? () => save() : null,
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+        body: SafeArea(
+          child: AbsorbPointer(
+            absorbing: saving,
+            child: Column(
+              children: [
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      Text(
+                        '${steps.length} planned sets',
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
+                      const Text(
+                        'Each target saves a set automatically. You can save early. Check resistance and camera position before each exercise.',
+                      ),
+                      const SizedBox(height: 12),
+                      for (int i = 0; i < steps.length; i++)
+                        Card(
+                          child: ListTile(
+                            leading: CircleAvatar(child: Text('${i + 1}')),
+                            title: Text(steps[i].description),
+                            subtitle: Text(steps[i].lift.view),
+                            onTap: () => edit(i),
+                            trailing: PopupMenuButton<String>(
+                              tooltip: 'Set ${i + 1} actions',
+                              onSelected: (action) => setState(() {
+                                switch (action) {
+                                  case 'copy':
+                                    steps.insert(i + 1, steps[i]);
+                                  case 'up':
+                                    steps.insert(i - 1, steps.removeAt(i));
+                                  case 'down':
+                                    steps.insert(i + 1, steps.removeAt(i));
+                                  case 'remove':
+                                    steps.removeAt(i);
+                                }
+                              }),
+                              itemBuilder: (_) => [
+                                if (!full)
+                                  const PopupMenuItem(
+                                    value: 'copy',
+                                    child: Text('Duplicate'),
+                                  ),
+                                if (i > 0)
+                                  const PopupMenuItem(
+                                    value: 'up',
+                                    child: Text('Move up'),
+                                  ),
+                                if (i < steps.length - 1)
+                                  const PopupMenuItem(
+                                    value: 'down',
+                                    child: Text('Move down'),
+                                  ),
+                                const PopupMenuItem(
+                                  value: 'remove',
+                                  child: Text('Remove'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Wrap(
+                    spacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: full ? null : () => edit(),
+                        icon: const Icon(Icons.add),
+                        label: const Text('Add set'),
+                      ),
+                      FilledButton(
+                        onPressed: steps.isEmpty || saving
+                            ? null
+                            : () => save(launch: true),
+                        child: Text(saving ? 'Saving…' : 'Start routine'),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Editor extends StatefulWidget {
+  const _Editor(this.old);
+  final PlannedSet? old;
+  @override
+  State<_Editor> createState() => _EditorState();
+}
+
+class _EditorState extends State<_Editor> {
+  late Lift lift = widget.old?.lift ?? Lift.squat;
+  late final input = TextEditingController(
+    text: widget.old?.target.toString() ?? '',
+  );
+  @override
+  void dispose() {
+    input.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final value = int.tryParse(input.text.trim());
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        18,
+        20,
+        24 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            DropdownButton<Lift>(
+              isExpanded: true,
+              value: lift,
+              items: [
+                for (final l in Lift.values)
+                  DropdownMenuItem(value: l, child: Text(l.title)),
+              ],
+              onChanged: (l) => setState(() {
+                if (l != null) {
+                  if (l.timed != lift.timed) input.clear();
+                  lift = l;
+                }
+              }),
+            ),
+            Text(lift.view),
+            const SizedBox(height: 14),
+            TextField(
+              controller: input,
+              onChanged: (_) => setState(() {}),
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: lift.timed ? 'Hold seconds' : 'Full reps',
+                helperText: 'Enter your own target from 1 to 999',
+              ),
+            ),
+            FilledButton(
+              onPressed: value == null || value < 1 || value > 999
+                  ? null
+                  : () => Navigator.pop(context, PlannedSet(lift, value)),
+              child: const Text('Confirm set'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

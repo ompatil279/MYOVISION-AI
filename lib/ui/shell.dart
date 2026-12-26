@@ -1,3 +1,4 @@
+import 'planner.dart';
 import 'recap.dart';
 import 'guide.dart';
 import 'sync.dart';
@@ -425,6 +426,26 @@ class _ShellState extends State<Shell> {
             : Column(children: [launch, if (first) manual(), week]),
       ),
       if (!first) manual(),
+      panel(
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.playlist_add_check_circle_outlined),
+          title: const Text('My routine'),
+          subtitle: Text(
+            j.routine.isEmpty
+                ? 'Build a sequence of sets'
+                : '${j.routine.length} sets · starts with ${j.routine.first.lift.title}',
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () async {
+            final finished = await Navigator.push<bool>(
+              context,
+              MaterialPageRoute(builder: (_) => Planner(j)),
+            );
+            if (mounted && finished == true) go(3);
+          },
+        ),
+      ),
       AdaptiveCards(
         [
           shortcut(
