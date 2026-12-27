@@ -1,3 +1,5 @@
+import 'suggest.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/journal.dart';
@@ -51,6 +53,10 @@ class _PlannerState extends State<Planner> {
         ),
       ),
     );
+    replaceDraft(picked);
+  }
+
+  void replaceDraft(List<PlannedSet>? picked) {
     if (picked == null || !mounted) return;
     final old = steps.toList();
     setState(() {
@@ -186,6 +192,18 @@ class _PlannerState extends State<Planner> {
                         'Each target saves a set automatically. You can save early. Check resistance and camera position before each exercise.',
                       ),
                       const SizedBox(height: 12),
+                      FilledButton.tonalIcon(
+                        icon: const Icon(Icons.auto_awesome),
+                        label: const Text('Suggest a routine'),
+                        onPressed: () async => replaceDraft(
+                          await showModalBottomSheet<List<PlannedSet>>(
+                            context: context,
+                            useSafeArea: true,
+                            isScrollControlled: true,
+                            builder: (_) => SuggestSheet(widget.journal),
+                          ),
+                        ),
+                      ),
                       if (widget.journal.entries.isNotEmpty)
                         OutlinedButton.icon(
                           onPressed: copyDay,

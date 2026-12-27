@@ -95,6 +95,15 @@ void main() {
     await t.pumpAndSettle();
     await tap('Duplicate');
     expect(find.text('Squat · 8 reps'), findsNWidgets(2));
+    await tap('Suggest a routine');
+    await tap('Lighter');
+    await t.ensureVisible(find.text('Replace draft'));
+    await t.pumpAndSettle();
+    await tap('Replace draft');
+    expect(find.text('3 planned sets'), findsOneWidget);
+    expect(j.routine, isEmpty);
+    await tap('Undo');
+    expect(find.text('2 planned sets'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 }
