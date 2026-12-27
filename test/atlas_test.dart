@@ -14,6 +14,26 @@ import 'loading_test.dart' show curl, pair, bw;
 import 'recognition_test.dart' show sample;
 
 void main() {
+  test('replay requires opt-in but live heat still works', () {
+    final e = LoadEngine();
+    for (int i = 0; i <= 15; i++) {
+      e.add(curl(.175), 100 * i, Lift.curl, pair, reps: i == 15 ? 1 : 0);
+    }
+    expect(e.tape.live!.values, isNotEmpty);
+    expect(e.tape.report(), isNull);
+  });
+  test('sample angle excludes hidden, collapsed and absent joints', () {
+    final xyz = List<int?>.filled(36, null);
+    xyz.setRange(0, 3, [0, 100, 0]);
+    xyz.setRange(6, 9, [0, 0, 0]);
+    xyz.setRange(12, 15, [100, 0, 0]);
+    final f = HeatFrame(0, xyz, {});
+    expect(f.angle(Metric.elbow, 0), 90);
+    expect(f.angle(Metric.elbow, 1), isNull);
+    expect(f.angle(Metric.ankle, 0), isNull);
+    xyz[12] = 0;
+    expect(f.angle(Metric.elbow, 0), isNull);
+  });
   TestWidgetsFlutterBinding.ensureInitialized();
   test(
     'every exercise target maps to a selectable GLB region on each side',
@@ -100,7 +120,7 @@ void main() {
     ]);
   });
   test('auto recognition includes first rep, bilateral comparison needs uninterrupted evidence', () {
-    final e = LoadEngine();
+    final e = LoadEngine(retain: true);
     for (int i = 0; i <= 15; i++) {
       e.add(
         curl(.175),
@@ -129,7 +149,7 @@ void main() {
     );
   });
   test('missing resistance leaves a pose with no fabricated low demand', () {
-    final engine = LoadEngine();
+    final engine = LoadEngine(retain: true);
     for (int i = 0; i < 12; i++) {
       engine.add(curl(.175), 100 * i, Lift.curl, bw);
     }
@@ -137,7 +157,7 @@ void main() {
     expect(engine.tape.report(), isNull);
   });
   test('bounded hold playback and live cadence are independent', () {
-    final engine = LoadEngine();
+    final engine = LoadEngine(retain: true);
     for (int i = 0; i < 2000; i++) {
       engine.add(sample(Lift.plank, false), 50 * i, Lift.plank, bw);
     }
@@ -152,7 +172,7 @@ void main() {
     t.view.physicalSize = const Size(320, 640);
     t.view.devicePixelRatio = 1;
     addTearDown(t.view.reset);
-    final e = LoadEngine();
+    final e = LoadEngine(retain: true);
     for (int i = 0; i <= 15; i++) {
       e.add(curl(.175), i * 100, Lift.curl, pair, reps: i == 15 ? 1 : 0);
     }
@@ -168,9 +188,18 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Biceps brachii'));
     await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Next sample'));
+    await t.pump();
+    expect(find.text('Sample 2 / 16'), findsOneWidget);
+    await t.tap(find.byTooltip('Previous sample'));
+    await t.pump();
+    await t.tap(find.text('1.0×'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('0.5×').last);
+    await t.pumpAndSettle();
     await t.tap(find.byTooltip('Play'));
     await t.pump();
-    for (int i = 0; i < 65; i++) {
+    for (int i = 0; i < 115; i++) {
       await t.pump(const Duration(milliseconds: 35));
     }
     expect(find.textContaining('Right '), findsOneWidget);

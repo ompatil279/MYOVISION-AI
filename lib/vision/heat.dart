@@ -30,6 +30,31 @@ class HeatFrame {
     }
     return HeatFrame(time, xyz, set?.heat ?? const {});
   }
+  // Three-point angle in model world coordinates. Feet are absent in clips.
+  int? angle(Metric metric, int side) {
+    if (metric == Metric.ankle || xyz.length != 36 || side < 0 || side > 1) {
+      return null;
+    }
+    final (a, b, c) = switch (metric) {
+      Metric.elbow => (0, 2, 4),
+      Metric.knee => (6, 8, 10),
+      Metric.shoulder => (6, 0, 2),
+      _ => (0, 6, 8),
+    };
+    double dot = 0, u2 = 0, v2 = 0;
+    for (int axis = 0; axis < 3; axis++) {
+      int? at(int j) => xyz[(j + side) * 3 + axis];
+      final x = at(a), y = at(b), z = at(c);
+      if (x == null || y == null || z == null) return null;
+      final u = (x - y).toDouble(), v = (z - y).toDouble();
+      dot += u * v;
+      u2 += u * u;
+      v2 += v * v;
+    }
+    if (u2 < 2500 || v2 < 2500) return null;
+    return (acos((dot / sqrt(u2 * v2)).clamp(-1, 1)) * 180 / pi).round();
+  }
+
   List<Object> encode() => [time, xyz, values];
   factory HeatFrame.read(List row) =>
       HeatFrame(row[0], List<int?>.from(row[1]), {
@@ -39,6 +64,8 @@ class HeatFrame {
 }
 
 class HeatTape {
+  HeatTape({required this.retain});
+  final bool retain;
   final clips = <int, List<HeatFrame>>{};
   final _buffer = Queue<HeatFrame>();
   HeatFrame? live;
@@ -61,6 +88,7 @@ class HeatTape {
 
     final frame = HeatFrame.capture(p, ms, set);
     live = frame;
+    if (!retain) return;
     if (_sample != null && ms - _sample! < 80 && reps == completed) return;
     _sample = ms;
     if (lift!.timed) {

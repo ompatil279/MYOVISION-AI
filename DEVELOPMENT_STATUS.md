@@ -20,3 +20,9 @@ These are transparent product heuristics. The percentages, thresholds and starte
 
 Run flutter test test/adaptive_test.dart test/routine_test.dart for matching, adjustments, draft editing and persistence.
 The six planner and adaptive tests passed, including small-screen suggestion, replacement, undo and encrypted routine reopening.
+
+## Private pose replay
+
+Before starting, enable Save 3D replay for this workout in camera options. The switch resets on leaving Live. The default engine only draws the live pose and stores ordinary metrics. Opting in adds bounded samples to encrypted set reports. No microphone or video capture is enabled. Prior clips remain accessible. In Movement report, open Replay muscle heatmap. Step between stored samples or select quarter, half or normal playback speed. Large tracking gaps are shortened. Angles use the last stored sample, even while the illustration interpolates.
+
+The 3D estimate uses the angle between two adjacent world-coordinate vectors. Missing coordinates, segments shorter than 50 model mm and absent foot points suppress values. The live counter uses projected geometry and can differ. The 16 combined planner, adaptive and atlas tests passed, including a 320 × 640 replay widget, opt-in storage, angle geometry and half speed controls. Static analysis passed. No physical camera validation yet.

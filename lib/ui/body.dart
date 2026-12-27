@@ -319,6 +319,16 @@ class _HeatReplayState extends State<HeatReplay> {
   int i = 0;
   Timer? timer;
   HeatFrame? between;
+  double speed = 1;
+  void seek(int index) => setState(() {
+    pause();
+    i = index;
+  });
+  String angle(int side) {
+    final value = frames[i].angle(lift.metric, side);
+    return value == null ? '—' : '$value°';
+  }
+
   void step([int elapsed = 0]) {
     if (i == frames.length - 1) {
       timer = null;
@@ -328,25 +338,28 @@ class _HeatReplayState extends State<HeatReplay> {
     final gap = b.time - a.time;
     final duration = gap.clamp(30, 350);
     final next = gap > 350 ? duration : min(elapsed + 33, duration);
-    timer = Timer(Duration(milliseconds: next - elapsed), () {
-      if (!mounted) return;
-      setState(() {
-        if (next == duration) {
-          i++;
-          between = null;
-          step();
-        } else {
-          // Only interpolate observed coordinates, retaining sampled load bands.
-          final xyz = List<int?>.generate(a.xyz.length, (k) {
-            final x = a.xyz[k], y = b.xyz[k];
-            if (x == null || y == null) return x;
-            return (x + (y - x) * next / duration).round();
-          });
-          between = HeatFrame(a.time + next, xyz, a.values);
-          step(next);
-        }
-      });
-    });
+    timer = Timer(
+      Duration(milliseconds: ((next - elapsed) / speed).round()),
+      () {
+        if (!mounted) return;
+        setState(() {
+          if (next == duration) {
+            i++;
+            between = null;
+            step();
+          } else {
+            // Only interpolate observed coordinates, retaining sampled load bands.
+            final xyz = List<int?>.generate(a.xyz.length, (k) {
+              final x = a.xyz[k], y = b.xyz[k];
+              if (x == null || y == null) return x;
+              return (x + (y - x) * next / duration).round();
+            });
+            between = HeatFrame(a.time + next, xyz, a.values);
+            step(next);
+          }
+        });
+      },
+    );
   }
 
   void pause() {
@@ -370,7 +383,7 @@ class _HeatReplayState extends State<HeatReplay> {
           child: Column(
             children: [
               SizedBox(
-                height: max(420, box.maxHeight - 120),
+                height: max(420, box.maxHeight - 218),
                 child: Body(
                   lift,
                   twin: widget.twin,
@@ -388,6 +401,7 @@ class _HeatReplayState extends State<HeatReplay> {
                         pause();
                         return;
                       }
+                      if (frames.length < 2) return;
                       if (i == frames.length - 1) i = 0;
                       step();
                     }),
@@ -420,6 +434,41 @@ class _HeatReplayState extends State<HeatReplay> {
                   ),
                 ],
               ),
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  IconButton(
+                    tooltip: 'Previous sample',
+                    onPressed: i > 0 ? () => seek(i - 1) : null,
+                    icon: const Icon(Icons.skip_previous),
+                  ),
+                  Text('Sample ${i + 1} / ${frames.length}'),
+                  IconButton(
+                    tooltip: 'Next sample',
+                    onPressed: i + 1 < frames.length ? () => seek(i + 1) : null,
+                    icon: const Icon(Icons.skip_next),
+                  ),
+                  DropdownButton<double>(
+                    value: speed,
+                    items: [
+                      for (final v in [0.25, 0.5, 1.0])
+                        DropdownMenuItem(value: v, child: Text('$v×')),
+                    ],
+                    onChanged: (v) => setState(() {
+                      speed = v!;
+                    }),
+                  ),
+                ],
+              ),
+              Text(
+                '${((frames[i].time - frames.first.time) / 1000).toStringAsFixed(2)} s from clip start',
+              ),
+              if (lift.metric != Metric.ankle)
+                Text(
+                  '3D ${lift.timed ? "Hip" : lift.joint} estimate · L ${angle(0)} · R ${angle(1)}',
+                  textAlign: TextAlign.center,
+                ),
               if (widget.data['limited'] == true)
                 const Text('Showing retained samples only.'),
               const Text('Sampled pose · tracking gaps shortened'),

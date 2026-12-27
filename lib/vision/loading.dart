@@ -497,7 +497,9 @@ class LoadSet {
 
 // Replay the start of the first repetition when automatic recognition settles.
 class LoadEngine {
-  HeatTape tape = HeatTape();
+  LoadEngine({this.retain = false});
+  final bool retain;
+  late HeatTape tape = HeatTape(retain: retain);
   LoadSet? set;
   final pending = Queue<(Tracking, int)>();
   void gap() {
@@ -517,7 +519,7 @@ class LoadEngine {
     }
     if (set?.lift != lift) {
       set = LoadSet(lift);
-      tape = HeatTape();
+      tape = HeatTape(retain: retain);
     }
     for (final (points, time) in pending) {
       set!.add(points, time, input);

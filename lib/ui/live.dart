@@ -88,6 +88,20 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  SwitchListTile(
+                    title: const Text('Save 3D replay for this workout'),
+                    subtitle: const Text(
+                      'Opt in before starting. Saves sampled poses and estimated bands locally with each set until deleted. No camera video or audio. Resets when you leave the workout.',
+                    ),
+                    value: loadingModel.retain,
+                    onChanged:
+                        watch.elapsed == Duration.zero &&
+                            !watch.isRunning &&
+                            !ready.armed
+                        ? (v) =>
+                              change(() => loadingModel = LoadEngine(retain: v))
+                        : null,
+                  ),
                   const Text('Start delay after a clear view'),
                   Wrap(
                     spacing: 8,
@@ -763,7 +777,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         performance = Performance();
         watch.reset();
         stability = StabilityEngine();
-        loadingModel = LoadEngine();
+        loadingModel = LoadEngine(retain: loadingModel.retain);
         widget.journal.plane = false;
         resetCalibration();
       });
@@ -816,7 +830,9 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     }
     setState(() {
       epoch++;
-      if (loadingModel.set != null) loadingModel = LoadEngine();
+      if (loadingModel.set != null) {
+        loadingModel = LoadEngine(retain: loadingModel.retain);
+      }
       stability = StabilityEngine();
       clearCue();
       coach = Coach(coach.variation);
