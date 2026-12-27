@@ -508,7 +508,14 @@ class LoadEngine {
     tape.gap();
   }
 
-  void add(Tracking p, int ms, Lift? lift, Inputs input, {int reps = 0}) {
+  void add(
+    Tracking p,
+    int ms,
+    Lift? lift,
+    Inputs input, {
+    int reps = 0,
+    String? cue,
+  }) {
     if (lift == null) {
       tape.live = p.visible ? HeatFrame.capture(p, ms, null) : null;
       pending.add((p, ms));
@@ -527,6 +534,6 @@ class LoadEngine {
     }
     pending.clear();
     set!.add(p, ms, input);
-    tape.add(p, ms, set!, reps);
+    tape.add(p, ms, set!, reps, cue);
   }
 }

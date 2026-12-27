@@ -174,7 +174,14 @@ void main() {
     addTearDown(t.view.reset);
     final e = LoadEngine(retain: true);
     for (int i = 0; i <= 15; i++) {
-      e.add(curl(.175), i * 100, Lift.curl, pair, reps: i == 15 ? 1 : 0);
+      e.add(
+        curl(.175),
+        i * 100,
+        Lift.curl,
+        pair,
+        reps: i == 15 ? 1 : 0,
+        cue: i == 5 ? 'Tempo cue' : null,
+      );
     }
     await t.pumpWidget(
       MaterialApp(home: HeatReplay(jsonDecode(jsonEncode(e.tape.report())))),
@@ -203,6 +210,11 @@ void main() {
       await t.pump(const Duration(milliseconds: 35));
     }
     expect(find.textContaining('Right '), findsOneWidget);
+    await t.ensureVisible(find.text('Tempo cue'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Tempo cue'));
+    await t.pumpAndSettle();
+    expect(find.text('Sample 6 / 16'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 }

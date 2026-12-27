@@ -312,11 +312,11 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     voice.stop();
   }
 
-  void updateCoach(Tracking points, int captureMs) {
+  String? updateCoach(Tracking points, int captureMs) {
     final previous = coach.current;
     if (frameClock.elapsedMilliseconds - captureMs > 300) {
       clearCue();
-      return;
+      return null;
     }
     performance.add(
       points,
@@ -377,6 +377,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         if (mounted) setState(clearCue);
       });
     }
+    return cue == null ? null : '${cue.title} · ${cue.tip}';
   }
 
   bool showAtlas = false;
@@ -691,12 +692,13 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                   counter.selected,
                   counter.reps,
                 );
-                updateCoach(points, captureMs);
+                final cue = updateCoach(points, captureMs);
                 loadingModel.add(
                   points,
                   captureMs,
                   counter.selected,
                   inputs,
+                  cue: cue,
                   reps: counter.reps,
                 );
                 if (goal > 0 &&
@@ -1160,6 +1162,8 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         ),
         body: SafeArea(
           child: WorkoutDeck(
+            goal: goal,
+            elapsedHold: counter.holdMs ~/ 1000,
             coach: !guides
                 ? IconButton(
                     onPressed: () => setState(voice.toggle),

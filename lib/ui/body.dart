@@ -316,6 +316,9 @@ class _HeatReplayState extends State<HeatReplay> {
   List<HeatFrame> decode(String id) => [
     for (final row in clips[id]) HeatFrame.read(row),
   ];
+  late List<(int, HeatFrame)> markers = findMarkers();
+  List<(int, HeatFrame)> findMarkers() =>
+      frames.indexed.where((item) => item.$2.cue != null).toList();
   int i = 0;
   Timer? timer;
   HeatFrame? between;
@@ -429,6 +432,7 @@ class _HeatReplayState extends State<HeatReplay> {
                       pause();
                       rep = v!;
                       frames = decode(rep);
+                      markers = findMarkers();
                       i = 0;
                     }),
                   ),
@@ -468,6 +472,16 @@ class _HeatReplayState extends State<HeatReplay> {
                 Text(
                   '3D ${lift.timed ? "Hip" : lift.joint} estimate · L ${angle(0)} · R ${angle(1)}',
                   textAlign: TextAlign.center,
+                ),
+              for (final (index, frame) in markers)
+                ListTile(
+                  leading: const Icon(Icons.flag_outlined),
+                  selected: index == i,
+                  title: Text(frame.cue!),
+                  subtitle: Text(
+                    'Sample ${index + 1} · ${((frame.time - frames.first.time) / 1000).toStringAsFixed(2)} s',
+                  ),
+                  onTap: () => seek(index),
                 ),
               if (widget.data['limited'] == true)
                 const Text('Showing retained samples only.'),

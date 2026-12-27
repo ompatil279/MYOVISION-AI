@@ -18,11 +18,13 @@ class WorkoutDeck extends StatelessWidget {
     required this.save,
     required this.inspect,
     this.angle,
+    this.goal = 0,
+    this.elapsedHold = 0,
     this.hold = false,
     this.recording = false,
   });
   final Widget preview, coach;
-  final int reps, set;
+  final int reps, set, goal, elapsedHold;
   final String time, status, guidance, action;
   final String? angle;
   final bool hold, recording;
@@ -59,11 +61,76 @@ class WorkoutDeck extends StatelessWidget {
             ],
           ),
         );
+    final count = hold ? elapsedHold : reps;
+    final progress = goal > 0 ? (count / goal).clamp(0.0, 1.0) : 0.0;
     final metrics = Row(
       children: [
         number('Set', '$set'),
-        if (!hold) number('Reps', '$reps', highlight: true),
-        number(hold ? 'Hold' : 'Time', time, highlight: hold),
+        if (goal > 0)
+          Expanded(
+            child: Semantics(
+              label: hold ? 'Hold seconds' : 'Full reps',
+              value: '$count of $goal',
+              child: ExcludeSemantics(
+                child: SizedBox.square(
+                  dimension: 58,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Positioned.fill(
+                        child: Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: TweenAnimationBuilder<double>(
+                            duration: MediaQuery.disableAnimationsOf(context)
+                                ? Duration.zero
+                                : const Duration(milliseconds: 240),
+                            tween: Tween(end: progress),
+                            builder: (_, v, _) => CircularProgressIndicator(
+                              value: v,
+                              strokeWidth: 4,
+                              color: aqua,
+                              backgroundColor: const Color(0xff34475a),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(9),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '$count',
+                                style: const TextStyle(
+                                  fontSize: 24,
+                                  fontWeight: FontWeight.bold,
+                                  color: aqua,
+                                  height: 1,
+                                ),
+                              ),
+                              Text(
+                                '/ $goal${hold ? "s" : ""}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.white,
+                                  height: 1.1,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          )
+        else if (!hold)
+          number('Reps', '$reps', highlight: true),
+        number(hold ? 'Hold' : 'Time', time, highlight: hold && goal == 0),
         if (angle != null && scaled < 22) number('Angle', angle!),
       ],
     );

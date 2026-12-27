@@ -26,3 +26,10 @@ The six planner and adaptive tests passed, including small-screen suggestion, re
 Before starting, enable Save 3D replay for this workout in camera options. The switch resets on leaving Live. The default engine only draws the live pose and stores ordinary metrics. Opting in adds bounded samples to encrypted set reports. No microphone or video capture is enabled. Prior clips remain accessible. In Movement report, open Replay muscle heatmap. Step between stored samples or select quarter, half or normal playback speed. Large tracking gaps are shortened. Angles use the last stored sample, even while the illustration interpolates.
 
 The 3D estimate uses the angle between two adjacent world-coordinate vectors. Missing coordinates, segments shorter than 50 model mm and absent foot points suppress values. The live counter uses projected geometry and can differ. The 16 combined planner, adaptive and atlas tests passed, including a 320 × 640 replay widget, opt-in storage, angle geometry and half speed controls. Static analysis passed. No physical camera validation yet.
+
+## Live targets and coaching timeline
+
+Set a rep or hold goal in camera options or start a planned set. The animated ring uses full reps or accumulated tracked hold seconds. It caps progress at the goal and respects reduced motion. The count and target are exposed together for assistive technology. Partial attempts remain separate.
+
+Opt in to 3D replay before starting to review coaching cues. Under the selected clip, tap a flag to pause and jump to the exact retained sample. The timestamp is the moment the coach issued guidance, which may follow the start of the movement. The same feature records positive feedback. It uses the existing coaching priority, confidence and cooldown rules. No audio is stored. Dropped samples, incomplete repetitions and old clips can lack markers. The optional fourth field of a pose sample contains the cue string. The first three fields preserve legacy timestamp, coordinates and estimated bands.
+The atlas and layout tests passed with sample jumps, both themes, five viewport sizes including landscape, and text scales through 2×.

@@ -11,12 +11,13 @@ String regionName(String name, Lift? lift) => switch (name) {
 };
 
 class HeatFrame {
-  HeatFrame(this.time, this.xyz, this.values);
+  HeatFrame(this.time, this.xyz, this.values, [this.cue]);
+  final String? cue;
   final int time;
   final List<int?> xyz;
   // A single value is a shared estimate, never an inferred bilateral split.
   final Map<String, List<int>> values;
-  factory HeatFrame.capture(Tracking p, int time, LoadSet? set) {
+  factory HeatFrame.capture(Tracking p, int time, LoadSet? set, [String? cue]) {
     final xyz = <int?>[];
     for (final id in heatJoints) {
       final j = p.joints[id];
@@ -28,7 +29,7 @@ class HeatFrame {
         );
       }
     }
-    return HeatFrame(time, xyz, set?.heat ?? const {});
+    return HeatFrame(time, xyz, set?.heat ?? const {}, cue);
   }
   // Three-point angle in model world coordinates. Feet are absent in clips.
   int? angle(Metric metric, int side) {
@@ -55,12 +56,12 @@ class HeatFrame {
     return (acos((dot / sqrt(u2 * v2)).clamp(-1, 1)) * 180 / pi).round();
   }
 
-  List<Object> encode() => [time, xyz, values];
+  List<Object> encode() => [time, xyz, values, ?cue];
   factory HeatFrame.read(List row) =>
       HeatFrame(row[0], List<int?>.from(row[1]), {
         for (final e in (row[2] as Map).entries)
           e.key as String: List<int>.from(e.value),
-      });
+      }, row.length > 3 ? row[3] as String? : null);
 }
 
 class HeatTape {
@@ -79,17 +80,22 @@ class HeatTape {
     _buffer.clear();
   }
 
-  void add(Tracking p, int ms, LoadSet set, int reps) {
+  void add(Tracking p, int ms, LoadSet set, int reps, [String? cue]) {
     lift = set.lift;
     if (!p.visible || p.light < 48 || p.light > 222) {
       gap();
       return;
     }
 
-    final frame = HeatFrame.capture(p, ms, set);
+    final frame = HeatFrame.capture(p, ms, set, retain ? cue : null);
     live = frame;
     if (!retain) return;
-    if (_sample != null && ms - _sample! < 80 && reps == completed) return;
+    if (cue == null &&
+        _sample != null &&
+        ms - _sample! < 80 &&
+        reps == completed) {
+      return;
+    }
     _sample = ms;
     if (lift!.timed) {
       (clips[0] ??= []).add(frame);

@@ -59,6 +59,7 @@ void main() {
                   active: true,
                   onToggle: () {},
                 ),
+                goal: 20,
                 reps: 18,
                 set: 3,
                 time: '18:22',
@@ -76,6 +77,7 @@ void main() {
           ),
         );
         await t.pumpAndSettle();
+        expect(find.text('/ 20'), findsOneWidget);
         expect(find.text('Save set').hitTestable(), findsOneWidget);
         expect(find.text('Pause').hitTestable(), findsOneWidget);
         expect(
