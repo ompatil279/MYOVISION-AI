@@ -14,6 +14,7 @@ class Recap extends StatefulWidget {
 
 class _RecapState extends State<Recap> {
   int offset = 0;
+  bool monthly = false;
   String day(DateTime d) => d.toIso8601String().substring(0, 10);
   Future<void> open(Entry e) async {
     try {
@@ -41,7 +42,10 @@ class _RecapState extends State<Recap> {
     final history = widget.journal.entries
         .where((e) => !e.time.isAfter(now))
         .toList();
-    final week = WeekRecap(history, now, offset: offset);
+    final unit = monthly ? 'month' : 'week';
+    final week = monthly
+        ? WeekRecap.month(history, now, offset: offset)
+        : WeekRecap(history, now, offset: offset);
     final best = bestSets(history);
     final theme = Theme.of(context);
     final current = week.current;
@@ -58,8 +62,8 @@ class _RecapState extends State<Recap> {
           prev.isEmpty
               ? 'No earlier sets in comparison period'
               : diff == 0
-              ? 'Same as last week'
-              : '${diff > 0 ? "+" : "−"}${format(diff.abs())} vs previous week',
+              ? 'Same as last $unit'
+              : '${diff > 0 ? "+" : "−"}${format(diff.abs())} vs previous $unit',
         ),
       );
     }
@@ -73,15 +77,30 @@ class _RecapState extends State<Recap> {
       onTap: () => open(e),
     );
     return Scaffold(
-      appBar: AppBar(title: const Text('Weekly review')),
+      appBar: AppBar(title: Text(monthly ? 'Monthly review' : 'Weekly review')),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 10,
+              children: [
+                for (final choice in [false, true])
+                  ChoiceChip(
+                    label: Text(choice ? 'Month' : 'Week'),
+                    selected: monthly == choice,
+                    onSelected: (_) => setState(() {
+                      monthly = choice;
+                      offset = 0;
+                    }),
+                  ),
+              ],
+            ),
             Row(
               children: [
                 IconButton(
-                  tooltip: 'Previous week',
+                  tooltip: 'Previous $unit',
                   onPressed: history.any((e) => dayIndex(e.time) < week.first)
                       ? () => setState(() => offset++)
                       : null,
@@ -89,13 +108,13 @@ class _RecapState extends State<Recap> {
                 ),
                 Expanded(
                   child: Text(
-                    '${day(week.date(0))} – ${day(week.date(6))}',
+                    '${day(week.date(0))} – ${day(week.date(week.days.length - 1))}',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.titleMedium,
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Next week',
+                  tooltip: 'Next $unit',
                   onPressed: offset > 0 ? () => setState(() => offset--) : null,
                   icon: const Icon(Icons.chevron_right),
                 ),
@@ -103,8 +122,10 @@ class _RecapState extends State<Recap> {
             ),
             Text(
               offset == 0
-                  ? 'Compared through the same weekday last week'
-                  : 'Compared with the previous full week',
+                  ? monthly
+                        ? 'Previous month through day ${now.day} or month end'
+                        : 'Compared through the same weekday last week'
+                  : 'Compared with the previous full $unit',
               textAlign: TextAlign.center,
             ),
             Card(
@@ -127,21 +148,42 @@ class _RecapState extends State<Recap> {
               ),
             ),
             const SizedBox(height: 16),
+            if (week.active > 0)
+              Card(
+                child: ExpansionTile(
+                  title: const Text('Primary muscle days'),
+                  subtitle: const Text(
+                    'Based on exercise categories with full reps or holds. Each day counts once per group.',
+                  ),
+                  children: [
+                    for (final item in week.frequency.entries)
+                      ListTile(
+                        title: Text(item.key),
+                        trailing: Text('${item.value} / ${week.active}'),
+                        subtitle: LinearProgressIndicator(
+                          value: item.value / week.active,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             Text('Daily log', style: theme.textTheme.titleLarge),
-            for (int i = 0; i < 7; i++)
+            for (int i = 0; i < week.days.length; i++)
               ExpansionTile(
                 key: ValueKey(week.first + i),
                 enabled: week.days[i].isNotEmpty,
                 title: Text(
-                  [
-                    'Monday',
-                    'Tuesday',
-                    'Wednesday',
-                    'Thursday',
-                    'Friday',
-                    'Saturday',
-                    'Sunday',
-                  ][i],
+                  monthly
+                      ? day(week.date(i))
+                      : [
+                          'Monday',
+                          'Tuesday',
+                          'Wednesday',
+                          'Thursday',
+                          'Friday',
+                          'Saturday',
+                          'Sunday',
+                        ][i],
                 ),
                 subtitle: Text(
                   week.days[i].isEmpty

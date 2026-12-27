@@ -33,3 +33,25 @@ Set a rep or hold goal in camera options or start a planned set. The animated ri
 
 Opt in to 3D replay before starting to review coaching cues. Under the selected clip, tap a flag to pause and jump to the exact retained sample. The timestamp is the moment the coach issued guidance, which may follow the start of the movement. The same feature records positive feedback. It uses the existing coaching priority, confidence and cooldown rules. No audio is stored. Dropped samples, incomplete repetitions and old clips can lack markers. The optional fourth field of a pose sample contains the cue string. The first three fields preserve legacy timestamp, coordinates and estimated bands.
 The atlas and layout tests passed with sample jumps, both themes, five viewport sizes including landscape, and text scales through 2×.
+
+## Monthly review
+
+From Weekly review, select Month. Use the arrows to navigate, expand Primary muscle days for frequency and open a date for the original set reports. Local calendar dates are indexed independently of daylight saving. For the current month, the previous period ends on the equivalent calendar day or the last available day. Historical views compare full months. The current day may still be in progress. Active days include any saved set. Muscle days count a group once per date with a positive full count or timed hold, using the exercise library's primary category. They do not imply measured activation or muscle recovery.
+
+## Verification scope
+
+The automated suite uses synthetic pose fixtures, local database tests and Flutter widgets. It does not measure human exercise recognition accuracy, coaching quality, physical alignment, speech output, device latency, thermal limits, battery or memory. On Android and iOS, repeat the camera checklist in docs/CAMERA_TESTS.md with airplane mode on, test both cameras and rotate during a set. Check that an opted-out set has no new replay, an opted-in set has markers only for retained cues, and leaving Live resets consent. Compare human-labeled repetitions, cue timing and occlusions with reports. Record device, model revision, frame-time percentiles, memory and battery under fixed conditions before claiming performance.
+
+Android packaging for this cycle uses Flutter debug assembly and the unchanged Phase 14 native host, with alignment, local debug signing and scripts/verify_apk.py. No native dependency changes. A clean release build and device installation remain unverified. The existing iOS Runner targets iOS 15 and declares camera usage. Signing and iOS runtime tests require a Mac and physical devices.
+
+Monthly review passed five focused tests including leap month boundaries, repeated dates, year transitions and a 320 × 640 UI walkthrough. The widget test scrolls the list before tapping the group summary. Android debug package verification passed zip alignment, v2 and v3 signatures, manifest checks, ZIP integrity, model and atlas hashes. The signer matches MYOVISION-Routines-debug.apk.
+
+APK SHA-256 `48d4ca1275a43c15a6ad2a749cd2b1e736ae01afb2ad21e8fb9f62002a01eb9e`
+
+## Voice feasibility
+
+Spoken coaching is output only. The debug manifest contains no microphone permission. The [Android recognizer reference](https://developer.android.com/reference/android/speech/SpeechRecognizer) cautions against continuous listening and possible remote processing. [Apple's offline recognition capability](https://developer.apple.com/documentation/speech/sfspeechrecognizer/supportsondevicerecognition) depends on the device and recognizer. For future voice controls, gate an explicit command window behind microphone consent and verified local availability. Disable network fallback, suspend recognition while the coach speaks, and test unintended commands under gym noise. Keep camera countdown and goal-based stopping available independently.
+
+## Final local checks
+
+Flutter 3.50.3 and Dart 3.14.3 on Linux. All 129 tests passed in a single final run of `flutter test --no-pub -j 4 -r expanded`. `dart analyze lib test` reported no issues. These are automated checks only.
