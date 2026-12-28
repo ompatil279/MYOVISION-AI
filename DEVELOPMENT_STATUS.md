@@ -83,3 +83,9 @@ The library intersects exercise or muscle search with nine equipment choices. Us
 ### Offline exercise questions and memory · implemented
 
 Open an exercise under Muscles and tap Ask about this exercise. Six guided questions use the exercise registry, technique rules and equipment table. The review question decrypts at most eight recent reports for the exercise, filters to standard sets with usable observations and surfaces one recurring cue. A cue counts once per set and requires two separate sets. This does not infer cause or successful correction. No free-form chatbot, external provider or new data store. Unit tests cover repeated flags, unsupported variations and unavailable observations.
+
+### Phase II verification
+
+At fcd6b13 the app passed all 139 automated tests. Static analysis also passed after adding the separate rendering harness. Its explicit run passed and produced six screenshots plus labeled synthetic comparison frames. The [architecture and validation report](docs/PHASE_II.md) documents scope, commands, offline behavior, remaining gaps and device tests. Android debug package verification passed. Existing iOS 15 configuration was inspected only.
+
+MYOVISION-Phase-II-debug.apk SHA-256 `0af6b2aede31ab6c64bec2f12c15ff3d3c3a569fdce45acfc70fa6db00dedf4b`
