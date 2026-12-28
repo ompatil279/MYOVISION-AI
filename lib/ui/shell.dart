@@ -1,3 +1,4 @@
+import '../data/gear.dart';
 import 'notes.dart';
 import 'planner.dart';
 import 'recap.dart';
@@ -28,6 +29,7 @@ class _ShellState extends State<Shell> {
   int page = 0;
   Lift lift = Lift.squat;
   String query = '';
+  Gear? gear;
   static const labels = [
     'Home',
     'Library',
@@ -562,11 +564,7 @@ class _ShellState extends State<Shell> {
     MaterialPageRoute(builder: (_) => AnalyticsPage(j)),
   );
   List<Widget> library() {
-    final matches = Lift.values.where(
-      (x) => '${x.title} ${x.primary} ${x.secondary}'.toLowerCase().contains(
-        query,
-      ),
-    );
+    final matches = discover(gear, query);
     return [
       TextField(
         onChanged: (v) => setState(() => query = v.toLowerCase().trim()),
@@ -581,6 +579,25 @@ class _ShellState extends State<Shell> {
         ),
       ),
       const SizedBox(height: 18),
+      DropdownButton<Gear>(
+        hint: const Text('All equipment'),
+        value: gear,
+        isExpanded: true,
+        itemHeight: null,
+        items: [
+          const DropdownMenuItem<Gear>(
+            value: null,
+            child: Text('All equipment'),
+          ),
+          for (final g in Gear.values)
+            DropdownMenuItem(value: g, child: Text(g.label)),
+        ],
+        onChanged: (v) => setState(() => gear = v),
+      ),
+      if (gear != null)
+        const Text(
+          'Selected manually. Check the movement guide and confirm resistance before training. Some variations have no loading estimate.',
+        ),
       if (matches.isEmpty) const Text('No matching exercise'),
       AdaptiveCards([
         for (final x in matches)
