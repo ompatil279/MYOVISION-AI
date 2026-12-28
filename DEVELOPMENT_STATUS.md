@@ -63,3 +63,7 @@ Audited main at af316c5, including tracking, calibration, counting, replay and t
 ### Camera view check · implemented
 
 Four agreeing frames classify side, diagonal or frontal plane using estimated shoulder and hip depth relative to image-plane spread. Frontal plane includes facing away. Labels reset on glare, occlusion, disagreement, rotation and gaps. The suggestion uses the exercise setup text and can speak during a start delay of at least five seconds. Uncertain view estimates are withheld. Existing single-side counting stays available. Ten synthetic view, countdown and tracking tests passed. Angle boundaries and voice timing remain unverified on phones.
+
+### Ghost trainer · partial
+
+Enable Ghost trainer under camera layers. A white marker follows the visible endpoint. The teal arc and reference segment track the projected limb length and change direction at the return phase. Opacity and reference range are adjustable. The guide requires confident tracking, a recognized phase and a resolvable bend direction. It hides for holds, ambiguous straight limbs, glare and overshoot. It is a single joint reference, not a whole-body simulation or a mobility diagnosis. Six ghost and lens tests passed including mirrored geometry. Physical alignment remains unverified.

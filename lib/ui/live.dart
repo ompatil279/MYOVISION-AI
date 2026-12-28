@@ -1,3 +1,4 @@
+import 'ghost.dart';
 import '../vision/view_check.dart';
 import '../data/routine.dart';
 import '../vision/milestones.dart';
@@ -66,6 +67,8 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   Performance performance = Performance();
   Coach coach = Coach();
   final voice = CoachVoice();
+  bool ghost = false;
+  double ghostOpacity = .65, ghostRange = 1;
   bool bones = true, muscles = true, guides = true;
   Tracking? previous;
   int? lostSince;
@@ -162,6 +165,35 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                   const Text(
                     'Regions show estimated demand, never EMG or measured tension. A shared estimate applies to both sides. Set body weight or paired dumbbells in Body & resistance before starting. Arrows show observed movement. The form score covers movement stability only.',
                   ),
+                  SwitchListTile(
+                    title: const Text('Ghost trainer'),
+                    subtitle: const Text(
+                      'Joint arc and reference endpoint during tracked reps. White marks your position. Stay within your comfortable range.',
+                    ),
+                    value: ghost,
+                    onChanged: (v) => change(() => ghost = v),
+                  ),
+                  if (ghost) ...[
+                    Text('Opacity · ${(ghostOpacity * 100).round()}%'),
+                    Slider(
+                      value: ghostOpacity,
+                      min: .2,
+                      max: 1,
+                      divisions: 16,
+                      onChanged: (v) => change(() => ghostOpacity = v),
+                    ),
+                    Text('Reference range · ${(ghostRange * 100).round()}%'),
+                    Slider(
+                      value: ghostRange,
+                      min: .5,
+                      max: 1,
+                      divisions: 10,
+                      onChanged: (v) => change(() => ghostRange = v),
+                    ),
+                    const Text(
+                      'Visual reference only. Rep counting thresholds stay the same. Hidden for holds and uncertain angles.',
+                    ),
+                  ],
                   const Divider(height: 28),
                   SwitchListTile(
                     title: const Text('Spoken goal milestones'),
@@ -254,6 +286,20 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                   muscles,
                   guides,
                   previous,
+                ),
+              ),
+            if (ghost &&
+                active &&
+                l != null &&
+                (counter.manual != null || counter.confidence >= .78))
+              CustomPaint(
+                painter: GhostPainter(
+                  p,
+                  l,
+                  counter.phase,
+                  mirror,
+                  ghostOpacity,
+                  ghostRange,
                 ),
               ),
             if (bones || guides)
