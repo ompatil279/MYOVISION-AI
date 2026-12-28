@@ -1,3 +1,5 @@
+import 'compare.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/analytics.dart';
@@ -102,6 +104,51 @@ class _TwinViewState extends State<TwinView> {
     setState(() => draft = Twin.read({...draft.encode(), 'arcs': arcs}));
   }
 
+  Future<void> compare(TwinSet current, List<TwinSet> options) async {
+    final other = await showModalBottomSheet<TwinSet>(
+      context: context,
+      useSafeArea: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            const ListTile(title: Text('Choose another recording')),
+            for (final s in options)
+              ListTile(
+                title: Text('Set #${s.summary.id} · ${stamp(s.entry.time)}'),
+                onTap: () => Navigator.pop(ctx, s),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || other == null) return;
+    try {
+      Future<List<PoseClip>> read(TwinSet set) async => PoseClip.read(
+        set.summary.id,
+        lift,
+        (await j.report(set.entry))?['heat'],
+      );
+      final a = await read(current), b = await read(other);
+      if (!mounted) return;
+      if (a.isEmpty || b.isEmpty) throw StateError('Missing samples');
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => Compare(current.entry.lift, draft, a, b),
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Choose two sets with playable samples.'),
+          ),
+        );
+      }
+    }
+  }
+
   Future<void> replay(TwinSet set) async {
     final data = await j.report(set.entry);
     if (!mounted || data?['heat'] == null) return;
@@ -115,6 +162,7 @@ class _TwinViewState extends State<TwinView> {
   Widget build(BuildContext context) {
     final sets = widget.records.where((s) => s.entry.lift == lift).toList();
     final current = sets.isEmpty ? null : sets[selected];
+    final options = sets.where((s) => s.heat && s != current).toList();
     final ref = Reference(lift, draft, sets.skip(selected).toList());
     final cm = j.height;
     final arcValue = draft.arcs[lift.name];
@@ -228,6 +276,11 @@ class _TwinViewState extends State<TwinView> {
                           icon: const Icon(Icons.play_arrow),
                           label: Text('Replay in 3D'),
                         ),
+                        if (options.isNotEmpty)
+                          OutlinedButton(
+                            onPressed: () => compare(current!, options),
+                            child: const Text('Compare recordings'),
+                          ),
                         _gap,
                         Text(
                           'First clip at midpoint. Replay uses current proportions and the original estimated demand. Missing joints may follow the rest pose.',
@@ -235,7 +288,7 @@ class _TwinViewState extends State<TwinView> {
                         ),
                       ] else
                         Text(
-                          'Neutral anatomy guide. Save a tracked rep or hold to enable 3D replay.',
+                          'Neutral anatomy guide. Enable 3D replay in camera options before your set to save poses.',
                           style: _hint,
                         ),
                       _gap,

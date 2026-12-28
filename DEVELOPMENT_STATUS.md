@@ -67,3 +67,7 @@ Four agreeing frames classify side, diagonal or frontal plane using estimated sh
 ### Ghost trainer · partial
 
 Enable Ghost trainer under camera layers. A white marker follows the visible endpoint. The teal arc and reference segment track the projected limb length and change direction at the return phase. Opacity and reference range are adjustable. The guide requires confident tracking, a recognized phase and a resolvable bend direction. It hides for holds, ambiguous straight limbs, glare and overshoot. It is a single joint reference, not a whole-body simulation or a mobility diagnosis. Six ghost and lens tests passed including mirrored geometry. Physical alignment remains unverified.
+
+### Digital twin comparison · sampled poses implemented
+
+Save two opted-in sets of the same exercise. In Digital twin, select a set, choose Compare recordings, choose the other set and select clips independently. Drag each model to rotate. The shared control aligns elapsed fractions and shows separate clip durations, estimated side angles and observed angular spans. Half speed is relative to the longer clip. Intervals above 350 ms blank out between samples. Unusable clips are skipped. Clip length can include setup or pauses. The comparison does not infer improvement or reconstruct missing frames. Nine comparison and twin tests passed, including a 320-pixel-wide synchronized playback test. No raw video is stored.
