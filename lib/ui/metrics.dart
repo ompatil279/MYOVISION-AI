@@ -1,3 +1,4 @@
+import '../vision/cadence.dart';
 import '../vision/twin.dart';
 import 'performance_report.dart';
 import 'coaching.dart';
@@ -228,6 +229,13 @@ Future<void> showMetrics(BuildContext context, Report r) async {
                 "${r['fullReps']} full reps  ·  ${r['partialReps']} partial reps",
               ),
             if (r['coach'] != null) TechniqueReport(r['coach']),
+            if (r['processing'] case final Map timing)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Text(timingText(timing)),
+                ),
+              ),
             if (r['heat'] != null)
               FilledButton.icon(
                 icon: const Icon(Icons.view_in_ar),

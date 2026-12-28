@@ -1,3 +1,4 @@
+import '../vision/cadence.dart';
 import 'ghost.dart';
 import '../vision/view_check.dart';
 import '../data/routine.dart';
@@ -449,6 +450,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         )
         ..['targetUnit'] = planned ? widget.plan[sets].unit : null
         ..['plannedTarget'] = planned ? goal : null
+        ..['processing'] = cadence.report()
         ..['partialReps'] = counter.incomplete
         ..['fullReps'] = counter.reps
         ..['repMetrics'] = counter.details[counter.selected]
@@ -518,6 +520,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   late bool front = widget.journal.front;
   bool canFlip = false;
   final frameClock = Stopwatch()..start();
+  Cadence cadence = Cadence();
   int nextFrame = 0, epoch = 0;
   Future<void>? closing;
   Future<void> flip() async {
@@ -645,7 +648,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
           return;
         }
         nextFrame =
-            frameClock.elapsedMilliseconds + (watch.isRunning ? 30 : 95);
+            frameClock.elapsedMilliseconds + cadence.interval(watch.isRunning);
         final cycle = epoch;
         busy = true;
         try {
@@ -663,9 +666,13 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                             : -offset)) %
                     360;
           final captureMs = frameClock.elapsedMilliseconds;
+          final measuring = watch.isRunning;
           final points = await model.run(frame, rotation);
           if (token == generation && cycle == epoch) {
             setState(() {
+              if (measuring && watch.isRunning) {
+                cadence.add(frameClock.elapsedMilliseconds - captureMs);
+              }
               expiry?.cancel();
               previous =
                   captureMs - lastSample < 200 &&
@@ -841,6 +848,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         coach = Coach(coach.variation);
         performance = Performance();
         watch.reset();
+        cadence = Cadence();
         stability = StabilityEngine();
         loadingModel = LoadEngine(retain: loadingModel.retain);
         widget.journal.plane = false;
@@ -909,6 +917,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
 
   void inspectTracking() {
     pulse(context);
+    final timing = cadence.report();
     final p = pose, load = loadingModel.set;
     showModalBottomSheet<void>(
       context: context,
@@ -934,6 +943,13 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                 'Mint dots indicate at least 75% confidence. Amber indicates 45–74%.',
               ),
               const Divider(height: 30),
+              if (timing != null)
+                Text(timingText(timing))
+              else
+                const Text(
+                  'Processing times appear after eight active frames.',
+                ),
+              const SizedBox(height: 12),
               Text(
                 calibration.ready
                     ? 'Calibrated'

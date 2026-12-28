@@ -71,3 +71,7 @@ Enable Ghost trainer under camera layers. A white marker follows the visible end
 ### Digital twin comparison · sampled poses implemented
 
 Save two opted-in sets of the same exercise. In Digital twin, select a set, choose Compare recordings, choose the other set and select clips independently. Drag each model to rotate. The shared control aligns elapsed fractions and shows separate clip durations, estimated side angles and observed angular spans. Half speed is relative to the longer clip. Intervals above 350 ms blank out between samples. Unusable clips are skipped. Clip length can include setup or pauses. The comparison does not infer improvement or reconstruct missing frames. Nine comparison and twin tests passed, including a 320-pixel-wide synchronized playback test. No raw video is stored.
+
+### Frame scheduling and timing · implemented
+
+The camera still permits one inference at a time. After eight active observations a smoothed worker duration controls the minimum interval between submissions, bounded from 30 to 100 ms. Idle preview stays at 95 ms. Tracking snapshot and saved reports show median and nearest-rank 95th percentile over up to 120 recent completed worker calls. The stale count covers the full set. This includes worker overhead and excludes camera capture and rendering. Ten timing, frame and tracking tests passed with controlled inputs. No real phone latency, thermal or energy claims.
