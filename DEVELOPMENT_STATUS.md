@@ -79,3 +79,7 @@ The camera still permits one inference at a time. After eight active observation
 ### Equipment discovery · manual selection implemented
 
 The library intersects exercise or muscle search with nine equipment choices. Use a card to see its existing motion demonstration, coaching tip and camera recommendation. Selecting gear changes discovery only. Confirm actual resistance separately. This is a curated movement list, not equipment or mass recognition. No object detector is bundled. Four discovery and app navigation tests passed including 320 and 820 widths.
+
+### Offline exercise questions and memory · implemented
+
+Open an exercise under Muscles and tap Ask about this exercise. Six guided questions use the exercise registry, technique rules and equipment table. The review question decrypts at most eight recent reports for the exercise, filters to standard sets with usable observations and surfaces one recurring cue. A cue counts once per set and requires two separate sets. This does not infer cause or successful correction. No free-form chatbot, external provider or new data store. Unit tests cover repeated flags, unsupported variations and unavailable observations.

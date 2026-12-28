@@ -1,3 +1,4 @@
+import 'ask.dart';
 import '../data/gear.dart';
 import 'notes.dart';
 import 'planner.dart';
@@ -644,6 +645,16 @@ class _ShellState extends State<Shell> {
   List<Widget> muscles() => [
     selector(),
     MotionGuide(lift, key: ValueKey(lift)),
+    OutlinedButton.icon(
+      icon: const Icon(Icons.question_answer_outlined),
+      label: const Text("Ask about this exercise"),
+      onPressed: () => showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        useSafeArea: true,
+        builder: (_) => Ask(j, lift),
+      ),
+    ),
     const SizedBox(height: 16),
     panel(
       Column(
