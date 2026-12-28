@@ -55,3 +55,7 @@ Spoken coaching is output only. The debug manifest contains no microphone permis
 ## Final local checks
 
 Flutter 3.50.3 and Dart 3.14.3 on Linux. All 129 tests passed in a single final run of `flutter test --no-pub -j 4 -r expanded`. `dart analyze lib test` reported no issues. These are automated checks only.
+
+## Phase II · 28 December 2026
+
+Audited main at af316c5, including tracking, calibration, counting, replay and tests. No open GitHub issues returned. The [implementation plan](docs/PHASE_II.md) separates planned changes from verified work. Earlier APK and test results above apply to the previous release.
