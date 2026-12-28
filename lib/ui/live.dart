@@ -1,3 +1,4 @@
+import '../vision/view_check.dart';
 import '../data/routine.dart';
 import '../vision/milestones.dart';
 import '../vision/ready_start.dart';
@@ -55,6 +56,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   late ExerciseEngine counter = ExerciseEngine(widget.lift);
   final rest = RestTimer();
   final ready = ReadyStart();
+  final viewCheck = ViewCheck();
   Milestones milestones = Milestones();
   bool announceGoals = true;
   Calibration calibration = Calibration();
@@ -518,6 +520,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     expiry?.cancel();
     lostSince = null;
     previous = null;
+    viewCheck.reset();
     pose = null;
     if (camera != null) closing = camera!.dispose();
     camera = null;
@@ -629,6 +632,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                 if (mounted && token == generation && cycle == epoch) {
                   setState(() {
                     ready.reset();
+                    viewCheck.reset();
                     pose = null;
                     previous = null;
                     counter.interrupt();
@@ -641,6 +645,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
               });
               if (frameClock.elapsedMilliseconds - captureMs > 300) {
                 ready.reset();
+                viewCheck.reset();
                 pose = null;
                 counter.interrupt();
                 stability.gap();
@@ -654,6 +659,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                   (lastRotation != rotation ||
                       previousAspect != points.aspect)) {
                 ready.reset();
+                viewCheck.reset();
                 calibration.baseline = null;
                 calibration.samples.clear();
                 widget.journal.plane = false;
@@ -662,6 +668,17 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                 stability.gap();
                 clearCue();
                 counter.interrupt();
+              }
+              viewCheck.observe(points, captureMs);
+              final suggestion = viewCheck.advice(counter.selected);
+              if (ready.armed &&
+                  suggestion != null &&
+                  points.guidance == 'Body in view' &&
+                  (ready.remaining ?? ready.seconds) >= 5 &&
+                  captureMs >= nextPrompt &&
+                  ready.seconds >= 5) {
+                nextPrompt = captureMs + 15000;
+                unawaited(voice.say(suggestion.split(".").first));
               }
               lastRotation = rotation;
               previousAspect = points.aspect;
@@ -1241,6 +1258,8 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                 ? pose!.guidance
                 : pose != null && pose!.lighting != 'Light OK'
                 ? pose!.lighting
+                : guides && !active && viewCheck.current != null
+                ? 'Estimated view · ${viewCheck.current} · ${viewCheck.advice(counter.selected) ?? view}'
                 : guides && active && stability.flagged.isNotEmpty
                 ? stability.status
                 : active && counter.manual == null

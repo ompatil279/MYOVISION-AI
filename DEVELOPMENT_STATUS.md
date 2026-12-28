@@ -59,3 +59,7 @@ Flutter 3.50.3 and Dart 3.14.3 on Linux. All 129 tests passed in a single final 
 ## Phase II · 28 December 2026
 
 Audited main at af316c5, including tracking, calibration, counting, replay and tests. No open GitHub issues returned. The [implementation plan](docs/PHASE_II.md) separates planned changes from verified work. Earlier APK and test results above apply to the previous release.
+
+### Camera view check · implemented
+
+Four agreeing frames classify side, diagonal or frontal plane using estimated shoulder and hip depth relative to image-plane spread. Frontal plane includes facing away. Labels reset on glare, occlusion, disagreement, rotation and gaps. The suggestion uses the exercise setup text and can speak during a start delay of at least five seconds. Uncertain view estimates are withheld. Existing single-side counting stays available. Ten synthetic view, countdown and tracking tests passed. Angle boundaries and voice timing remain unverified on phones.
