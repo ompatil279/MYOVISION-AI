@@ -63,3 +63,14 @@ APK SHA-256 `259f6f45c86998e51c89b8722dfa8edbb27bb45cd45459c0b720c68960729c3a`
 The local debug APK uses Flutter code at 9f9d056 and the native Android host from c7cf6f7. The signature matches the earlier Phase III debug build but differs from the Phone Test CI APK. Do not uninstall a build with important history. Use a separate clean device to test when signatures differ. Alignment, Android signatures, permissions, model files and non-signature payloads were checked. The additional verifier excludes three named signing files from ZIP inventory comparison. The Flutter suite passed 172 tests, Dart analysis was clean and three Python build-script tests passed. No phone, speech, file-picker or iOS device verification is implied.
 
 APK SHA-256 `bd796bc4670638935968053432a6decb322ed22e6f10ed8a70ae8e9bd60c648c`
+
+## Planner debug build
+
+1. Schedule a draft with two sets of the same lift and different targets. Set the first rest to 90 seconds. Start it from Home and check the inter-set countdown. Check an older saved routine uses the session default.
+2. Save one attempt under the first target. Check the calendar counts it as logged but short. Copy unlogged sets and confirm only the second remains. Comparisons estimate matches by local day and exercise in time order. A separate workout on that day can count toward the plan.
+3. Use Week by week to navigate across a month boundary. Confirm future targets stay outside the due totals.
+4. Edit the draft and choose Replace with draft from one upcoming date. Cancel first, then confirm. Check the next scheduled date and workout history after reopening.
+
+Flutter assembly at 9d4dedb uses the existing Phone Test native host. Local package verification covered alignment, signatures, permissions, models and a 183-entry ZIP inventory with payload comparison. The debug certificate matches Tempo and differs from the Phone Test CI build. Keep existing data intact by testing on a separate phone if signatures conflict. These are manual checks pending on real devices.
+
+APK SHA-256 `94b9fdcd0f99afcda60d648ee0d490676832c974db9be30b4606712130bd9686`
