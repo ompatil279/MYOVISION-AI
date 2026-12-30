@@ -127,3 +127,5 @@ Frame deadlines • Reuse the current wakeup instead of allocating two timers pe
 Accessibility • Initial full run exposed four layout failures after adding coach settings. Restored Appearance to the top, allowed an expanded variable-height caption selector and added explicit scrolling to the new controls. All five layout cases passed in both themes, including 2× text and landscape.
 
 Regression • All 160 Flutter tests passed and dart analyze lib test reported no issues. Separate screenshot harness passed with 10 rendered PNGs and 61 synthetic playback frames. SQLite preferences tested with TestVault. No physical-device results implied.
+
+Validation report • See [Phase III coverage, measurement definitions and phone checklist](docs/PHASE_III.md). Partial features and native validation gaps remain open.
