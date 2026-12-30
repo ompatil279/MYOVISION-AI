@@ -23,6 +23,31 @@ class Journal extends ChangeNotifier {
   ThemeMode theme = ThemeMode.system;
   bool front = false;
   List<Entry> entries = [];
+  static const homeModules = [
+    'Routine',
+    'Favourites',
+    'Weekly view',
+    'Last exercise',
+    'Explore',
+    'Recent sets',
+  ];
+  List<String> modules = homeModules;
+  Set<Lift> favourites = const {};
+  Future<void> saveModules(Iterable<String> items) async {
+    final selected = items.where(homeModules.contains).toSet().toList();
+    await _write({'layout': selected.join('|')});
+    modules = List.unmodifiable(selected);
+    notifyListeners();
+  }
+
+  Future<void> toggleFavourite(Lift l) async {
+    final next = {...favourites};
+    if (!next.remove(l)) next.add(l);
+    await _write({'favourites': next.map((e) => e.name).join('|')});
+    favourites = Set.unmodifiable(next);
+    notifyListeners();
+  }
+
   List<PlannedSet> routine = const [];
   Future<void> saveRoutine(List<PlannedSet> steps) async {
     final copy = List<PlannedSet>.unmodifiable(steps);
@@ -195,6 +220,15 @@ class Journal extends ChangeNotifier {
         final k = row['key'] as String;
         p[k] = await vault.open('pref/$k', row['value']);
       }
+      if (p['layout'] != null) {
+        j.modules = p['layout']!
+            .split('|')
+            .where(homeModules.contains)
+            .toSet()
+            .toList();
+      }
+      final keys = (p['favourites'] ?? '').split('|');
+      j.favourites = Lift.values.where((l) => keys.contains(l.name)).toSet();
       j.routine = PlannedSet.decode(p['routine']);
       if (p['twin'] != null) j.twin = Twin.read(jsonDecode(p['twin']!));
       j.setup =

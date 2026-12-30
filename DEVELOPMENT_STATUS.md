@@ -97,3 +97,5 @@ The [Phase III plan](PHASE_III_PLAN.md) records the audited branch relationship,
 Tracking recovery integrated from a857b91. The decoder rejects malformed buffers, bad geometry and nonfinite coordinates before downstream use. All 143 tests passed with this integration and analysis was clean. Physical re-acquisition remains unverified.
 
 Design foundation implemented with high-contrast surfaces, tabular headline numerals and wrapping selectors. Six layout tests passed including 2× text and reduced motion. No device contrast certification.
+
+Home customization and library pins implemented. Choose Customize home to hide or move sections. The previous set and best count come from saved entries across load and variation conditions. Primary groups reflect recent exercise categories. Nine persistence, navigation and layout tests passed.

@@ -1,3 +1,5 @@
+import 'dashboard.dart';
+import '../data/recap.dart' show bestSets;
 import 'ask.dart';
 import '../data/gear.dart';
 import 'notes.dart';
@@ -474,23 +476,11 @@ class _ShellState extends State<Shell> {
               ],
             ),
           );
-    return [
-      LayoutBuilder(
-        builder: (ctx, b) => b.maxWidth >= 730
-            ? Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(children: [launch, if (first) manual()]),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(child: week),
-                ],
-              )
-            : Column(children: [launch, if (first) manual(), week]),
-      ),
-      if (!first) manual(),
-      panel(
+    final last = j.entries.firstOrNull;
+    final best = last == null ? null : bestSets(j.entries)[last.lift];
+    String amount(Entry e) => e.lift.timed ? '${e.seconds}s' : '${e.reps} reps';
+    final sections = <String, Widget>{
+      'Routine': panel(
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.playlist_add_check_circle_outlined),
@@ -510,7 +500,55 @@ class _ShellState extends State<Shell> {
           },
         ),
       ),
-      AdaptiveCards(
+
+      'Weekly view': week,
+      if (j.favourites.isNotEmpty)
+        'Favourites': panel(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              headline('Favourites'),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final item in j.favourites)
+                    ActionChip(
+                      avatar: const Icon(Icons.play_arrow),
+                      label: Text(item.title),
+                      onPressed: () => live(item),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      if (last != null)
+        'Last exercise': panel(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('LAST SET'),
+              headline(last.lift.title),
+              Text(
+                '${amount(last)} · ${clock(last.seconds)}${best == null ? "" : " · Best count: ${amount(best)}"}',
+              ),
+              if (recent.isNotEmpty)
+                Text(
+                  'Last 7 days · ${recent.where((e) => e.reps > 0 || e.lift.timed && e.seconds > 0).map((e) => e.lift.primary).toSet().join(" · ")}',
+                ),
+              TextButton(
+                onPressed: () => showModalBottomSheet<void>(
+                  context: context,
+                  useSafeArea: true,
+                  isScrollControlled: true,
+                  builder: (_) => Ask(j, last.lift),
+                ),
+                child: const Text('Review technique'),
+              ),
+            ],
+          ),
+        ),
+      'Explore': AdaptiveCards(
         [
           shortcut(
             'Digital twin',
@@ -531,8 +569,25 @@ class _ShellState extends State<Shell> {
         minimum: 130,
         limit: 2,
       ),
-      const SizedBox(height: 14),
-      if (!first) ...[headline('Recent sets'), records(j.entries.take(3))],
+
+      if (!first)
+        'Recent sets': Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [headline('Recent sets'), records(j.entries.take(3))],
+        ),
+    };
+    return [
+      launch,
+      manual(),
+      if (first) week,
+      for (final name in j.modules)
+        if (sections.containsKey(name) && !(first && name == 'Weekly view'))
+          sections[name]!,
+      TextButton.icon(
+        onPressed: () => editDashboard(context, j),
+        icon: const Icon(Icons.tune),
+        label: const Text('Customize home'),
+      ),
     ];
   }
 
@@ -594,15 +649,27 @@ class _ShellState extends State<Shell> {
               padding: const EdgeInsets.all(10),
               child: ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: CircleAvatar(
-                  backgroundColor: colors.primary.withAlpha(22),
-                  foregroundColor: colors.primary,
-                  child: Icon(switch (x.metric) {
-                    Metric.knee || Metric.hip => Icons.directions_walk_rounded,
-                    Metric.hold => Icons.timer_outlined,
-                    Metric.shoulder => Icons.accessibility_new_rounded,
-                    _ => Icons.fitness_center_rounded,
-                  }),
+                leading: IconButton(
+                  tooltip: j.favourites.contains(x)
+                      ? 'Unpin ${x.title}'
+                      : 'Pin ${x.title}',
+                  icon: Icon(
+                    j.favourites.contains(x) ? Icons.star : Icons.star_outline,
+                    color: colors.primary,
+                  ),
+                  onPressed: () async {
+                    try {
+                      await j.toggleFavourite(x);
+                    } catch (_) {
+                      if (mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Could not update favourites.'),
+                          ),
+                        );
+                      }
+                    }
+                  },
                 ),
                 title: Text(x.title),
                 subtitle: Text('${x.primary} · ${x.secondary}\n${x.view}'),
