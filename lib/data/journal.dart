@@ -48,6 +48,14 @@ class Journal extends ChangeNotifier {
     notifyListeners();
   }
 
+  Schedule schedule = const {};
+  Future<void> scheduleDays(Schedule next) async {
+    final encoded = CalendarPlan.encode(next);
+    await _write({'calendar': encoded});
+    schedule = CalendarPlan.read(encoded);
+    notifyListeners();
+  }
+
   List<PlannedSet> routine = const [];
   Future<void> saveRoutine(List<PlannedSet> steps) async {
     final copy = List<PlannedSet>.unmodifiable(steps);
@@ -229,6 +237,7 @@ class Journal extends ChangeNotifier {
       }
       final keys = (p['favourites'] ?? '').split('|');
       j.favourites = Lift.values.where((l) => keys.contains(l.name)).toSet();
+      j.schedule = CalendarPlan.read(p['calendar']);
       j.pending = Checkpoint.read(p['checkpoint']);
       j.routine = PlannedSet.decode(p['routine']);
       if (p['twin'] != null) j.twin = Twin.read(jsonDecode(p['twin']!));

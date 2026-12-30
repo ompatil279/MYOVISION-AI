@@ -1,0 +1,133 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../data/journal.dart';
+import '../data/routine.dart';
+import 'design.dart';
+
+class ProgramCalendar extends StatefulWidget {
+  const ProgramCalendar(this.j, this.draft, {super.key});
+  final Journal j;
+  final List<PlannedSet> draft;
+  @override
+  State<ProgramCalendar> createState() => _ProgramState();
+}
+
+class _ProgramState extends State<ProgramCalendar> {
+  int period = 0;
+  bool busy = false;
+  Future<void> update({DateTime? from, bool remove = false}) async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      final now = DateTime.now();
+      final target = remove
+          ? null
+          : await showDatePicker(
+              context: context,
+              firstDate: DateUtils.dateOnly(now),
+              lastDate: DateTime(now.year + 2, now.month, now.day),
+            );
+      if (!mounted || (!remove && target == null)) return;
+      final days = widget.j.schedule;
+      final next = remove
+          ? ({...days}..remove(from))
+          : CalendarPlan.add(
+              days,
+              target!,
+              from == null ? widget.draft : days[from]!,
+              from == null ? [1, 2, 4, 8][period] : 1,
+              move: from,
+            );
+      await widget.j.scheduleDays(next);
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              e is StateError
+                  ? 'A date is taken. Choose another start day.'
+                  : 'Cannot save. Check storage or the 104-day limit.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final days = widget.j.schedule;
+    final dates = days.keys.toList()..sort();
+    return Scaffold(
+      appBar: AppBar(title: const Text('Training calendar')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(
+              'Weekly repeat',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const Text(
+              'Pick the first date for a copy of your draft. Leave rest days open. Tap a session or template to copy it into the editor.',
+            ),
+            ModeStrip(
+              const ['Once', '2 weeks', '4 weeks', '8 weeks'],
+              period,
+              (n) => setState(() => period = n),
+            ),
+            FilledButton.icon(
+              onPressed: busy || widget.draft.isEmpty ? null : () => update(),
+              icon: const Icon(Icons.calendar_month),
+              label: Text(
+                widget.draft.isEmpty ? 'Add a set first' : 'Schedule draft',
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text('Templates', style: Theme.of(context).textTheme.titleLarge),
+            const Text(
+              'Edit sample targets and confirm equipment before training.',
+            ),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final t in CalendarPlan.templates.entries)
+                  ActionChip(
+                    label: Text(t.key),
+                    onPressed: busy
+                        ? null
+                        : () => Navigator.pop(context, [
+                            for (final l in t.value)
+                              PlannedSet(l, l.timed ? 15 : 6),
+                          ]),
+                  ),
+              ],
+            ),
+            const Divider(),
+            if (dates.isEmpty) const Text('No sessions scheduled'),
+            for (final day in dates)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                enabled: !busy,
+                title: Text(
+                  MaterialLocalizations.of(context).formatFullDate(day),
+                ),
+                subtitle: Text(days[day]!.map((e) => e.description).join('\n')),
+                onTap: () => Navigator.pop(context, days[day]),
+                trailing: PopupMenuButton<String>(
+                  enabled: !busy,
+                  onSelected: (v) => update(from: day, remove: v == 'Remove'),
+                  itemBuilder: (_) => [
+                    for (final v in ['Move', 'Remove'])
+                      PopupMenuItem(value: v, child: Text(v)),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -1,3 +1,4 @@
+import 'calendar.dart';
 import 'suggest.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -8,14 +9,15 @@ import '../vision/motion.dart';
 import 'live.dart';
 
 class Planner extends StatefulWidget {
-  const Planner(this.journal, {super.key});
+  const Planner(this.journal, {this.initial, super.key});
+  final List<PlannedSet>? initial;
   final Journal journal;
   @override
   State<Planner> createState() => _PlannerState();
 }
 
 class _PlannerState extends State<Planner> {
-  late final steps = widget.journal.routine.toList();
+  late final steps = (widget.initial ?? widget.journal.routine).toList();
   bool saving = false;
   bool get changed =>
       PlannedSet.encode(steps) != PlannedSet.encode(widget.journal.routine);
@@ -193,6 +195,21 @@ class _PlannerState extends State<Planner> {
         appBar: AppBar(
           title: const Text('My routine'),
           actions: [
+            IconButton(
+              tooltip: 'Training calendar',
+              icon: const Icon(Icons.calendar_month),
+              onPressed: saving
+                  ? null
+                  : () async => replaceDraft(
+                      await Navigator.push<List<PlannedSet>>(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              ProgramCalendar(widget.journal, steps),
+                        ),
+                      ),
+                    ),
+            ),
             TextButton(
               onPressed: changed && !saving ? () => save() : null,
               child: const Text('Save'),

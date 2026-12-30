@@ -581,6 +581,18 @@ class _ShellState extends State<Shell> {
     };
     return [
       launch,
+      if (j.schedule[DateUtils.dateOnly(DateTime.now())] case final today?)
+        ListTile(
+          leading: const Icon(Icons.calendar_month),
+          title: const Text('Scheduled today'),
+          subtitle: Text(
+            '${today.length} sets · ${today.first.lift.title} first',
+          ),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => Planner(j, initial: today)),
+          ),
+        ),
       if (j.pending case final c?)
         panel(
           ListTile(
