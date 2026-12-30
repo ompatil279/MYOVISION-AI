@@ -26,12 +26,21 @@ void main() {
       ))!;
       addTearDown(j.db.close);
       await t.pumpWidget(MaterialApp(home: Lab(j)));
-      await t.ensureVisible(find.text('Practise 3 reps'));
+      for (final choice in ['Timing', '2s down', '2s', '1s down']) {
+        await t.tap(find.text(choice));
+        await t.pump();
+      }
+      await t.scrollUntilVisible(
+        find.text('Practise 3 reps'),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
       await t.pump();
       await t.tap(find.text('Practise 3 reps'));
       await t.pump();
       await t.pump(const Duration(milliseconds: 500));
       expect(t.widget<Live>(find.byType(Live)).practice, isTrue);
+      expect(t.widget<Live>(find.byType(Live)).loweringSeconds, 1);
       expect(find.text('Review'), findsOneWidget);
       expect(j.entries, isEmpty);
       await t.pumpWidget(const SizedBox());

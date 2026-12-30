@@ -54,12 +54,13 @@ class Live extends StatefulWidget {
     this.practice = false,
     this.phoneTest = false,
     this.tempoSeconds = 0,
+    this.loweringSeconds = 0,
     this.checkpoint,
   });
   final List<PlannedSet> plan;
   final bool practice;
   final bool phoneTest;
-  final int tempoSeconds;
+  final int tempoSeconds, loweringSeconds;
   final Checkpoint? checkpoint;
 
   final Journal journal;
@@ -108,6 +109,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   int? lostSince;
   int nextPrompt = 0;
   late int tempo = widget.tempoSeconds;
+  late int lowering = widget.loweringSeconds;
   int paceUntil = 0;
   String? paceLabel;
   String? checkPace(int ms, int setMs) {
@@ -125,10 +127,9 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     if (row == null || row['end'] != setMs || row['rep'] != counter.reps) {
       return null;
     }
-    final pace = paceFor(row, tempo);
+    final pace = tempoCue(row, tempo, lowering);
     if (pace == null) return null;
-    paceLabel =
-        '${pace.label} · ${(row["ms"] / 1000).toStringAsFixed(1)} / $tempo s';
+    paceLabel = pace.label;
     paceUntil = ms + 2000;
     final speak =
         ms >= nextPrompt &&
@@ -138,7 +139,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         (goal == 0 || counter.reps < goal);
     if (speak) {
       nextPrompt = ms + 6500;
-      unawaited(voice.say(pace.tip));
+      unawaited(voice.say(pace.speech));
     }
     return guides || speak ? paceLabel : null;
   }
@@ -172,7 +173,10 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                       ModeStrip(
                         [for (final t in tempos) t == 0 ? 'Off' : '${t}s'],
                         tempos.indexOf(tempo),
-                        (i) => change(() => tempo = tempos[i]),
+                        (i) => change(() {
+                          tempo = tempos[i];
+                          if (lowering >= tempo) lowering = 0;
+                        }),
                       )
                     else
                       Text(
@@ -180,6 +184,22 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                             ? 'Tempo off · set before starting'
                             : '$tempo s target · locked during set',
                       ),
+                    if (tempo > 0) ...[
+                      if (watch.elapsed == Duration.zero &&
+                          !watch.isRunning &&
+                          !ready.armed) ...[
+                        const Text('Lowering within each rep · ±15%'),
+                        ModeStrip(
+                          ['Off', for (int i = 1; i < tempo; i++) '${i}s down'],
+                          lowering,
+                          (i) => change(() => lowering = i),
+                        ),
+                      ],
+                      if (lowering > 0)
+                        Text(
+                          'Aim for $lowering s lowering within $tempo s total. Estimated from joint motion.',
+                        ),
+                    ],
                     const Text(
                       'Includes pauses. Skips partial reps and uncertain tracking.',
                     ),
@@ -585,6 +605,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         ..['plannedTarget'] = planned ? goal : null
         ..['processing'] = cadence.report()
         ..['tempoSeconds'] = counter.selected?.timed == true ? 0 : tempo
+        ..['loweringSeconds'] = counter.selected?.timed == true ? 0 : lowering
         ..['partialReps'] = counter.incomplete
         ..['fullReps'] = counter.reps
         ..['eventVersion'] = 1

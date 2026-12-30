@@ -37,3 +37,42 @@ String? paceSummary(Iterable<Map> events, int target) {
   final on = assessed.where((p) => p == Pace.matched).length;
   return 'Tempo · $on/${assessed.length} tracked full reps within 15% of $target s';
 }
+
+/// Phase estimates include pauses and use the turning point of the joint angle.
+Pace? loweringPace(Map event, int total, int lowering) {
+  if (lowering < 1 || lowering >= total || paceFor(event, total) == null) {
+    return null;
+  }
+  final down = event['eccMs'], up = event['conMs'];
+  if (down is! int ||
+      up is! int ||
+      down <= 0 ||
+      up <= 0 ||
+      down + up != event['ms']) {
+    return null;
+  }
+  final delta = down - 1000 * lowering;
+  if (delta.abs() <= 150 * lowering) return Pace.matched;
+  return delta < 0 ? Pace.faster : Pace.slower;
+}
+
+({String label, String speech})? tempoCue(Map event, int total, int lowering) {
+  final whole = paceFor(event, total);
+  if (whole == null) return null;
+  final down = loweringPace(event, total, lowering);
+  if (down != null && down != Pace.matched) {
+    final fast = down == Pace.faster;
+    return (
+      label:
+          'Lowering · ${(event["eccMs"] / 1000).toStringAsFixed(1)} / $lowering s',
+      speech: fast
+          ? 'Lower more slowly.'
+          : 'Longer lowering phase. Keep control.',
+    );
+  }
+  return (
+    label:
+        '${whole.label} · ${(event["ms"] / 1000).toStringAsFixed(1)} / $total s',
+    speech: whole.tip,
+  );
+}

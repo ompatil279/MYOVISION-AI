@@ -19,7 +19,7 @@ class Lab extends StatefulWidget {
 class _LabState extends State<Lab> {
   late Lift lift = widget.j.entries.firstOrNull?.lift ?? Lift.squat;
   late Future<String> prior = recall(widget.j, lift);
-  int drill = 0, pace = 3;
+  int drill = 0, pace = 3, lowering = 0;
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Movement Lab')),
@@ -53,7 +53,16 @@ class _LabState extends State<Lab> {
             ModeStrip(
               [for (final t in tempos.skip(1)) '${t}s'],
               pace - 2,
-              (i) => setState(() => pace = i + 2),
+              (i) => setState(() {
+                pace = i + 2;
+                if (lowering >= pace) lowering = 0;
+              }),
+            ),
+            const Text('Lowering within each rep · optional'),
+            ModeStrip(
+              ['Off', for (int i = 1; i < pace; i++) '${i}s down'],
+              lowering,
+              (i) => setState(() => lowering = i),
             ),
           ],
           TrainingSurface(
@@ -94,6 +103,7 @@ class _LabState extends State<Lab> {
                   widget.j,
                   lift,
                   practice: true,
+                  loweringSeconds: drill == 3 && !lift.timed ? lowering : 0,
                   tempoSeconds: drill == 3 && !lift.timed ? pace : 0,
                 ),
               ),
