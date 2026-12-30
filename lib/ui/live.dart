@@ -1,3 +1,4 @@
+import 'phone_test.dart';
 import '../vision/deadline.dart';
 import '../vision/cadence.dart';
 import 'ghost.dart';
@@ -50,10 +51,12 @@ class Live extends StatefulWidget {
     super.key,
     this.plan = const [],
     this.practice = false,
+    this.phoneTest = false,
     this.checkpoint,
   });
   final List<PlannedSet> plan;
   final bool practice;
+  final bool phoneTest;
   final Checkpoint? checkpoint;
 
   final Journal journal;
@@ -557,7 +560,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   int sets = 0;
   bool get planned => widget.plan.isNotEmpty;
   final achieved = <int>[];
-  bool get complete => planned && sets >= widget.plan.length;
+  bool get complete => trial != null || (planned && sets >= widget.plan.length);
   void loadStep() {
     final step = widget.plan[sets];
     counter = ExerciseEngine(step.lift);
@@ -588,6 +591,9 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   bool canFlip = false;
   final frameClock = Stopwatch()..start();
   Cadence cadence = Cadence();
+  late final Trial? trial = widget.phoneTest && widget.practice
+      ? Trial()
+      : null;
   int nextFrame = 0, epoch = 0;
   Future<void>? closing;
   Future<void> flip() async {
@@ -621,7 +627,11 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     }
     if (planned) loadStep();
     if (widget.practice) {
-      goal = widget.lift!.timed ? 10 : 3;
+      goal = trial != null
+          ? 0
+          : widget.lift!.timed
+          ? 10
+          : 3;
       ready.seconds = 3;
       switchMode(2);
     }
@@ -759,7 +769,14 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
           if (token == generation && cycle == epoch) {
             setState(() {
               if (measuring && watch.isRunning) {
-                cadence.add(frameClock.elapsedMilliseconds - captureMs);
+                final elapsed = frameClock.elapsedMilliseconds - captureMs;
+                cadence.add(elapsed);
+                trial?.observe(
+                  latency: elapsed,
+                  torso: points.visible,
+                  front: front,
+                  rotation: rotation,
+                );
               }
               previous =
                   captureMs - lastSample < 200 &&
@@ -915,6 +932,9 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     setState(() => saving = true);
     try {
       savedReport = snapshot();
+      if (trial != null) {
+        savedReport!["observedSeconds"] = seconds;
+      }
       if (!widget.practice) {
         await widget.journal.save(
           (
@@ -1119,6 +1139,8 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (trial != null && savedReport != null)
+                    TrialReview(trial!, widget.lift!, savedReport!),
                   if (planned) ...[
                     Text(
                       complete

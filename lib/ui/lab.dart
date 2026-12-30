@@ -84,6 +84,20 @@ class _LabState extends State<Lab> {
             icon: const Icon(Icons.center_focus_strong),
             label: Text(lift.timed ? 'Practise 10 seconds' : 'Practise 3 reps'),
           ),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) =>
+                    Live(widget.j, lift, practice: true, phoneTest: true),
+              ),
+            ),
+            icon: const Icon(Icons.phonelink_setup),
+            label: const Text('Phone test'),
+          ),
+          const Text(
+            'Phone test runs until Review. Keep one view and count independently. Results stay on the review screen.',
+          ),
           const SizedBox(height: 10),
           const Text(
             'Start when ready. You can end early. The camera uses a clear-view countdown. Review your report before leaving.',
