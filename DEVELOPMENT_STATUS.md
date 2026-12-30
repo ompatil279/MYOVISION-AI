@@ -93,3 +93,5 @@ MYOVISION-Phase-II-debug.apk SHA-256 `0af6b2aede31ab6c64bec2f12c15ff3d3c3a569fdc
 ## Phase III · 30 December 2026
 
 The [Phase III plan](PHASE_III_PLAN.md) records the audited branch relationship, architecture and acceptance gates. Implementation will be tracked below.
+
+Tracking recovery integrated from a857b91. The decoder rejects malformed buffers, bad geometry and nonfinite coordinates before downstream use. All 143 tests passed with this integration and analysis was clean. Physical re-acquisition remains unverified.

@@ -58,6 +58,58 @@ void main() {
     raw[58] = raw[63] = -8;
     expect(decode(80).visible, isFalse);
   });
+  test('malformed buffers clear the previous pose and crop', () {
+    expect(decode(0).visible, isTrue);
+    expect(tracker.crop, isNotNull);
+    final lost = tracker.decode(
+      raw.sublist(0, 171),
+      world,
+      1,
+      full,
+      .75,
+      120,
+      40,
+    );
+    expect(lost.visible, isFalse);
+    expect(tracker.previous, isNull);
+    expect(tracker.crop, isNull);
+    raw[55] = 132;
+    expect(decode(80).joints[11].x, 132 / 256);
+    expect(
+      tracker.decode(raw, world.sublist(0, 98), 1, full, .75, 120, 120).visible,
+      isFalse,
+    );
+  });
+  test('invalid geometry and presence are rejected', () {
+    for (final aspect in [0.0, -1.0, double.nan, double.infinity]) {
+      expect(
+        tracker.decode(raw, world, 1, full, aspect, 120, 0).visible,
+        isFalse,
+      );
+    }
+    expect(decode(40, presence: 1.1).visible, isFalse);
+    expect(decode(80, presence: double.nan).visible, isFalse);
+    expect(
+      decode(120, roi: (x: .5, y: .5, size: 0.0, tilt: 0.0)).visible,
+      isFalse,
+    );
+  });
+  test('nonfinite landmarks are hidden with finite fallback coordinates', () {
+    raw[55] = double.nan;
+    world[39] = double.infinity;
+    final p = decode(0);
+    expect(p.visible, isTrue);
+    for (final i in [11, 13]) {
+      final j = p.joints[i];
+      expect(p.seen(i), isFalse);
+      expect([j.x, j.y, j.wx, j.wy, j.wz].every((v) => v.isFinite), isTrue);
+    }
+    expect(p.movement.every((v) => v.isFinite), isTrue);
+  });
+  test('malformed detector output falls back to full crop', () {
+    expect(locate([]), full);
+    expect(locate(List.filled(51, double.nan)), full);
+  });
   test('brightness prompts', () {
     expect(Tracking([], 1, 25).lighting, contains('dark'));
     expect(Tracking([], 1, 120).lighting, 'Light OK');

@@ -15,6 +15,7 @@ const full = (x: .5, y: .5, size: 1.0, tilt: 0.0);
 double sigmoid(double v) => 1 / (1 + exp(-v));
 
 Crop locate(List<double> p) {
+  if (p.length < 51 || p.any((v) => !v.isFinite)) return full;
   if ([5, 6, 11, 12].any((i) => p[3 * i + 2] < .22)) return full;
   double mid(int i, int k) => (p[3 * i + k] + p[3 * i + 3 + k]) / 2;
   final x = mid(11, 1), y = mid(11, 0), dx = mid(5, 1) - x, dy = mid(5, 0) - y;
@@ -127,7 +128,18 @@ class Tracker {
   ) {
     final old = previous, dt = ms - last;
     last = ms;
-    if (presence < .55 || !presence.isFinite) {
+    if (raw.length < 172 ||
+        world.length < 99 ||
+        !aspect.isFinite ||
+        aspect <= 0 ||
+        !roi.x.isFinite ||
+        !roi.y.isFinite ||
+        !roi.size.isFinite ||
+        roi.size <= 0 ||
+        !roi.tilt.isFinite ||
+        !presence.isFinite ||
+        presence < .55 ||
+        presence > 1) {
       clear();
       return Tracking([], aspect, light);
     }
@@ -151,6 +163,13 @@ class Tracker {
             (x - .5).abs() > .5 * min(1, aspect) ||
             (y - .5).abs() > .5 * min(1, 1 / aspect)) {
           score = 0;
+        }
+        if (!x.isFinite ||
+            !y.isFinite ||
+            !wx.isFinite ||
+            !wy.isFinite ||
+            !wz.isFinite) {
+          return (x: .5, y: .5, wx: 0.0, wy: 0.0, wz: 0.0, score: 0.0);
         }
         final a = old?.joints[i];
         if (a == null ||
