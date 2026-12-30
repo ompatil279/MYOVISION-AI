@@ -45,3 +45,11 @@ python -m unittest scripts.test_ios_smoke
 | Trial | Device / build | Exercise and lens | Observer full / partial | App full / partial | Coverage | p50 / p95 ms | Duration | Battery start / end | Peak OS state |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | No physical trials yet | — | — | — | — | — | — | — | — | — |
+
+## Native CI evidence for c7cf6f7
+
+[Run 52758305197](https://github.com/ompatil279/MYOVISION-AI/actions/runs/52758305197) passed the Android, iOS simulator and API jobs. The iOS 26.5 simulator log confirms Runner.app compilation, installation, launch and survival of the same process for ten seconds. No real iPhone, signing or camera access was tested. A separate run for c6ea780 built Runner.app but exceeded the 240-second simulator boot wait. A follow-up raises only the boot wait to 600 seconds. Two Python tests cover simulator selection and the mocked launch sequence. The successful run used the original timeout.
+
+The Android debug APK from artifact 18243787611 contains the Phone test UI and native device channel. Verified the downloaded ZIP against GitHub's artifact digest and checked the APK signature, 16 KiB alignment, permissions, archive and bundled models. Debug signing differs from Phase III. Use a clean test device to avoid removing history.
+
+APK SHA-256 `259f6f45c86998e51c89b8722dfa8edbb27bb45cd45459c0b720c68960729c3a`

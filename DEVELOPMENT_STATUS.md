@@ -139,3 +139,5 @@ Phone test • Manual exercise selection, no automatic target, processed-frame c
 Device telemetry • Android and iOS adapters sample only during Phone test. Battery drop is suppressed for short, charging, incomplete or rising readings. Thermal categories are platform-specific. 164 Flutter tests passed with clean analysis including simulated channel errors. Native CI and unplugged phone measurements are separate gates.
 
 [Validation evidence](docs/DEVICE_VALIDATION.md) • Real photograph, synthetic camera buffers, two bundled models and eight format/rotation cases passed. Mean displacement 5.97–7.97 px against one upstream software fixture. Blank frame and recovery passed. No physical accuracy or battery claim.
+
+Native CI • [c7cf6f7 run](https://github.com/ompatil279/MYOVISION-AI/actions/runs/52758305197) passed Android build and iOS 26.5 simulator build, install, launch and ten-second process check. Verified the Android debug artifact and native channel. Separate simulator boot timeout on c6ea780 led to a 600-second boot allowance. Two Python script tests passed. Physical measurements and signed iPhone testing remain open.

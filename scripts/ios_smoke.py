@@ -6,9 +6,9 @@ import time
 from pathlib import Path
 
 
-def sim(*args):
+def sim(*args, timeout=240):
     return subprocess.check_output(
-        ["xcrun", "simctl", *args], text=True, timeout=240
+        ["xcrun", "simctl", *args], text=True, timeout=timeout
     ).strip()
 
 
@@ -35,7 +35,7 @@ def smoke(app):
     print("Simulator iOS", version, bundle, flush=True)
     if not running:
         sim("boot", device)
-    sim("bootstatus", device, "-b")
+    sim("bootstatus", device, "-b", timeout=600)
     sim("install", device, str(app))
     print("Installed", sim("get_app_container", device, bundle, "app"), flush=True)
     pid = int(sim("launch", "--terminate-running-process", device, bundle).split(":")[-1])
