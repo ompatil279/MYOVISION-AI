@@ -1,3 +1,4 @@
+import 'lab.dart';
 import 'dashboard.dart';
 import '../data/recap.dart' show bestSets;
 import 'ask.dart';
@@ -578,6 +579,12 @@ class _ShellState extends State<Shell> {
     };
     return [
       launch,
+      OutlinedButton.icon(
+        icon: const Icon(Icons.center_focus_strong),
+        label: const Text('Movement Lab'),
+        onPressed: () =>
+            Navigator.push(context, MaterialPageRoute(builder: (_) => Lab(j))),
+      ),
       manual(),
       if (first) week,
       for (final name in j.modules)

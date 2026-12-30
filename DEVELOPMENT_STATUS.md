@@ -105,3 +105,5 @@ Focus, Anatomy and Technical presets are available in camera layers. Focus expan
 Rep event v1 stores accepted attempts, side, elapsed times, minimum landmark quality, variation and coach-issued cues. The angular extreme estimates the phase split, with any hold included. Unreliable extrema and phase splits are omitted. Superseded partials are removed. No new frame storage. Twenty-nine event, recognition and lens tests passed.
 
 Movement reports include an interactive v1 timeline, cue list, duration bars, first and last full rep comparison and direct replay for retained full clips. Legacy reports remain unchanged. Eight event, timeline and analytics tests passed.
+
+Lab uses the existing demonstration, coach, clear-view countdown and technical overlay for three reps or ten hold seconds. Review skips journal writes, recording and records. Drill selection changes the pre-practice guidance, not the underlying detection rules. Four navigation tests passed using a camera stub. Practice completion with real frames remains unverified.

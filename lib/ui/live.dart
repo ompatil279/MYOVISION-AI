@@ -43,8 +43,15 @@ String cameraError(String code) => switch (code) {
 String clock(int s) => '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
 
 class Live extends StatefulWidget {
-  const Live(this.journal, this.lift, {super.key, this.plan = const []});
+  const Live(
+    this.journal,
+    this.lift, {
+    super.key,
+    this.plan = const [],
+    this.practice = false,
+  });
   final List<PlannedSet> plan;
+  final bool practice;
   final Journal journal;
   final Lift? lift;
   @override
@@ -106,20 +113,22 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  SwitchListTile(
-                    title: const Text('Save 3D replay for this workout'),
-                    subtitle: const Text(
-                      'Opt in before starting. Saves sampled poses and estimated bands locally with each set until deleted. No camera video or audio. Resets when you leave the workout.',
+                  if (!widget.practice)
+                    SwitchListTile(
+                      title: const Text('Save 3D replay for this workout'),
+                      subtitle: const Text(
+                        'Opt in before starting. Saves sampled poses and estimated bands locally with each set until deleted. No camera video or audio. Resets when you leave the workout.',
+                      ),
+                      value: loadingModel.retain,
+                      onChanged:
+                          watch.elapsed == Duration.zero &&
+                              !watch.isRunning &&
+                              !ready.armed
+                          ? (v) => change(
+                              () => loadingModel = LoadEngine(retain: v),
+                            )
+                          : null,
                     ),
-                    value: loadingModel.retain,
-                    onChanged:
-                        watch.elapsed == Duration.zero &&
-                            !watch.isRunning &&
-                            !ready.armed
-                        ? (v) =>
-                              change(() => loadingModel = LoadEngine(retain: v))
-                        : null,
-                  ),
                   ModeStrip(
                     const ['Focus', 'Anatomy', 'Technical'],
                     display,
@@ -231,7 +240,9 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                     value: announceGoals,
                     onChanged: (v) => change(() => announceGoals = v),
                   ),
-                  if (planned)
+                  if (widget.practice)
+                    const Text('Practice only · results stay on this screen')
+                  else if (planned)
                     Text(
                       'Routine target · $goal ${counter.selected!.timed ? "seconds" : "reps"}',
                     )
@@ -584,6 +595,11 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     if (planned) loadStep();
+    if (widget.practice) {
+      goal = widget.lift!.timed ? 10 : 3;
+      ready.seconds = 3;
+      switchMode(2);
+    }
     voice.prepare().then((_) {
       if (mounted) setState(() {});
     });
@@ -869,17 +885,21 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     setState(() => saving = true);
     try {
       savedReport = snapshot();
-      await widget.journal.save((
-        lift: counter.selected!,
-        seconds: seconds,
-        reps: counter.reps,
-        time: DateTime.now(),
-      ), metrics: savedReport);
+      if (!widget.practice) {
+        await widget.journal.save((
+          lift: counter.selected!,
+          seconds: seconds,
+          reps: counter.reps,
+          time: DateTime.now(),
+        ), metrics: savedReport);
+      }
       if (!mounted) return;
       pulse(context, confirm: true);
       unawaited(
         voice.say(
-          counter.selected!.timed
+          widget.practice
+              ? 'Practice complete. Review the movement report.'
+              : counter.selected!.timed
               ? 'Set saved. $seconds seconds. Rest.'
               : 'Set saved. ${counter.reps} full, ${counter.incomplete} partial. Rest.',
         ),
@@ -1053,7 +1073,9 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     if (resting) {
       final left = rest.remaining(frameClock.elapsedMilliseconds);
       return Scaffold(
-        appBar: AppBar(title: Text('Set $sets saved')),
+        appBar: AppBar(
+          title: Text(widget.practice ? 'Practice review' : 'Set $sets saved'),
+        ),
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -1199,7 +1221,9 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                     ),
                   TextButton(
                     onPressed: () => Navigator.pop(context, true),
-                    child: const Text('Finish workout'),
+                    child: Text(
+                      widget.practice ? 'Back to lab' : 'Finish workout',
+                    ),
                   ),
                 ],
               ),
@@ -1247,7 +1271,9 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
           titleSpacing: 0,
           leadingWidth: 44,
           title: TextButton(
-            onPressed: saving || ready.armed || planned ? null : chooseExercise,
+            onPressed: saving || ready.armed || planned || widget.practice
+                ? null
+                : chooseExercise,
             style: TextButton.styleFrom(
               foregroundColor: Colors.white,
               padding: EdgeInsets.zero,
@@ -1302,6 +1328,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         ),
         body: SafeArea(
           child: WorkoutDeck(
+            saveLabel: widget.practice ? 'Review' : 'Save set',
             focus: display == 0,
             goal: goal,
             elapsedHold: counter.holdMs ~/ 1000,
