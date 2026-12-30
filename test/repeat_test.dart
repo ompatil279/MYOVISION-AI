@@ -1,0 +1,80 @@
+import 'package:camera_platform_interface/camera_platform_interface.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:myovision/data/journal.dart';
+import 'package:myovision/data/routine.dart';
+import 'package:myovision/ui/live.dart';
+import 'package:myovision/vision/motion.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'widget_test.dart' show EmptyCamera;
+import 'test_vault.dart';
+
+class CountingCamera extends EmptyCamera {
+  int attempts = 0;
+  @override
+  Future<List<CameraDescription>> availableCameras() async {
+    attempts++;
+    return [];
+  }
+}
+
+void main() {
+  sqfliteFfiInit();
+  for (final mode in ['enabled', 'default', 'background', 'different']) {
+    testWidgets('rest transition · $mode', (t) async {
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final old = CameraPlatform.instance;
+      final camera = CountingCamera();
+      CameraPlatform.instance = camera;
+      addTearDown(() => CameraPlatform.instance = old);
+      final j = (await t.runAsync(
+        () => Journal.open(
+          factory: databaseFactoryFfiNoIsolate,
+          path: inMemoryDatabasePath,
+          protection: const TestVault(),
+        ),
+      ))!;
+      addTearDown(j.db.close);
+      final plan = [
+        const PlannedSet(Lift.squat, 5),
+        PlannedSet(mode == 'different' ? Lift.curl : Lift.squat, 6),
+      ];
+      final checkpoint = Checkpoint('id', plan, [
+        5,
+      ], DateTime.now().millisecondsSinceEpoch + 10000);
+      await t.pumpWidget(
+        MaterialApp(
+          home: Live(j, plan.last.lift, plan: plan, checkpoint: checkpoint),
+        ),
+      );
+      final toggle = find.text('Hands-free repeat');
+      expect(toggle, mode == 'different' ? findsNothing : findsOneWidget);
+      if (mode == 'enabled' || mode == 'background') {
+        await t.ensureVisible(toggle);
+        await t.pump();
+        await t.tap(toggle);
+        await t.pump();
+        expect(
+          t.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+          true,
+        );
+        if (mode == 'background') {
+          t.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+          await t.pump();
+          t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+          await t.pump();
+        }
+      }
+      final minus = find.text('−15 s');
+      await t.ensureVisible(minus);
+      await t.pump();
+      await t.tap(minus);
+      await t.pump(const Duration(seconds: 2));
+      await t.pump();
+      expect(camera.attempts, mode == 'enabled' ? 1 : 0);
+      expect(j.entries, isEmpty);
+      await t.pumpWidget(const SizedBox());
+    });
+  }
+}

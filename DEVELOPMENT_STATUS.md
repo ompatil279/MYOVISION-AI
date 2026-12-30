@@ -145,3 +145,5 @@ Native CI • [c7cf6f7 run](https://github.com/ompatil279/MYOVISION-AI/actions/r
 Phone test export • Explicit CSV save includes observer counts, camera inputs, coverage, timing and valid device measurements. Missing values remain blank. Seven focused tests passed with a mocked file picker. Physical file delivery remains unverified.
 
 Tempo • Select 2–6 seconds before a set in Layers or practise Timing in Movement Lab. Whole-cycle duration includes pauses. ±15% is a coaching preference. Full tracked reps with minimum quality ≥0.8 qualify. Holds, partials and low-confidence attempts are excluded. English pacing feedback yields to technique cues. 24 focused tests passed. Live audio timing needs phone confirmation.
+
+Hands-free repeat • Optional for adjacent identical exercises in a plan. Rest expiry reopens the camera only on the current foreground route and arms at least five seconds of clear tracking. Defaults off and disarms on exercise changes, leaving the app or opening a saved report. Rest semantics now use a numeric progress value. 17 focused tests passed with camera stubs, including background and opt-out paths.

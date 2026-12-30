@@ -216,6 +216,8 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                       onChanged: (v) => change(() => heatOpacity = v),
                     ),
                   ],
+                  if (samePair(sets + 1))
+                    repeatControl((v) => change(() => repeatEnabled = v)),
                   const Text('Start delay after a clear view'),
                   Wrap(
                     spacing: 8,
@@ -632,14 +634,32 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     goal = step.target;
   }
 
+  bool repeatEnabled = false;
+  bool samePair(int next) =>
+      planned &&
+      next > 0 &&
+      next < widget.plan.length &&
+      widget.plan[next - 1].lift == widget.plan[next].lift;
+  Widget repeatControl(ValueChanged<bool> update) => SwitchListTile(
+    title: const Text('Hands-free repeat'),
+    subtitle: const Text(
+      'After rest, reopen the camera for the same exercise. Wait for at least 5 seconds of clear tracking. Leaving the app turns this off.',
+    ),
+    value: repeatEnabled,
+    onChanged: update,
+  );
   bool resting = false;
   int get seconds => counter.selected == Lift.plank
       ? counter.holdMs ~/ 1000
       : watch.elapsed.inSeconds;
-  void nextSet() {
+  void nextSet({bool automatic = false}) {
     voice.stop();
-    if (complete) return;
+    if (complete || !resting || saving) return;
     if (planned) loadStep();
+    if (automatic) {
+      if (ready.seconds < 5) ready.seconds = 5;
+      ready.arm();
+    }
     rest.skip();
     setState(() {
       resting = false;
@@ -710,7 +730,16 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
           rest.takeAlert(frameClock.elapsedMilliseconds)) {
         pulse(context, confirm: true);
-        unawaited(voice.say('Rest timer complete.'));
+        if (repeatEnabled &&
+            samePair(sets) &&
+            !saving &&
+            ModalRoute.isCurrentOf(context) == true) {
+          nextSet(automatic: true);
+          unawaited(voice.say('Rest complete. Get in position.'));
+        } else {
+          repeatEnabled = false;
+          unawaited(voice.say('Rest timer complete.'));
+        }
       }
       if (trial != null &&
           watch.isRunning &&
@@ -757,6 +786,10 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed && repeatEnabled) {
+      if (ready.armed) ready.cancel();
+      setState(() => repeatEnabled = false);
+    }
     if (resting || saving) return;
     if (state != AppLifecycleState.resumed && !loading) {
       stop();
@@ -1052,6 +1085,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
           achieved.add(counter.selected!.timed ? seconds : counter.reps);
         }
         sets++;
+        if (!samePair(sets)) repeatEnabled = false;
         saving = false;
         resting = true;
         if (!complete) rest.start(frameClock.elapsedMilliseconds);
@@ -1279,8 +1313,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                               backgroundColor: Theme.of(context)
                                   .colorScheme
                                   .outlineVariant,
-                              semanticsLabel: 'Remaining rest',
-                              semanticsValue: '$left seconds',
+                              semanticsLabel: 'Remaining rest · $left seconds',
                             ),
                           ),
                           Padding(
@@ -1344,6 +1377,8 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                       ],
                     ),
                     const Text('Adjust this rest only'),
+                    if (left > 0 && samePair(sets))
+                      repeatControl((v) => setState(() => repeatEnabled = v)),
                   ],
                   const SizedBox(height: 12),
                   if (savedReport != null &&
@@ -1354,7 +1389,10 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                     ),
                   if (savedReport != null)
                     TextButton.icon(
-                      onPressed: () => showMetrics(context, savedReport!),
+                      onPressed: () {
+                        setState(() => repeatEnabled = false);
+                        showMetrics(context, savedReport!);
+                      },
                       icon: const Icon(Icons.insights),
                       label: const Text('Movement report'),
                     ),
@@ -1368,6 +1406,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                     ),
                   TextButton(
                     onPressed: () async {
+                      repeatEnabled = false;
                       if (planned) await widget.journal.endRoutine(workoutId);
                       if (context.mounted) Navigator.pop(context, true);
                     },
@@ -1608,6 +1647,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                         stability.gap();
                         clearCue();
                       } else if (ready.armed) {
+                        repeatEnabled = false;
                         ready.cancel();
                         voice.stop();
                       } else if (ready.seconds > 0) {
