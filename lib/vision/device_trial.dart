@@ -72,10 +72,16 @@ class DeviceTrial {
     last = value;
   }
 
+  int get elapsedSeconds => ((ended ?? 0) - (started ?? 0)) ~/ 1000;
+  int? get drop =>
+      clean && first != null && samples >= 2 && elapsedSeconds >= 60
+      ? first! - last!
+      : null;
+  String? get peakLabel => peak == null ? null : states[os]![peak!];
   String get summary {
-    final seconds = ((ended ?? 0) - (started ?? 0)) ~/ 1000;
+    final seconds = elapsedSeconds;
     final state = peak == null ? 'unavailable' : '$os · ${states[os]![peak!]}';
-    final charge = clean && first != null && samples >= 2 && seconds >= 60
+    final charge = drop != null
         ? '$first% → $last% · ${first! - last!} percentage points'
         : 'unavailable · needs ≥60 s of uninterrupted unplugged samples';
     return 'Device test · $seconds s\nPeak thermal state · $state ($thermalSamples/$samples samples)\nBattery drop · $charge\nWhole phone readings. A zero change may reflect rounding.';

@@ -96,7 +96,7 @@ class _LabState extends State<Lab> {
             label: const Text('Phone test'),
           ),
           const Text(
-            'Phone test samples battery and thermal state until Review. Keep the phone unplugged. Keep one view and count independently. Results stay on the review screen.',
+            'Phone test samples battery and thermal state until Review. Keep the phone unplugged. Keep one view and count independently. Results disappear when you leave unless you export a CSV.',
           ),
           const SizedBox(height: 10),
           const Text(

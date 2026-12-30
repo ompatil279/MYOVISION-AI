@@ -11,6 +11,36 @@ class Trial {
   final device = DeviceTrial();
   int visible = 0;
   final lenses = <String>{};
+  String csv(Lift lift, Map report, int? full, int? partial) {
+    final timing = cadence.report();
+    final fields = <String, Object?>{
+      'schema': 'phone-test-v1',
+      'exercise': lift.name,
+      'camera_inputs': lenses.join(' | '),
+      'processed': cadence.samples,
+      'visible_on_time': visible,
+      'late': cadence.stale,
+      'timing_window': timing?['window'],
+      'p50_ms': timing?['p50'],
+      'p95_ms': timing?['p95'],
+      'device_os': device.os,
+      'sample_span_s': device.elapsedSeconds,
+      'device_samples': device.samples,
+      'thermal_samples': device.thermalSamples,
+      'peak_thermal': device.peakLabel,
+      'battery_drop_pp': device.drop,
+      'app_full': lift.timed ? null : report['fullReps'],
+      'observer_full': lift.timed ? null : full,
+      'app_partial': lift.timed ? null : report['partialReps'],
+      'observer_partial': lift.timed ? null : partial,
+      'app_hold_s': lift.timed ? report['observedSeconds'] : null,
+      'observer_hold_s': lift.timed ? full : null,
+    };
+    String cell(Object? x) =>
+        x == null ? '' : '"${x.toString().replaceAll('"', '""')}"';
+    return '${fields.keys.join(",")}\r\n${fields.values.map(cell).join(",")}\r\n';
+  }
+
   void observe({
     required int latency,
     required bool torso,
@@ -34,6 +64,29 @@ class TrialReview extends StatefulWidget {
 
 class _Review extends State<TrialReview> {
   int? full, partial;
+  bool busy = false;
+  Future<void> export() async {
+    if (busy) return;
+    setState(() => busy = true);
+    String feedback;
+    try {
+      final ok = await const MethodChannel('myovision/reports')
+          .invokeMethod<bool>(
+            'saveCsv',
+            widget.trial.csv(widget.lift, widget.report, full, partial),
+          );
+      feedback = ok == true ? 'Test CSV saved' : 'Export cancelled';
+    } on PlatformException {
+      feedback = 'Could not save. Try another location.';
+    } on MissingPluginException {
+      feedback = 'File export needs the Android or iOS app.';
+    }
+    if (!mounted) return;
+    setState(() => busy = false);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(feedback)));
+  }
+
   Widget field(String label, ValueChanged<int?> set) => TextField(
     decoration: InputDecoration(labelText: label),
     keyboardType: TextInputType.number,
@@ -103,6 +156,15 @@ class _Review extends State<TrialReview> {
               ),
             ],
           ],
+          const SizedBox(height: 16),
+          const Text(
+            'Optional readable CSV includes this test and any counts you enter. No images, poses or profile details.',
+          ),
+          OutlinedButton.icon(
+            onPressed: busy ? null : export,
+            icon: const Icon(Icons.file_download_outlined),
+            label: const Text('Export phone test'),
+          ),
         ],
       ),
     );
