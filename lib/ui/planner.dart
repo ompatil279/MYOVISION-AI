@@ -256,7 +256,14 @@ class _PlannerState extends State<Planner> {
                           child: ListTile(
                             leading: CircleAvatar(child: Text('${i + 1}')),
                             title: Text(steps[i].description),
-                            subtitle: Text(steps[i].lift.view),
+                            subtitle: Text(
+                              [
+                                steps[i].lift.view,
+                                if (steps[i].restAfter != null &&
+                                    i < steps.length - 1)
+                                  'Then rest ${steps[i].restAfter} s',
+                              ].join('\n'),
+                            ),
                             onTap: () => edit(i),
                             trailing: PopupMenuButton<String>(
                               tooltip: 'Set ${i + 1} actions',
@@ -335,6 +342,7 @@ class _Editor extends StatefulWidget {
 }
 
 class _EditorState extends State<_Editor> {
+  late int? restAfter = widget.old?.restAfter;
   late Lift lift = widget.old?.lift ?? Lift.squat;
   late final input = TextEditingController(
     text: widget.old?.target.toString() ?? '',
@@ -384,10 +392,31 @@ class _EditorState extends State<_Editor> {
                 helperText: 'Enter your own target from 1 to 999',
               ),
             ),
+            DropdownButtonFormField<int>(
+              initialValue: restAfter ?? 0,
+              isExpanded: true,
+              itemHeight: null,
+              decoration: const InputDecoration(
+                labelText: 'Rest before the next set',
+              ),
+              items: [
+                const DropdownMenuItem(
+                  value: 0,
+                  child: Text('Workout default'),
+                ),
+                for (final n in PlannedSet.rests)
+                  DropdownMenuItem(value: n, child: Text('$n seconds')),
+              ],
+              onChanged: (n) => setState(() => restAfter = n == 0 ? null : n),
+            ),
+            const SizedBox(height: 8),
             FilledButton(
               onPressed: value == null || value < 1 || value > 999
                   ? null
-                  : () => Navigator.pop(context, PlannedSet(lift, value)),
+                  : () => Navigator.pop(
+                      context,
+                      PlannedSet(lift, value, restAfter: restAfter),
+                    ),
               child: const Text('Confirm set'),
             ),
           ],

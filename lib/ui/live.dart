@@ -705,9 +705,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
       );
       if (seconds > 0) {
         resting = true;
-        rest.seconds = seconds;
-        rest.start(frameClock.elapsedMilliseconds);
-        rest.seconds = 60;
+        rest.start(frameClock.elapsedMilliseconds, overrideSeconds: seconds);
       }
     }
     if (planned) loadStep();
@@ -1051,6 +1049,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         if (!mounted) return;
         trial!.device.closed = true;
       }
+      final restForSet = planned ? widget.plan[sets].restAfter : null;
       savedReport = snapshot();
       if (trial != null) {
         savedReport!["observedSeconds"] = seconds;
@@ -1065,7 +1064,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
           ),
           metrics: savedReport,
           expected: checkpoint,
-          restSeconds: rest.seconds,
+          restSeconds: restForSet ?? rest.seconds,
         );
         if (checkpoint != null) checkpoint = widget.journal.pending;
       }
@@ -1088,7 +1087,12 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         if (!samePair(sets)) repeatEnabled = false;
         saving = false;
         resting = true;
-        if (!complete) rest.start(frameClock.elapsedMilliseconds);
+        if (!complete) {
+          rest.start(
+            frameClock.elapsedMilliseconds,
+            overrideSeconds: restForSet,
+          );
+        }
         milestones = Milestones();
         counter = ExerciseEngine(counter.manual);
         coach = Coach(coach.variation);
@@ -1342,7 +1346,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                         for (final n in [30, 60, 90, 120])
                           ChoiceChip(
                             label: Text('${n}s'),
-                            selected: rest.seconds == n,
+                            selected: rest.interval == n,
                             onSelected: (_) => setState(() {
                               pulse(context);
                               voice.stop();

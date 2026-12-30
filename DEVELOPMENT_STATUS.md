@@ -153,3 +153,5 @@ Tempo debug build • 172 Flutter tests and three Python script tests passed. St
 Calendar comparisons • Estimated one-to-one matching by local date and exercise in time order. Uses recorded seconds for holds, reps otherwise. Each saved attempt counts once, even when short. Copy unlogged sets creates a draft without changing history. Ten focused tests passed. Separate same-day sessions can contribute.
 
 Weekly view • A Monday–Sunday navigator shows matched days and target totals through today. Home links to the next scheduled day and can copy today's unlogged sets when no checkpoint is active. Week rollover and five layout cases passed.
+
+Per-set rest is available in the routine editor and live inter-set timer. Older two-field plans keep the session default. Static analysis clean and 19 focused tests passed including small-screen editing and rest persistence. Device timing remains unverified.

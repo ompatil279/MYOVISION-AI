@@ -9,9 +9,11 @@ class RestTimer {
   int? end;
   int span = 60;
   bool _announced = false;
-  void start(int now) {
-    span = seconds;
-    end = now + seconds * 1000;
+  int? interval;
+  void start(int now, {int? overrideSeconds}) {
+    interval = overrideSeconds ?? seconds;
+    span = interval!;
+    end = now + span * 1000;
     _announced = false;
   }
 

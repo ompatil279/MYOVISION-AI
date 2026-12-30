@@ -3,7 +3,9 @@ import 'dart:convert';
 import '../vision/motion.dart';
 
 class PlannedSet {
-  const PlannedSet(this.lift, this.target);
+  const PlannedSet(this.lift, this.target, {this.restAfter});
+  static const rests = [30, 45, 60, 90, 120, 180];
+  final int? restAfter;
   final Lift lift;
   final int target;
   String get unit => lift.timed ? 's' : 'reps';
@@ -11,11 +13,16 @@ class PlannedSet {
   static const limit = 60;
   static String encode(List<PlannedSet> items) {
     if (items.length > limit ||
-        items.any((s) => s.target < 1 || s.target > 999)) {
+        items.any(
+          (s) =>
+              s.target < 1 ||
+              s.target > 999 ||
+              (s.restAfter != null && !rests.contains(s.restAfter)),
+        )) {
       throw ArgumentError('Invalid routine');
     }
     return jsonEncode([
-      for (final s in items) [s.lift.name, s.target],
+      for (final s in items) [s.lift.name, s.target, ?s.restAfter],
     ]);
   }
 
@@ -26,9 +33,18 @@ class PlannedSet {
       if (data is! List || data.length > limit) return const [];
       final result = <PlannedSet>[];
       for (final item in data) {
-        if (item case [String key, int n] when n >= 1 && n <= 999) {
+        if (item case [String key, int n, ...final extra]
+            when n >= 1 && n <= 999) {
+          if (extra.isNotEmpty &&
+              (extra.length != 1 ||
+                  extra.first is! int ||
+                  !rests.contains(extra.first))) {
+            continue;
+          }
           final lift = Lift.values.where((l) => l.name == key).firstOrNull;
-          if (lift != null) result.add(PlannedSet(lift, n));
+          if (lift != null) {
+            result.add(PlannedSet(lift, n, restAfter: extra.firstOrNull));
+          }
         }
       }
       return List.unmodifiable(result);
