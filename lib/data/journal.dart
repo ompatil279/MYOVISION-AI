@@ -1,3 +1,4 @@
+import '../vision/captions.dart';
 import 'routine.dart';
 
 import 'dart:typed_data';
@@ -45,6 +46,17 @@ class Journal extends ChangeNotifier {
     if (!next.remove(l)) next.add(l);
     await _write({'favourites': next.map((e) => e.name).join('|')});
     favourites = Set.unmodifiable(next);
+    notifyListeners();
+  }
+
+  CaptionLanguage captions = CaptionLanguage.english;
+  bool quiet = false;
+  Future<void> coachOptions({CaptionLanguage? language, bool? less}) async {
+    final lang = language ?? captions;
+    final slow = less ?? quiet;
+    await _write({'captions': lang.name, 'quiet': slow.toString()});
+    captions = lang;
+    quiet = slow;
     notifyListeners();
   }
 
@@ -237,6 +249,12 @@ class Journal extends ChangeNotifier {
       }
       final keys = (p['favourites'] ?? '').split('|');
       j.favourites = Lift.values.where((l) => keys.contains(l.name)).toSet();
+      j.captions =
+          CaptionLanguage.values
+              .where((e) => e.name == p['captions'])
+              .firstOrNull ??
+          CaptionLanguage.english;
+      j.quiet = p['quiet'] == 'true';
       j.schedule = CalendarPlan.read(p['calendar']);
       j.pending = Checkpoint.read(p['checkpoint']);
       j.routine = PlannedSet.decode(p['routine']);

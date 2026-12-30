@@ -46,6 +46,7 @@ class CoachBar extends StatelessWidget {
     this.coach,
     this.voice, {
     required this.active,
+    this.caption,
     required this.onToggle,
     this.onVariation,
     super.key,
@@ -53,6 +54,7 @@ class CoachBar extends StatelessWidget {
   final Coach coach;
   final CoachVoice voice;
   final bool active;
+  final String? caption;
   final VoidCallback onToggle;
   final ValueChanged<Variation>? onVariation;
   @override
@@ -83,7 +85,8 @@ class CoachBar extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    cue?.tip ??
+                    caption ??
+                        cue?.tip ??
                         (active
                             ? (coach.reliable
                                   ? 'Tracking movement'

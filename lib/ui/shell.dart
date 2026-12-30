@@ -1,3 +1,4 @@
+import '../vision/captions.dart';
 import 'lab.dart';
 import 'dashboard.dart';
 import '../data/recap.dart' show bestSets;
@@ -878,6 +879,35 @@ class _ShellState extends State<Shell> {
   ];
   String? draft;
   List<Widget> settings() => [
+    panel(
+      Column(
+        children: [
+          DropdownButtonFormField<CaptionLanguage>(
+            initialValue: j.captions,
+            decoration: const InputDecoration(
+              labelText: 'Live correction text',
+            ),
+            items: [
+              for (final l in CaptionLanguage.values)
+                DropdownMenuItem(value: l, child: Text(l.label)),
+            ],
+            onChanged: (v) => update(j.coachOptions(language: v)),
+          ),
+          const Text(
+            'Spoken cues and camera setup remain in English. Mute speech in the live coach.',
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Fewer corrections'),
+            subtitle: const Text(
+              'Wait 12 seconds between technique cues instead of 6.5. Skip praise.',
+            ),
+            value: j.quiet,
+            onChanged: (v) => update(j.coachOptions(less: v)),
+          ),
+        ],
+      ),
+    ),
     panel(
       Column(
         children: [

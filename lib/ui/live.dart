@@ -79,6 +79,8 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
       widget.checkpoint?.id ?? DateTime.now().microsecondsSinceEpoch.toString();
   Performance performance = Performance();
   Coach coach = Coach();
+  String caption(Cue cue) =>
+      widget.journal.captions.render(cue, counter.selected);
   final voice = CoachVoice();
   int display = 1;
   final previewKey = GlobalKey();
@@ -387,7 +389,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                       'Tracking ${q == null ? "—" : "${(100 * q).round()}%"}  ·  Form (stability) ${active ? stability.score?.round() ?? "—" : "—"}/100',
                     ),
                     if (active && coach.current != null)
-                      tag(coach.current!.tip),
+                      tag(caption(coach.current!)),
                   ],
                 ),
               ),
@@ -433,6 +435,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
       confidence: counter.manual == null ? counter.confidence : 1.0,
       variation: coach.variation,
     );
+    coach.quiet = widget.journal.quiet;
     final cue = coach.add(
       points,
       captureMs,
@@ -484,7 +487,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         if (mounted) setState(clearCue);
       });
     }
-    return cue == null ? null : '${cue.title} · ${cue.tip}';
+    return cue == null ? null : '${cue.title} · ${caption(cue)}';
   }
 
   bool showAtlas = false;
@@ -1381,6 +1384,9 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                     coach,
                     voice,
                     active: active,
+                    caption: active && coach.current != null
+                        ? caption(coach.current!)
+                        : null,
                     onToggle: () => setState(voice.toggle),
                     onVariation: watch.elapsed == Duration.zero && !active
                         ? (v) => setState(() => coach = Coach(v))
@@ -1441,7 +1447,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                 ? 'Ready to start'
                 : 'Paused',
             guidance: display == 0 && active && guides && coach.current != null
-                ? coach.current!.tip
+                ? caption(coach.current!)
                 : error != null
                 ? 'Check camera access'
                 : pose != null && pose!.guidance != 'Body in view'

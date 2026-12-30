@@ -99,6 +99,7 @@ String pathTip(Lift lift) => switch (lift) {
 
 class Coach {
   Coach([this.variation = Variation.standard]);
+  bool quiet = false;
   final Variation variation;
   final _travel = [_Travel(), _Travel()];
   final _since = <PatternFlag, int>{};
@@ -268,7 +269,8 @@ class Coach {
       );
     }
     if (candidate == null) {
-      if (recovery == null ||
+      if (quiet ||
+          recovery == null ||
           !stability.assessed.contains(recovery) ||
           stability.score == null ||
           stability.signals.isNotEmpty ||
@@ -309,7 +311,7 @@ class Coach {
     recovery = issue;
     current = cue;
     _until = ms + 3500;
-    _next = ms + 6500;
+    _next = ms + (quiet ? 12000 : 6500);
     return cue;
   }
 

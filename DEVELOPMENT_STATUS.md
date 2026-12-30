@@ -117,3 +117,5 @@ Discovery • Verified exact primary and secondary matches, recent ordering and 
 Training calendar • 11 focused tests passed including year rollover, collisions and bodyweight template. Encrypted dated copies, one session per day, scheduled today shortcut. Completion is not automatically reconciled with the calendar.
 
 Angle inspection • Focused recognition, report, chart and analytics tests passed. New tracked attempts retain rounded angular samples with timestamps, at most 152 per attempt. Slider steps between observations. No backfill or interpolation of missing attempts.
+
+Coach settings • Technique tips in English, Hindi and Marathi. Quiet mode increases correction interval and suppresses praise. Automated mapping, speech channel and UI tests passed. Speech and setup remain English. Native audio tuning, language review and device accessibility checks outstanding.
