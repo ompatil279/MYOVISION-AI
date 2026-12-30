@@ -1,3 +1,4 @@
+import 'week_plan.dart';
 import '../data/plan_progress.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -109,6 +110,17 @@ class _ProgramState extends State<ProgramCalendar> {
               ],
             ),
             const Divider(),
+            if (dates.isNotEmpty) ...[
+              const Text('Week by week · tap a date to copy its plan'),
+              IgnorePointer(
+                ignoring: busy,
+                child: WeekPlan(progress, DateTime.now()),
+              ),
+              Text(
+                'All scheduled dates',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ],
             if (dates.isEmpty) const Text('No sessions scheduled'),
             if (dates.isNotEmpty)
               const Text(

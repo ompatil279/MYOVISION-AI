@@ -1,3 +1,4 @@
+import '../data/plan_progress.dart';
 import 'first_session.dart';
 import '../vision/captions.dart';
 import 'lab.dart';
@@ -294,6 +295,13 @@ class _ShellState extends State<Shell> {
       );
   List<Widget> home() {
     final now = DateTime.now();
+    final date = localDay(now);
+    final upcoming =
+        j.schedule.keys.where((day) => !day.isBefore(date)).toList()..sort();
+    final next = upcoming.firstOrNull;
+    final today = next == date
+        ? compareSchedule({date: j.schedule[date]!}, j.entries)[date]
+        : null;
     final days = [
       for (int i = 6; i >= 0; i--) DateTime(now.year, now.month, now.day - i),
     ];
@@ -593,16 +601,46 @@ class _ShellState extends State<Shell> {
             MaterialPageRoute(builder: (_) => FirstSession(j)),
           ),
         ),
-      if (j.schedule[DateUtils.dateOnly(DateTime.now())] case final today?)
-        ListTile(
-          leading: const Icon(Icons.calendar_month),
-          title: const Text('Scheduled today'),
-          subtitle: Text(
-            '${today.length} sets · ${today.first.lift.title} first',
-          ),
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => Planner(j, initial: today)),
+      if (next != null)
+        panel(
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.calendar_month),
+                title: Text(
+                  today != null
+                      ? 'Scheduled today'
+                      : 'Next · ${MaterialLocalizations.of(context).formatMediumDate(next)}',
+                ),
+                subtitle: Text(
+                  today != null
+                      ? 'Estimated · ${today.summary}'
+                      : '${j.schedule[next]!.length} sets · ${j.schedule[next]!.first.lift.title} first',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => Planner(j, initial: j.schedule[next]),
+                  ),
+                ),
+              ),
+              if (today != null &&
+                  today.logged > 0 &&
+                  today.unlogged.isNotEmpty &&
+                  j.pending == null)
+                OutlinedButton(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => Planner(j, initial: today.unlogged),
+                    ),
+                  ),
+                  child: Text('Review ${today.unlogged.length} unlogged sets'),
+                ),
+            ],
           ),
         ),
       if (j.pending case final c?)

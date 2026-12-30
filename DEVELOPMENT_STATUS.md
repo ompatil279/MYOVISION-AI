@@ -151,3 +151,5 @@ Hands-free repeat • Optional for adjacent identical exercises in a plan. Rest 
 Tempo debug build • 172 Flutter tests and three Python script tests passed. Static analysis clean. Verified signed payload with the Phone Test native host and a fresh Flutter assembly. Android file picker, live coaching and hands-free behavior still require device validation. See docs/DEVICE_VALIDATION.md.
 
 Calendar comparisons • Estimated one-to-one matching by local date and exercise in time order. Uses recorded seconds for holds, reps otherwise. Each saved attempt counts once, even when short. Copy unlogged sets creates a draft without changing history. Ten focused tests passed. Separate same-day sessions can contribute.
+
+Weekly view • A Monday–Sunday navigator shows matched days and target totals through today. Home links to the next scheduled day and can copy today's unlogged sets when no checkpoint is active. Week rollover and five layout cases passed.
