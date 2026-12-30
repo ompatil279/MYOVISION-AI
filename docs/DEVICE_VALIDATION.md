@@ -74,3 +74,14 @@ APK SHA-256 `bd796bc4670638935968053432a6decb322ed22e6f10ed8a70ae8e9bd60c648c`
 Flutter assembly at 9d4dedb uses the existing Phone Test native host. Local package verification covered alignment, signatures, permissions, models and a 183-entry ZIP inventory with payload comparison. The debug certificate matches Tempo and differs from the Phone Test CI build. Keep existing data intact by testing on a separate phone if signatures conflict. These are manual checks pending on real devices.
 
 APK SHA-256 `94b9fdcd0f99afcda60d648ee0d490676832c974db9be30b4606712130bd9686`
+
+## Split timing and joint-angle comparison
+
+1. Choose Timing in Movement Lab or open camera layers before starting a set. Set a 3 s rep with 2 s down. The optional lowering target is part of the total. It resets to Off if the total is shortened to the lowering duration or below.
+2. Check regular sets with voice on and off. Full reps with landmark quality at least 0.8 use the estimated lowering time when the two phase durations are positive and sum to the cycle time. The joint-angle turning point divides phases and pauses count. The 15% tolerance is a pacing preference. Form prompts take priority. A missing phase split permits only whole-cycle timing.
+3. Open the rep timeline in a saved set. Next timing miss reviews either kind of miss once per attempt. Next partial reviews incomplete attempts. Both wrap at the end.
+4. Select a later eligible rep and tap Compare with rep. The dotted line shows the earliest eligible prior trace with matching side and variation label in this set. Both cycles span the chart width. Scrub to compare the nearest recorded samples and read their individual times. Phase alignment can differ even at the same cycle percentage. The comparison excludes incomplete traces and gaps above 300 ms.
+
+Local debug APK at 44f5191 uses the Phone Test native Android host and a fresh Flutter assembly. Verified signature, alignment, permission list, models and packaged payload. Certificate matches Planner. The earlier Planner run 52850782674 passed iOS simulator compilation, installation and launch. The checks above still need physical phones.
+
+APK SHA-256 `08412680b3e0b42c49400782f304667f133028f4019281c26e51d9669968c9fe`

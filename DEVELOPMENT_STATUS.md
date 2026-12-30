@@ -165,3 +165,5 @@ Lowering target • Optional whole seconds within the full rep target. Uses esti
 Timeline review • Saved lowering splits have their own eligible count and per-attempt comparison. Next partial and Next timing miss wrap around and scroll into view. Nine focused tests passed including narrow-screen testing. Static analysis clean.
 
 Angle comparison • Select a later rep and compare its recorded joint-angle samples with the first eligible earlier rep for that side and variation. Time normalized within each cycle. No new recording required. All 184 Flutter tests passed and Dart analysis clean. Camera angle accuracy remains unverified.
+
+Split debug APK • 184 Flutter tests and three Python tests passed. Static analysis clean. Local Android package checked against the native host. Physical camera accuracy, speech, thermal behavior, battery use and iPhone installation remain pending. Prior Planner iOS simulator launch succeeded in run 52850782674.
