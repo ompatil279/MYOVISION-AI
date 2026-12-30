@@ -125,3 +125,5 @@ First workout • Optional guided entry for empty history. Uses adaptive starter
 Frame deadlines • Reuse the current wakeup instead of allocating two timers per accepted frame. 19 timing, tracking, camera fallback, live layout and countdown tests passed. Energy and latency impact unmeasured.
 
 Accessibility • Initial full run exposed four layout failures after adding coach settings. Restored Appearance to the top, allowed an expanded variable-height caption selector and added explicit scrolling to the new controls. All five layout cases passed in both themes, including 2× text and landscape.
+
+Regression • All 160 Flutter tests passed and dart analyze lib test reported no issues. Separate screenshot harness passed with 10 rendered PNGs and 61 synthetic playback frames. SQLite preferences tested with TestVault. No physical-device results implied.

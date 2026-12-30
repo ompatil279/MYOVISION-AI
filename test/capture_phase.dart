@@ -1,4 +1,10 @@
 import 'dart:io';
+
+import 'package:myovision/ui/first_session.dart';
+import 'package:myovision/ui/calendar.dart';
+import 'package:myovision/ui/lab.dart';
+import 'package:myovision/ui/attempts.dart';
+
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
@@ -21,7 +27,7 @@ void main() {
   sqfliteFfiInit();
   testWidgets('Render actual screens and synthetic motion fixture', (t) async {
     final sdk = Platform.environment['FLUTTER_ROOT']!;
-    Directory('build/phase-ii').createSync(recursive: true);
+    Directory('build/phase-iii').createSync(recursive: true);
     t.view.devicePixelRatio = 1;
     t.view.physicalSize = const Size(390, 844);
     addTearDown(t.view.reset);
@@ -54,7 +60,7 @@ void main() {
       await t.runAsync(() async {
         final im = await box.toImage(pixelRatio: scale);
         final bytes = await im.toByteData(format: ui.ImageByteFormat.png);
-        File('build/phase-ii/$name.png')
+        File('build/phase-iii/$name.png')
             .writeAsBytesSync(bytes!.buffer.asUint8List());
         im.dispose();
       });
@@ -83,6 +89,57 @@ void main() {
     await t.tap(find.text('Where should I put my phone?'));
     await t.pumpAndSettle();
     await save('Guide');
+    for (final entry in <String, Widget>{
+      'MovementLab': Lab(j),
+      'Setup': FirstSession(j),
+      'Calendar': ProgramCalendar(j, const []),
+      'Trace': Scaffold(
+        appBar: AppBar(title: const Text('Synthetic test · rep review')),
+        body: SingleChildScrollView(
+          child: Attempts({
+            'eventVersion': 1,
+            'events': [
+              for (int i = 1; i <= 5; i++)
+                {
+                  'full': true,
+                  'rep': i,
+                  'ms': 1600 + 100 * i,
+                  'variation': 'Standard',
+                  'side': 0,
+                  'quality': .92,
+                  'tracked': true,
+                  'min': 70,
+                  'max': 155,
+                  'range': 85,
+                  'conMs': 800,
+                  'eccMs': 800 + 100 * i,
+                  'cues': [],
+                  'trace': [
+                    [0, 155],
+                    [200, 149],
+                    [400, 116],
+                    [600, 84],
+                    [800, 70],
+                    [1000, 78],
+                    [1200, 98],
+                    [1400, 131],
+                    [1600 + 100 * i, 155],
+                  ],
+                },
+            ],
+          }),
+        ),
+      ),
+    }.entries) {
+      await screen(
+        MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: fitnessTheme(Brightness.dark),
+          home: entry.value,
+        ),
+      );
+      await save(entry.key);
+    }
     final a = PoseClip.read(1, Lift.lateral, demo(1)['heat']);
     final other = demo(2)['heat'];
     for (final row in other['clips']['1']) {

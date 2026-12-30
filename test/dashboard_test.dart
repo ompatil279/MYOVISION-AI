@@ -1,3 +1,6 @@
+import 'package:myovision/data/routine.dart';
+import 'package:myovision/vision/captions.dart';
+
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -20,8 +23,16 @@ void main() {
     final j = await open();
     await j.saveModules(['Explore', 'unknown', 'Routine', 'Explore']);
     await j.toggleFavourite(Lift.row);
+    final day = DateTime(2027, 1, 1);
+    await j.scheduleDays({
+      day: [const PlannedSet(Lift.squat, 4)],
+    });
+    await j.coachOptions(language: CaptionLanguage.marathi, less: true);
     await j.db.close();
     final k = await open();
+    expect(k.schedule[day]!.single.target, 4);
+    expect(k.captions, CaptionLanguage.marathi);
+    expect(k.quiet, isTrue);
     expect(k.modules, ['Explore', 'Routine']);
     expect(k.favourites, {Lift.row});
     await k.toggleFavourite(Lift.row);
