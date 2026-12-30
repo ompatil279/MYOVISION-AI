@@ -99,3 +99,5 @@ Tracking recovery integrated from a857b91. The decoder rejects malformed buffers
 Design foundation implemented with high-contrast surfaces, tabular headline numerals and wrapping selectors. Six layout tests passed including 2× text and reduced motion. No device contrast certification.
 
 Home customization and library pins implemented. Choose Customize home to hide or move sections. The previous set and best count come from saved entries across load and variation conditions. Primary groups reflect recent exercise categories. Nine persistence, navigation and layout tests passed.
+
+Focus, Anatomy and Technical presets are available in camera layers. Focus expands the preview with one message. Anatomy includes heat opacity. Technical turns on the reference guide and shows latest available range, duration and side flags. Nine widget/layout tests passed including keyed preview preservation. Native camera continuity is unverified.

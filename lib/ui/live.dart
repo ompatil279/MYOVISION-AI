@@ -68,6 +68,18 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   Performance performance = Performance();
   Coach coach = Coach();
   final voice = CoachVoice();
+  int display = 1;
+  final previewKey = GlobalKey();
+  double heatOpacity = .85;
+  void switchMode(int mode) {
+    display = mode;
+    muscles = mode == 1;
+    bones = mode != 0;
+    guides = true;
+    ghost = mode == 2;
+    showAtlas = false;
+  }
+
   bool ghost = false;
   double ghostOpacity = .65, ghostRange = 1;
   bool bones = true, muscles = true, guides = true;
@@ -108,6 +120,21 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                               change(() => loadingModel = LoadEngine(retain: v))
                         : null,
                   ),
+                  ModeStrip(
+                    const ['Focus', 'Anatomy', 'Technical'],
+                    display,
+                    (v) => change(() => switchMode(v)),
+                  ),
+                  if (muscles) ...[
+                    Text('Overlay opacity · ${(heatOpacity * 100).round()}%'),
+                    Slider(
+                      value: heatOpacity,
+                      min: .1,
+                      max: 1,
+                      divisions: 18,
+                      onChanged: (v) => change(() => heatOpacity = v),
+                    ),
+                  ],
                   const Text('Start delay after a clear view'),
                   Wrap(
                     spacing: 8,
@@ -277,14 +304,29 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (l != null && (muscles || guides))
+            if (l != null && muscles)
+              Opacity(
+                opacity: heatOpacity,
+                child: CustomPaint(
+                  painter: LensPainter(
+                    p,
+                    mirror,
+                    l,
+                    heat,
+                    true,
+                    false,
+                    previous,
+                  ),
+                ),
+              ),
+            if (l != null && guides && display != 0)
               CustomPaint(
                 painter: LensPainter(
                   p,
                   mirror,
                   l,
                   heat,
-                  muscles,
+                  false,
                   guides,
                   previous,
                 ),
@@ -315,7 +357,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                   bones,
                 ),
               ),
-            if (guides)
+            if (guides && display != 0)
               Positioned(
                 left: 5,
                 right: 5,
@@ -915,6 +957,17 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     });
   }
 
+  String technicalReadout() {
+    final last = counter.details[counter.selected]?[counter.reps.toString()];
+    final gap = stability.signals.containsKey(PatternFlag.difference);
+    return [
+      if (last != null)
+        'Last full · ${last["range"]!.round()}° · ${last["duration"]!.toStringAsFixed(1)} s',
+      if (gap) 'Side difference flagged',
+      if (last == null) counter.selected!.view,
+    ].join(' · ');
+  }
+
   void inspectTracking() {
     pulse(context);
     final timing = cadence.report();
@@ -1241,6 +1294,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         ),
         body: SafeArea(
           child: WorkoutDeck(
+            focus: display == 0,
             goal: goal,
             elapsedHold: counter.holdMs ~/ 1000,
             coach: !guides
@@ -1289,6 +1343,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                     ),
                   )
                 : CameraPreview(
+                    key: previewKey,
                     camera!,
                     child: pose == null ? null : layers(pose!, active),
                   ),
@@ -1314,7 +1369,9 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                 : watch.elapsed == Duration.zero
                 ? 'Ready to start'
                 : 'Paused',
-            guidance: error != null
+            guidance: display == 0 && active && guides && coach.current != null
+                ? coach.current!.tip
+                : error != null
                 ? 'Check camera access'
                 : pose != null && pose!.guidance != 'Body in view'
                 ? pose!.guidance
@@ -1324,6 +1381,10 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                 ? 'Estimated view · ${viewCheck.current} · ${viewCheck.advice(counter.selected) ?? view}'
                 : guides && active && stability.flagged.isNotEmpty
                 ? stability.status
+                : active && display == 2 && counter.selected != null
+                ? technicalReadout()
+                : display == 0
+                ? (active ? counter.phase : 'Ready')
                 : active && counter.manual == null
                 ? 'Match ${(counter.confidence * 100).round()}%   ·   ${pose?.lighting ?? view}'
                 : view,

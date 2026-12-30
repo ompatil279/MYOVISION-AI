@@ -17,6 +17,8 @@ class WorkoutDeck extends StatelessWidget {
     required this.toggle,
     required this.save,
     required this.inspect,
+    this.focus = false,
+    this.saveLabel = 'Save set',
     this.angle,
     this.goal = 0,
     this.elapsedHold = 0,
@@ -27,7 +29,8 @@ class WorkoutDeck extends StatelessWidget {
   final int reps, set, goal, elapsedHold;
   final String time, status, guidance, action;
   final String? angle;
-  final bool hold, recording;
+  final bool hold, recording, focus;
+  final String saveLabel;
   final VoidCallback? toggle, save;
   final VoidCallback inspect;
   @override
@@ -156,7 +159,7 @@ class WorkoutDeck extends StatelessWidget {
       children: [
         control(action, toggle, !recording),
         const SizedBox(width: 10),
-        control('Save set', save, recording),
+        control(saveLabel, save, recording),
       ],
     );
     final info = Material(
@@ -206,6 +209,65 @@ class WorkoutDeck extends StatelessWidget {
         ),
       ),
     );
+    if (focus) {
+      return ColoredBox(
+        color: Colors.black,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Center(child: preview),
+            Positioned(
+              top: 8,
+              left: 12,
+              right: 12,
+              child: IgnorePointer(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withAlpha(185),
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: FittedBox(
+                          child: Text(
+                            hold ? time : '$reps',
+                            style: const TextStyle(
+                              fontSize: 60,
+                              color: aqua,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        flex: 3,
+                        child: Text(
+                          guidance.isEmpty ? status : guidance,
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            color: Colors.white,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(bottom: 12, left: 12, right: 12, child: buttons),
+          ],
+        ),
+      );
+    }
     return ColoredBox(
       color: midnight,
       child: LayoutBuilder(
