@@ -1,3 +1,4 @@
+import 'first_session.dart';
 import '../vision/captions.dart';
 import 'lab.dart';
 import 'dashboard.dart';
@@ -582,6 +583,16 @@ class _ShellState extends State<Shell> {
     };
     return [
       launch,
+      if (first)
+        ListTile(
+          leading: const Icon(Icons.school_outlined),
+          title: const Text('First workout'),
+          subtitle: const Text('Choose a focus and practise with the camera'),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => FirstSession(j)),
+          ),
+        ),
       if (j.schedule[DateUtils.dateOnly(DateTime.now())] case final today?)
         ListTile(
           leading: const Icon(Icons.calendar_month),
