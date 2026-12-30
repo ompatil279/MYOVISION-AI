@@ -893,8 +893,36 @@ class _ShellState extends State<Shell> {
     panel(
       Column(
         children: [
+          DropdownButtonFormField(
+            initialValue: j.theme,
+            isExpanded: true,
+            itemHeight: null,
+            decoration: const InputDecoration(labelText: 'Appearance'),
+            items: [
+              for (final mode in ThemeMode.values)
+                DropdownMenuItem(
+                  value: mode,
+                  child: Text(mode.name.toUpperCase()),
+                ),
+            ],
+            onChanged: (v) => update(j.preferences(mode: v)),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Prefer front camera'),
+            value: j.front,
+            onChanged: (v) => update(j.preferences(selfie: v)),
+          ),
+        ],
+      ),
+    ),
+    panel(
+      Column(
+        children: [
           DropdownButtonFormField<CaptionLanguage>(
             initialValue: j.captions,
+            isExpanded: true,
+            itemHeight: null,
             decoration: const InputDecoration(
               labelText: 'Live correction text',
             ),
@@ -915,32 +943,6 @@ class _ShellState extends State<Shell> {
             ),
             value: j.quiet,
             onChanged: (v) => update(j.coachOptions(less: v)),
-          ),
-        ],
-      ),
-    ),
-    panel(
-      Column(
-        children: [
-          DropdownButtonFormField(
-            initialValue: j.theme,
-            isExpanded: true,
-            itemHeight: null,
-            decoration: const InputDecoration(labelText: 'Appearance'),
-            items: [
-              for (final mode in ThemeMode.values)
-                DropdownMenuItem(
-                  value: mode,
-                  child: Text(mode.name.toUpperCase()),
-                ),
-            ],
-            onChanged: (v) => update(j.preferences(mode: v)),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Prefer front camera'),
-            value: j.front,
-            onChanged: (v) => update(j.preferences(selfie: v)),
           ),
         ],
       ),

@@ -102,6 +102,13 @@ void main() {
         await t.tap(find.byTooltip('Settings').first);
         await t.pumpAndSettle();
         expect(find.text('Appearance'), findsOneWidget);
+        await t.scrollUntilVisible(
+          find.text('Fewer corrections'),
+          220,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await t.pumpAndSettle();
+        expect(find.text('Fewer corrections'), findsOneWidget);
         await t.tap(find.text('History'));
         await t.pumpAndSettle();
         expect(t.takeException(), isNull);
