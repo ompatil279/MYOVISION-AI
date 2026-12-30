@@ -3,6 +3,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:myovision/ui/attempts.dart';
 
 void main() {
+  testWidgets('inspect individual angle samples at recorded times', (t) async {
+    await t.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: AngleTrace([
+            [0, 145],
+            [680, 81],
+            [1500, 151],
+          ]),
+        ),
+      ),
+    );
+    expect(find.textContaining('145° at 0.00 s'), findsOneWidget);
+    await t.tap(find.byType(Slider));
+    await t.pumpAndSettle();
+    expect(find.textContaining('81° at 0.68 s'), findsOneWidget);
+  });
   testWidgets(
     'legacy reports stay empty and partial attempts never link to a full clip',
     (t) async {

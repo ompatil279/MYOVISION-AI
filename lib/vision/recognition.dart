@@ -44,6 +44,14 @@ class Cycle {
   bool tracked = false, partial = false;
   int? turn;
   double minQuality = 1;
+  final samples = <List<int>>[];
+  void origin(int ms, double value) {
+    started = ms;
+    samples
+      ..clear()
+      ..add([0, value.round()]);
+  }
+
   Map<String, dynamic>? completed;
   void finish(int ms, bool full) {
     final ready = tracked && low != null && high != null;
@@ -57,6 +65,12 @@ class Cycle {
       'ms': ms - started,
       'tracked': ready,
       'quality': minQuality,
+      if (ready && ms - started <= 12000)
+        'trace': [
+          ...samples,
+          if (samples.isNotEmpty && samples.last.first < ms - started)
+            [ms - started, degrees!.round()],
+        ],
       if (ready) ...{'min': low, 'max': high, 'range': high! - low!},
       if (phased) ...{
         'eccMs': downFirst ? split - started : ms - split,
@@ -103,13 +117,18 @@ class Cycle {
     final home = progress <= 0, peak = progress >= 1;
     if (stage > 0) {
       minQuality = min(minQuality, q);
+      if (samples.isNotEmpty &&
+          ms - started - samples.last.first >= 80 &&
+          samples.length < 151) {
+        samples.add([ms - started, angle.round()]);
+      }
       if ((lift.target > lift.home && angle > (high ?? angle)) ||
           (lift.target < lift.home && angle < (low ?? angle))) {
         turn = ms;
       }
     }
     if (stage == 1) {
-      if (q < .8 || ms - prior > 220) {
+      if (q < .8 || ms - prior > 220 || f.p.light < 48 || f.p.light > 222) {
         tracked = false;
       }
       if (progress >= .35 && !peak) {
@@ -132,7 +151,7 @@ class Cycle {
       wrist = f.wrist.y;
       shoulder = f.shoulder.y;
       scale = f.length;
-      started = ms;
+      origin(ms, angle);
       gripVotes = votes = 0;
       score = q;
     }
@@ -172,7 +191,7 @@ class Cycle {
     stable = 0;
     if (stage == 0) {
       stage = 1;
-      started = ms;
+      origin(ms, angle);
       score = q;
       toe = f.j(31).y;
       wrist = f.wrist.y;
@@ -233,7 +252,7 @@ class Cycle {
     score = (score + q) / 2;
     stage = 1;
     phase = 'Ready';
-    started = ms;
+    origin(ms, angle);
     toe = f.j(31).y;
     wrist = f.wrist.y;
     shoulder = f.shoulder.y;

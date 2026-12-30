@@ -25,6 +25,9 @@ void main() {
     expect(rows.last['cues'], isEmpty);
     expect(rows.last['rep'], 1);
     for (final r in rows) {
+      expect(r['trace'].first.first, 0);
+      expect(r['trace'].last.first, r['ms']);
+      expect(r['trace'].length, lessThanOrEqualTo(152));
       expect(r['eccMs'] + r['conMs'], r['ms']);
       expect(r['max'] - r['min'], r['range']);
     }

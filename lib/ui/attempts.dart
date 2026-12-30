@@ -90,6 +90,10 @@ class _AttemptsState extends State<Attempts> {
               )
             else
               const Text('Limited tracking · range unavailable'),
+            if (row['tracked'] == true &&
+                row['trace'] is List &&
+                row['trace'].length >= 2)
+              AngleTrace(row['trace'], key: ValueKey(index)),
             if (row['conMs'] != null)
               Text(
                 'Estimated concentric ${seconds(row["conMs"])} · eccentric ${seconds(row["eccMs"])}\nSplit at the furthest angle. Pauses included.',
@@ -130,4 +134,81 @@ class _AttemptsState extends State<Attempts> {
       ),
     );
   }
+}
+
+class AngleTrace extends StatefulWidget {
+  const AngleTrace(this.points, {super.key});
+  final List points;
+  @override
+  State<AngleTrace> createState() => _TraceState();
+}
+
+class _TraceState extends State<AngleTrace> {
+  int index = 0;
+  @override
+  Widget build(BuildContext context) {
+    final points = widget.points;
+    final i = index.clamp(0, points.length - 1);
+    final label =
+        '${points[i][1]}° at ${(points[i][0] / 1000).toStringAsFixed(2)} s';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: 12),
+        Text(
+          'Joint angle · $label',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const Text('0–180° · elapsed time →'),
+        RepaintBoundary(
+          child: CustomPaint(
+            size: const Size(double.infinity, 108),
+            painter: _AnglePlot(
+              points,
+              i,
+              Theme.of(context).colorScheme.primary,
+            ),
+          ),
+        ),
+        Slider(
+          value: i.toDouble(),
+          max: points.length - 1.0,
+          divisions: points.length - 1,
+          semanticFormatterCallback: (v) =>
+              '${points[v.round()][1]} degrees at ${points[v.round()][0]} milliseconds',
+          onChanged: (v) => setState(() => index = v.round()),
+        ),
+      ],
+    );
+  }
+}
+
+class _AnglePlot extends CustomPainter {
+  _AnglePlot(this.rows, this.i, this.color);
+  final List rows;
+  final int i;
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width - 12, h = size.height - 12;
+    final paint = Paint()..color = color.withValues(alpha: .25);
+    for (final f in [0, .5, 1]) {
+      canvas.drawLine(Offset(6, 6 + h * f), Offset(w + 6, 6 + h * f), paint);
+    }
+    Offset point(int k) => Offset(
+      6 + w * rows[k][0] / rows.last[0],
+      6 + h * (1 - rows[k][1] / 180),
+    );
+    paint
+      ..color = color
+      ..strokeWidth = 2;
+    for (int k = 1; k < rows.length; k++) {
+      canvas.drawLine(point(k - 1), point(k), paint);
+    }
+    canvas.drawCircle(point(i), 5, paint);
+  }
+
+  @override
+  bool shouldRepaint(_AnglePlot old) =>
+      old.rows != rows || old.i != i || old.color != color;
 }

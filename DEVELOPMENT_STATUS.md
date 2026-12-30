@@ -115,3 +115,5 @@ Routine recovery • 10 focused tests passed and analysis clean. Planned workout
 Discovery • Verified exact primary and secondary matches, recent ordering and empty pins with search, equipment and narrow/wide navigation. Recent shows the last six distinct recorded exercises.
 
 Training calendar • 11 focused tests passed including year rollover, collisions and bodyweight template. Encrypted dated copies, one session per day, scheduled today shortcut. Completion is not automatically reconciled with the calendar.
+
+Angle inspection • Focused recognition, report, chart and analytics tests passed. New tracked attempts retain rounded angular samples with timestamps, at most 152 per attempt. Slider steps between observations. No backfill or interpolation of missing attempts.
