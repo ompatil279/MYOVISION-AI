@@ -1,3 +1,4 @@
+import '../vision/tempo.dart';
 import 'phone_test.dart';
 import '../vision/deadline.dart';
 import '../vision/cadence.dart';
@@ -52,11 +53,13 @@ class Live extends StatefulWidget {
     this.plan = const [],
     this.practice = false,
     this.phoneTest = false,
+    this.tempoSeconds = 0,
     this.checkpoint,
   });
   final List<PlannedSet> plan;
   final bool practice;
   final bool phoneTest;
+  final int tempoSeconds;
   final Checkpoint? checkpoint;
 
   final Journal journal;
@@ -104,6 +107,42 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   Tracking? previous;
   int? lostSince;
   int nextPrompt = 0;
+  late int tempo = widget.tempoSeconds;
+  int paceUntil = 0;
+  String? paceLabel;
+  String? checkPace(int ms, int setMs) {
+    final l = counter.selected;
+    if (tempo == 0 ||
+        l == null ||
+        l.timed ||
+        !coach.reliable ||
+        coach.current != null ||
+        lostSince != null ||
+        stability.signals.isNotEmpty) {
+      return null;
+    }
+    final row = counter.events[l]?.lastOrNull;
+    if (row == null || row['end'] != setMs || row['rep'] != counter.reps) {
+      return null;
+    }
+    final pace = paceFor(row, tempo);
+    if (pace == null) return null;
+    paceLabel =
+        '${pace.label} · ${(row["ms"] / 1000).toStringAsFixed(1)} / $tempo s';
+    paceUntil = ms + 2000;
+    final speak =
+        ms >= nextPrompt &&
+        !widget.journal.quiet &&
+        voice.enabled &&
+        voice.ready &&
+        (goal == 0 || counter.reps < goal);
+    if (speak) {
+      nextPrompt = ms + 6500;
+      unawaited(voice.say(pace.tip));
+    }
+    return guides || speak ? paceLabel : null;
+  }
+
   int lastSample = -1000, goal = 0;
   late final stale = FrameDeadline(() => frameClock.elapsedMilliseconds, 350);
   late final expiry = FrameDeadline(() => frameClock.elapsedMilliseconds, 550);
@@ -125,6 +164,27 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (!widget.phoneTest && counter.selected?.timed != true) ...[
+                    const Text('Seconds per full rep · ±15%'),
+                    if (watch.elapsed == Duration.zero &&
+                        !watch.isRunning &&
+                        !ready.armed)
+                      ModeStrip(
+                        [for (final t in tempos) t == 0 ? 'Off' : '${t}s'],
+                        tempos.indexOf(tempo),
+                        (i) => change(() => tempo = tempos[i]),
+                      )
+                    else
+                      Text(
+                        tempo == 0
+                            ? 'Tempo off · set before starting'
+                            : '$tempo s target · locked during set',
+                      ),
+                    const Text(
+                      'Includes pauses. Skips partial reps and uncertain tracking.',
+                    ),
+                    const Divider(),
+                  ],
                   if (!widget.practice)
                     SwitchListTile(
                       title: const Text('Save 3D replay for this workout'),
@@ -421,6 +481,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
 
   void clearCue() {
     stale.cancel();
+    paceUntil = 0;
     coach.gap();
     performance.gap();
     voice.stop();
@@ -484,7 +545,10 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
             stability.signals.isEmpty &&
             lostSince == null,
       );
-      if (message != null) unawaited(voice.say(message));
+      if (message != null) {
+        nextPrompt = captureMs + 3500;
+        unawaited(voice.say(message));
+      }
     }
     if (!coach.reliable) {
       stale.cancel();
@@ -518,6 +582,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         ..['targetUnit'] = planned ? widget.plan[sets].unit : null
         ..['plannedTarget'] = planned ? goal : null
         ..['processing'] = cadence.report()
+        ..['tempoSeconds'] = counter.selected?.timed == true ? 0 : tempo
         ..['partialReps'] = counter.incomplete
         ..['fullReps'] = counter.reps
         ..['eventVersion'] = 1
@@ -885,7 +950,10 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                   counter.reps,
                 );
                 final cue = updateCoach(points, captureMs);
-                counter.noteCue(setMs, cue);
+                final pace = counter.reps > prior && cue == null
+                    ? checkPace(captureMs, setMs)
+                    : null;
+                counter.noteCue(setMs, cue ?? pace);
                 loadingModel.add(
                   points,
                   captureMs,
@@ -1501,6 +1569,13 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                 ? 'Estimated view · ${viewCheck.current} · ${viewCheck.advice(counter.selected) ?? view}'
                 : guides && active && stability.flagged.isNotEmpty
                 ? stability.status
+                : guides &&
+                      active &&
+                      coach.current == null &&
+                      coach.reliable &&
+                      frameClock.elapsedMilliseconds < paceUntil &&
+                      paceLabel != null
+                ? paceLabel!
                 : active && display == 2 && counter.selected != null
                 ? technicalReadout()
                 : display == 0

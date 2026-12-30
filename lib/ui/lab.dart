@@ -1,3 +1,5 @@
+import '../vision/tempo.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/journal.dart';
@@ -17,7 +19,7 @@ class Lab extends StatefulWidget {
 class _LabState extends State<Lab> {
   late Lift lift = widget.j.entries.firstOrNull?.lift ?? Lift.squat;
   late Future<String> prior = recall(widget.j, lift);
-  int drill = 0;
+  int drill = 0, pace = 3;
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Movement Lab')),
@@ -46,6 +48,14 @@ class _LabState extends State<Lab> {
             (i) => setState(() => drill = i),
           ),
           const SizedBox(height: 12),
+          if (drill == 3 && !lift.timed) ...[
+            const Text('Seconds per full rep · includes pauses'),
+            ModeStrip(
+              [for (final t in tempos.skip(1)) '${t}s'],
+              pace - 2,
+              (i) => setState(() => pace = i + 2),
+            ),
+          ],
           TrainingSurface(
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,7 +76,9 @@ class _LabState extends State<Lab> {
                       'Practise a steady movement. Review the stability report.',
                       'Check your alignment and watch for side differences.',
                       'Compare comfortable movement ranges in the rep timeline.',
-                      'Compare your first and last rep durations.',
+                      lift.timed
+                          ? 'Maintain a steady hold. Review the tracked seconds.'
+                          : 'Follow your target within 15%. Form corrections come first.',
                     ][drill],
                   ),
                 const SizedBox(height: 14),
@@ -78,7 +90,12 @@ class _LabState extends State<Lab> {
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => Live(widget.j, lift, practice: true),
+                builder: (_) => Live(
+                  widget.j,
+                  lift,
+                  practice: true,
+                  tempoSeconds: drill == 3 && !lift.timed ? pace : 0,
+                ),
               ),
             ),
             icon: const Icon(Icons.center_focus_strong),

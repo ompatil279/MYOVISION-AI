@@ -1,3 +1,5 @@
+import '../vision/tempo.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../vision/twin.dart';
@@ -21,6 +23,9 @@ class _AttemptsState extends State<Attempts> {
     if (rows.isEmpty) return const SizedBox.shrink();
     final index = selected.clamp(0, rows.length - 1);
     final row = rows[index];
+    final target = data['tempoSeconds'] is int
+        ? data['tempoSeconds'] as int
+        : 0;
     final full = rows.where((r) => r['full'] == true).toList();
     final maxMs = rows
         .map((r) => r['ms'] as int)
@@ -36,6 +41,8 @@ class _AttemptsState extends State<Attempts> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Rep timeline', style: Theme.of(context).textTheme.titleLarge),
+            if (paceSummary(rows, target) case final String summary)
+              Text(summary),
             const Text(
               'Select an attempt. Bar height shows duration within this set.',
             ),
@@ -84,6 +91,8 @@ class _AttemptsState extends State<Attempts> {
             Text(
               '${row["variation"]} · ${row["side"] == 0 ? "Left" : "Right"} · minimum landmark quality ${(100 * row["quality"]).round()}%',
             ),
+            if (paceFor(row, target) case final Pace pace)
+              Text('${pace.label} · $target s target'),
             if (row['tracked'] == true)
               Text(
                 'Range ${row["range"].round()}° · ${row["min"].round()}° to ${row["max"].round()}°',

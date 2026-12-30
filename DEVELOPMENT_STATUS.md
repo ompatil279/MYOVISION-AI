@@ -143,3 +143,5 @@ Device telemetry • Android and iOS adapters sample only during Phone test. Bat
 Native CI • [c7cf6f7 run](https://github.com/ompatil279/MYOVISION-AI/actions/runs/52758305197) passed Android build and iOS 26.5 simulator build, install, launch and ten-second process check. Verified the Android debug artifact and native channel. Separate simulator boot timeout on c6ea780 led to a 600-second boot allowance. Two Python script tests passed. Physical measurements and signed iPhone testing remain open.
 
 Phone test export • Explicit CSV save includes observer counts, camera inputs, coverage, timing and valid device measurements. Missing values remain blank. Seven focused tests passed with a mocked file picker. Physical file delivery remains unverified.
+
+Tempo • Select 2–6 seconds before a set in Layers or practise Timing in Movement Lab. Whole-cycle duration includes pauses. ±15% is a coaching preference. Full tracked reps with minimum quality ≥0.8 qualify. Holds, partials and low-confidence attempts are excluded. English pacing feedback yields to technique cues. 24 focused tests passed. Live audio timing needs phone confirmation.
