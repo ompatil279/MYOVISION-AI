@@ -105,9 +105,32 @@ class _PlannerState extends State<Planner> {
 
   Future<void> save({bool launch = false}) async {
     if (saving) return;
+    if (launch && widget.journal.pending != null) {
+      final replace = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Start a new routine?'),
+          content: const Text(
+            'This replaces the paused routine. Completed sets stay in history.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Start new'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || replace != true) return;
+    }
     setState(() => saving = true);
     try {
       await widget.journal.saveRoutine(steps);
+      if (launch) await widget.journal.startRoutine(steps);
     } catch (_) {
       if (mounted) {
         setState(() => saving = false);
@@ -134,6 +157,7 @@ class _PlannerState extends State<Planner> {
           widget.journal,
           steps.first.lift,
           plan: List.unmodifiable(steps),
+          checkpoint: widget.journal.pending,
         ),
       ),
     );

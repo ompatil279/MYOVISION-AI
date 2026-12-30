@@ -49,9 +49,12 @@ class Live extends StatefulWidget {
     super.key,
     this.plan = const [],
     this.practice = false,
+    this.checkpoint,
   });
   final List<PlannedSet> plan;
   final bool practice;
+  final Checkpoint? checkpoint;
+
   final Journal journal;
   final Lift? lift;
   @override
@@ -71,7 +74,9 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   Calibration calibration = Calibration();
   late Biomechanics bio = Biomechanics(calibration, widget.journal.height);
   StabilityEngine stability = StabilityEngine();
-  final workoutId = DateTime.now().microsecondsSinceEpoch.toString();
+  late Checkpoint? checkpoint = widget.checkpoint;
+  late final workoutId =
+      widget.checkpoint?.id ?? DateTime.now().microsecondsSinceEpoch.toString();
   Performance performance = Performance();
   Coach coach = Coach();
   final voice = CoachVoice();
@@ -594,6 +599,20 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    if (checkpoint != null) {
+      sets = checkpoint!.done.length;
+      achieved.addAll(checkpoint!.done);
+      ready.seconds = 3;
+      final seconds = checkpoint!.remaining(
+        DateTime.now().millisecondsSinceEpoch,
+      );
+      if (seconds > 0) {
+        resting = true;
+        rest.seconds = seconds;
+        rest.start(frameClock.elapsedMilliseconds);
+        rest.seconds = 60;
+      }
+    }
     if (planned) loadStep();
     if (widget.practice) {
       goal = widget.lift!.timed ? 10 : 3;
@@ -614,7 +633,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
       }
       if (watch.isRunning || resting) setState(() {});
     });
-    start();
+    if (!resting) start();
   }
 
   String? lastView;
@@ -892,12 +911,18 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     try {
       savedReport = snapshot();
       if (!widget.practice) {
-        await widget.journal.save((
-          lift: counter.selected!,
-          seconds: seconds,
-          reps: counter.reps,
-          time: DateTime.now(),
-        ), metrics: savedReport);
+        await widget.journal.save(
+          (
+            lift: counter.selected!,
+            seconds: seconds,
+            reps: counter.reps,
+            time: DateTime.now(),
+          ),
+          metrics: savedReport,
+          expected: checkpoint,
+          restSeconds: rest.seconds,
+        );
+        if (checkpoint != null) checkpoint = widget.journal.pending;
       }
       if (!mounted) return;
       pulse(context, confirm: true);
@@ -1213,11 +1238,12 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                     Text(
                       "${savedReport!['fullReps']} full  ·  ${savedReport!['partialReps']} partial",
                     ),
-                  TextButton.icon(
-                    onPressed: () => showMetrics(context, savedReport!),
-                    icon: const Icon(Icons.insights),
-                    label: const Text('Movement report'),
-                  ),
+                  if (savedReport != null)
+                    TextButton.icon(
+                      onPressed: () => showMetrics(context, savedReport!),
+                      icon: const Icon(Icons.insights),
+                      label: const Text('Movement report'),
+                    ),
                   const SizedBox(height: 24),
                   if (!complete)
                     FilledButton(
@@ -1227,7 +1253,10 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                       ),
                     ),
                   TextButton(
-                    onPressed: () => Navigator.pop(context, true),
+                    onPressed: () async {
+                      if (planned) await widget.journal.endRoutine(workoutId);
+                      if (context.mounted) Navigator.pop(context, true);
+                    },
                     child: Text(
                       widget.practice ? 'Back to lab' : 'Finish workout',
                     ),

@@ -579,6 +579,24 @@ class _ShellState extends State<Shell> {
     };
     return [
       launch,
+      if (j.pending case final c?)
+        panel(
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.play_circle_outline),
+            title: const Text('Continue routine'),
+            subtitle: Text(
+              '${c.done.length} of ${c.plan.length} saved · ${c.next.description}',
+            ),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) =>
+                    Live(j, c.next.lift, plan: c.plan, checkpoint: c),
+              ),
+            ),
+          ),
+        ),
       OutlinedButton.icon(
         icon: const Icon(Icons.center_focus_strong),
         label: const Text('Movement Lab'),

@@ -229,6 +229,7 @@ class Journal extends ChangeNotifier {
       }
       final keys = (p['favourites'] ?? '').split('|');
       j.favourites = Lift.values.where((l) => keys.contains(l.name)).toSet();
+      j.pending = Checkpoint.read(p['checkpoint']);
       j.routine = PlannedSet.decode(p['routine']);
       if (p['twin'] != null) j.twin = Twin.read(jsonDecode(p['twin']!));
       j.setup =
@@ -277,21 +278,81 @@ class Journal extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> save(Entry e, {Map<String, dynamic>? metrics}) async {
-    await db.transaction(
-      (txn) => insert(txn, vault, {
+  Checkpoint? pending;
+  Future<void> startRoutine(List<PlannedSet> plan) async {
+    if (plan.isEmpty) throw ArgumentError('Empty routine');
+    final c = Checkpoint(
+      DateTime.now().microsecondsSinceEpoch.toString(),
+      plan,
+      [],
+      0,
+    );
+    await _write({'checkpoint': c.encode()});
+    pending = c;
+    notifyListeners();
+  }
+
+  Future<void> endRoutine(String id) async {
+    if (pending?.id != id) return;
+    await _write({'checkpoint': ''});
+    pending = null;
+    notifyListeners();
+  }
+
+  Future<void> save(
+    Entry e, {
+    Map<String, dynamic>? metrics,
+    Checkpoint? expected,
+    int restSeconds = 0,
+  }) async {
+    Checkpoint? next;
+    await db.transaction((txn) async {
+      if (expected != null) {
+        final stored = await txn.query(
+          'settings',
+          where: 'key=?',
+          whereArgs: ['checkpoint'],
+        );
+        if (stored.isEmpty ||
+            await vault.open('pref/checkpoint', stored.single['value']) !=
+                expected.encode() ||
+            expected.next.lift != e.lift) {
+          throw StateError('Stale routine');
+        }
+        final done = [...expected.done, e.lift.timed ? e.seconds : e.reps];
+        if (done.length < expected.plan.length) {
+          next = Checkpoint(
+            expected.id,
+            expected.plan,
+            done,
+            e.time.millisecondsSinceEpoch + restSeconds * 1000,
+          );
+        }
+        await txn.update(
+          'settings',
+          {'value': await vault.seal('pref/checkpoint', next?.encode() ?? '')},
+          where: 'key=?',
+          whereArgs: ['checkpoint'],
+        );
+      }
+      await insert(txn, vault, {
         'lift': e.lift.name,
         'seconds': e.seconds,
         'reps': e.reps,
         'stamp': e.time.millisecondsSinceEpoch,
         'metrics': metrics == null ? null : jsonEncode(metrics),
-      }),
-    );
+      });
+    });
+    if (expected != null) pending = next;
     await reload();
   }
 
   Future<void> clear() async {
-    await db.delete('records');
+    await db.transaction((txn) async {
+      await txn.delete('records');
+      await txn.delete('settings', where: 'key=?', whereArgs: ['checkpoint']);
+    });
+    pending = null;
     await reload();
   }
 

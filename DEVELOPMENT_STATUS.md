@@ -109,3 +109,5 @@ Movement reports include an interactive v1 timeline, cue list, duration bars, fi
 Lab uses the existing demonstration, coach, clear-view countdown and technical overlay for three reps or ten hold seconds. Review skips journal writes, recording and records. Drill selection changes the pre-practice guidance, not the underlying detection rules. Four navigation tests passed using a camera stub. Practice completion with real frames remains unverified.
 
 Digital twin pattern medians now require three comparable prior sets and reject mismatched view, variation, side, setup and recorded load. Missing v1 context and mixed detected views are excluded. Eight comparison and twin tests passed. Personal references do not change coaching rules.
+
+Routine recovery • 10 focused tests passed and analysis clean. Planned workouts resume at the next set with original rest deadline. Mid-set work and subsequent rest edits are not restored. Device termination and vault behavior need phone tests.
