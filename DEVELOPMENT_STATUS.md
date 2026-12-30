@@ -101,3 +101,5 @@ Design foundation implemented with high-contrast surfaces, tabular headline nume
 Home customization and library pins implemented. Choose Customize home to hide or move sections. The previous set and best count come from saved entries across load and variation conditions. Primary groups reflect recent exercise categories. Nine persistence, navigation and layout tests passed.
 
 Focus, Anatomy and Technical presets are available in camera layers. Focus expands the preview with one message. Anatomy includes heat opacity. Technical turns on the reference guide and shows latest available range, duration and side flags. Nine widget/layout tests passed including keyed preview preservation. Native camera continuity is unverified.
+
+Rep event v1 stores accepted attempts, side, elapsed times, minimum landmark quality, variation and coach-issued cues. The angular extreme estimates the phase split, with any hold included. Unreliable extrema and phase splits are omitted. Superseded partials are removed. No new frame storage. Twenty-nine event, recognition and lens tests passed.

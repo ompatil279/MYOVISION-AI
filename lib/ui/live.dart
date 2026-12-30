@@ -495,6 +495,9 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         ..['processing'] = cadence.report()
         ..['partialReps'] = counter.incomplete
         ..['fullReps'] = counter.reps
+        ..['eventVersion'] = 1
+        ..['events'] = counter.timeline(coach.variation.title)
+        ..['view'] = lastView
         ..['repMetrics'] = counter.details[counter.selected]
         ..['twin'] = widget.journal.twin.encode()
         ..['workout'] = workoutId
@@ -598,6 +601,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     start();
   }
 
+  String? lastView;
   void stop() {
     ready.cancel();
     generation++;
@@ -794,8 +798,10 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                 return;
               }
               if (watch.isRunning) {
+                lastView = viewCheck.current;
                 final prior = counter.reps;
-                counter.update(points, watch.elapsedMilliseconds);
+                final setMs = watch.elapsedMilliseconds;
+                counter.update(points, setMs);
                 if (counter.reps > prior) pulse(context);
                 bio.add(points, captureMs, counter.reps);
                 stability.add(
@@ -805,6 +811,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                   counter.reps,
                 );
                 final cue = updateCoach(points, captureMs);
+                counter.noteCue(setMs, cue);
                 loadingModel.add(
                   points,
                   captureMs,
@@ -890,6 +897,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         coach = Coach(coach.variation);
         performance = Performance();
         watch.reset();
+        lastView = null;
         cadence = Cadence();
         stability = StabilityEngine();
         loadingModel = LoadEngine(retain: loadingModel.retain);

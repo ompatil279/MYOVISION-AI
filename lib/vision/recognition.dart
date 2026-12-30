@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'motion.dart';
+import 'performance.dart' show loweringFirst;
 import 'tracking.dart';
 
 class RestTimer {
@@ -41,6 +42,29 @@ class Cycle {
   int stage = 0, stable = 0, started = 0, last = -1, gripVotes = 0, votes = 0;
   double? low, high;
   bool tracked = false, partial = false;
+  int? turn;
+  double minQuality = 1;
+  Map<String, dynamic>? completed;
+  void finish(int ms, bool full) {
+    final ready = tracked && low != null && high != null;
+    final split = turn;
+    final phased = ready && split != null && split > started && split < ms;
+    final downFirst = loweringFirst(lift);
+    completed = {
+      'full': full,
+      'start': started,
+      'end': ms,
+      'ms': ms - started,
+      'tracked': ready,
+      'quality': minQuality,
+      if (ready) ...{'min': low, 'max': high, 'range': high! - low!},
+      if (phased) ...{
+        'eccMs': downFirst ? split - started : ms - split,
+        'conMs': downFirst ? ms - split : split - started,
+      },
+    };
+  }
+
   int excursion = 0, returnFrames = 0;
   double toe = 0;
 
@@ -56,11 +80,14 @@ class Cycle {
     degrees = null;
     tracked = false;
     detail = null;
+    turn = null;
+    completed = null;
     phase = 'Get ready';
   }
 
   bool step(Features f, int ms, bool manual) {
     partial = false;
+    completed = null;
     final q = f.quality(lift);
     if (last >= 0 && (ms - last > 550 || ms <= last)) reset();
     if (!(q >= .45) || !f.matches(lift, false, manual)) {
@@ -74,6 +101,13 @@ class Cycle {
     degrees = angle;
     final progress = (angle - lift.home) / (lift.target - lift.home);
     final home = progress <= 0, peak = progress >= 1;
+    if (stage > 0) {
+      minQuality = min(minQuality, q);
+      if ((lift.target > lift.home && angle > (high ?? angle)) ||
+          (lift.target < lift.home && angle < (low ?? angle))) {
+        turn = ms;
+      }
+    }
     if (stage == 1) {
       if (q < .8 || ms - prior > 220) {
         tracked = false;
@@ -87,6 +121,7 @@ class Cycle {
       if (home && excursion >= 2) {
         if (++returnFrames < 2) return false;
         partial = ms - started >= 300 && ms - started <= 12000 && tracked;
+        if (partial) finish(ms, false);
         excursion = returnFrames = 0;
       } else if (home) {
         excursion = 0;
@@ -102,6 +137,8 @@ class Cycle {
       score = q;
     }
     if (stage == 0 || (stage == 1 && home)) {
+      turn = null;
+      minQuality = q;
       low = high = angle;
       tracked = q >= .8 && f.p.light >= 48 && f.p.light <= 222;
     } else {
@@ -180,6 +217,9 @@ class Cycle {
       return false;
     }
     final valid = ms - started >= 300;
+    if (valid) finish(ms, true);
+    turn = null;
+    minQuality = q;
     final seconds = (ms - started) / 1000;
     detail = valid && tracked && high != null && low != null
         ? {
@@ -210,6 +250,34 @@ class ExerciseEngine {
     for (final l in Lift.values)
       if (!l.timed) l: [Cycle(l), Cycle(l)],
   };
+  final events = <Lift, List<Map<String, dynamic>>>{};
+  final _tips = <(Lift, int, String)>[];
+  void noteCue(int ms, String? text) {
+    final l = selected;
+    if (l != null && text != null) _tips.add((l, ms, text));
+  }
+
+  List<Map<String, dynamic>> timeline(String variation) {
+    final l = selected;
+    return [
+      for (final row in events[l] ?? const <Map<String, dynamic>>[])
+        {
+          ...row,
+          'variation': variation,
+          'cues': [
+            for (final (lift, ms, text) in _tips)
+              if (lift == l && ms > row['start'] && ms <= row['end']) text,
+          ],
+        },
+    ];
+  }
+
+  void record(Lift lift, Cycle cycle, int side, int? rep) {
+    final measured = cycle.completed;
+    if (measured == null) return;
+    (events[lift] ??= []).add({...measured, 'rep': rep, 'side': side});
+  }
+
   final details = <Lift, Map<String, Map<String, double>>>{};
   final counts = <Lift, int>{}, lastRep = <Lift, int>{};
   final partials = <Lift, int>{}, lastPartial = <Lift, int>{};
@@ -267,6 +335,7 @@ class ExerciseEngine {
               ms - (lastRep[l] ?? -1000) >= 380) {
             partials[l] = (partials[l] ?? 0) + 1;
             lastPartial[l] = ms;
+            record(l, c, i, null);
           }
           continue;
         }
@@ -274,9 +343,11 @@ class ExerciseEngine {
         if (ms - (lastPartial[l] ?? -1000) < 380) {
           partials[l] = (partials[l] ?? 1) - 1;
           lastPartial.remove(l);
+          if (events[l]?.lastOrNull?["full"] == false) events[l]!.removeLast();
         }
         lastRep[l] = ms;
         counts[l] = (counts[l] ?? 0) + 1;
+        record(l, c, i, counts[l]);
         if (c.detail != null) {
           (details[l] ??= {})[counts[l].toString()] = c.detail!;
         }
