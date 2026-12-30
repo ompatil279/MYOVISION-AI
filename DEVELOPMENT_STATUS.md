@@ -89,3 +89,7 @@ Open an exercise under Muscles and tap Ask about this exercise. Six guided quest
 At fcd6b13 the app passed all 139 automated tests. Static analysis also passed after adding the separate rendering harness. Its explicit run passed and produced six screenshots plus labeled synthetic comparison frames. The [architecture and validation report](docs/PHASE_II.md) documents scope, commands, offline behavior, remaining gaps and device tests. Android debug package verification passed. Existing iOS 15 configuration was inspected only.
 
 MYOVISION-Phase-II-debug.apk SHA-256 `0af6b2aede31ab6c64bec2f12c15ff3d3c3a569fdce45acfc70fa6db00dedf4b`
+
+## Phase III · 30 December 2026
+
+The [Phase III plan](PHASE_III_PLAN.md) records the audited branch relationship, architecture and acceptance gates. Implementation will be tracked below.
