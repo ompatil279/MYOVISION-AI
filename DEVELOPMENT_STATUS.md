@@ -131,3 +131,5 @@ Regression • All 160 Flutter tests passed and dart analyze lib test reported n
 Validation report • See [Phase III coverage, measurement definitions and phone checklist](docs/PHASE_III.md). Partial features and native validation gaps remain open.
 
 Android build • Phase III debug APK verified against assembly and reused Phase II native host. New debug key, clean installation required. Hash and checks in docs/PHASE_III.md. Physical installation, native rebuild and iOS remain unverified.
+
+Device validation • Simulator installation and 10-second app process check added after iOS compilation. Simulator selection unit test passed on Linux. Native execution and physical iPhone installation still pending.
