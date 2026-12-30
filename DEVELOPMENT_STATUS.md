@@ -161,3 +161,5 @@ Calendar date options now support replacing today or a future session with a dif
 Planner debug build • 179 Flutter tests and three Python tests passed. Dart analysis clean. Signed Flutter payload verified against the Phone Test host, with the same signing certificate as Tempo. See docs/DEVICE_VALIDATION.md. Physical camera accuracy, battery and thermal testing, and iPhone installation remain unverified.
 
 Lowering target • Optional whole seconds within the full rep target. Uses estimated eccentric time including pauses. Low-quality and partial reps are skipped. Missing splits retain whole-cycle feedback. Fifteen focused tests passed and analysis clean. Spoken output and phase accuracy on phones remain unverified.
+
+Timeline review • Saved lowering splits have their own eligible count and per-attempt comparison. Next partial and Next timing miss wrap around and scroll into view. Nine focused tests passed including narrow-screen testing. Static analysis clean.

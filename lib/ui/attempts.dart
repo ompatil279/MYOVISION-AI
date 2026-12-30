@@ -14,6 +14,33 @@ class Attempts extends StatefulWidget {
 
 class _AttemptsState extends State<Attempts> {
   int selected = 0;
+  final strip = ScrollController();
+  @override
+  void dispose() {
+    strip.dispose();
+    super.dispose();
+  }
+
+  Widget jump(String title, List<int> matches, int current) {
+    final next = matches.firstWhere(
+      (i) => i > current,
+      orElse: () => matches.first,
+    );
+    return OutlinedButton(
+      onPressed: () {
+        setState(() => selected = next);
+        final position = strip.position;
+        final center = 60.0 * next + 30 - position.viewportDimension / 2;
+        strip.animateTo(
+          center.clamp(0.0, position.maxScrollExtent),
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      },
+      child: Text('$title (${matches.length})'),
+    );
+  }
+
   String seconds(num n) => '${(n / 1000).toStringAsFixed(2)} s';
   @override
   Widget build(BuildContext context) {
@@ -26,6 +53,18 @@ class _AttemptsState extends State<Attempts> {
     final target = data['tempoSeconds'] is int
         ? data['tempoSeconds'] as int
         : 0;
+    final lowering = data['loweringSeconds'] is int
+        ? data['loweringSeconds'] as int
+        : 0;
+    final splits = rows.map((r) => loweringPace(r, target, lowering)).toList();
+    final eligible = splits.whereType<Pace>().length;
+    final matched = splits.where((p) => p == Pace.matched).length;
+    final partials = <int>[], misses = <int>[];
+    bool missed(Pace? pace) => pace != null && pace != Pace.matched;
+    for (int i = 0; i < rows.length; i++) {
+      if (rows[i]['full'] == false) partials.add(i);
+      if (missed(splits[i]) || missed(paceFor(rows[i], target))) misses.add(i);
+    }
     final full = rows.where((r) => r['full'] == true).toList();
     final maxMs = rows
         .map((r) => r['ms'] as int)
@@ -43,12 +82,30 @@ class _AttemptsState extends State<Attempts> {
             Text('Rep timeline', style: Theme.of(context).textTheme.titleLarge),
             if (paceSummary(rows, target) case final String summary)
               Text(summary),
+            if (lowering > 0 && lowering < target)
+              Text(
+                eligible == 0
+                    ? 'Lowering · no eligible phase estimates'
+                    : 'Lowering · $matched/$eligible estimated phases within 15% of $lowering s',
+              ),
+            if (partials.isNotEmpty || misses.isNotEmpty)
+              Wrap(
+                spacing: 8,
+                children: [
+                  if (partials.isNotEmpty)
+                    jump('Next partial', partials, index),
+                  if (misses.isNotEmpty)
+                    jump('Next timing miss', misses, index),
+                ],
+              ),
             const Text(
               'Select an attempt. Bar height shows duration within this set.',
             ),
             SizedBox(
               height: 94,
               child: ListView.builder(
+                controller: strip,
+                itemExtent: 60,
                 scrollDirection: Axis.horizontal,
                 itemCount: rows.length,
                 itemBuilder: (_, i) {
@@ -93,6 +150,8 @@ class _AttemptsState extends State<Attempts> {
             ),
             if (paceFor(row, target) case final Pace pace)
               Text('${pace.label} · $target s target'),
+            if (splits[index] case final Pace phase)
+              Text('Lowering · ${phase.label} · $lowering s target'),
             if (row['tracked'] == true)
               Text(
                 'Range ${row["range"].round()}° · ${row["min"].round()}° to ${row["max"].round()}°',
