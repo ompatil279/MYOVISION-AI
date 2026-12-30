@@ -121,3 +121,5 @@ Angle inspection • Focused recognition, report, chart and analytics tests pass
 Coach settings • Technique tips in English, Hindi and Marathi. Quiet mode increases correction interval and suppresses praise. Automated mapping, speech channel and UI tests passed. Speech and setup remain English. Native audio tuning, language review and device accessibility checks outstanding.
 
 First workout • Optional guided entry for empty history. Uses adaptive starter drafts, no weight inference or permanent profile changes. Verified upper-body dumbbell selection opens row practice with no journal record, plus adaptive, Lab and navigation tests. Real framing still requires camera testing.
+
+Frame deadlines • Reuse the current wakeup instead of allocating two timers per accepted frame. 19 timing, tracking, camera fallback, live layout and countdown tests passed. Energy and latency impact unmeasured.

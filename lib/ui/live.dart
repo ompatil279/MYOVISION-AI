@@ -1,3 +1,4 @@
+import '../vision/deadline.dart';
 import '../vision/cadence.dart';
 import 'ghost.dart';
 import '../vision/view_check.dart';
@@ -101,7 +102,8 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   int? lostSince;
   int nextPrompt = 0;
   int lastSample = -1000, goal = 0;
-  Timer? stale, expiry;
+  late final stale = FrameDeadline(() => frameClock.elapsedMilliseconds, 350);
+  late final expiry = FrameDeadline(() => frameClock.elapsedMilliseconds, 550);
   void options() {
     showModalBottomSheet<void>(
       context: context,
@@ -415,7 +417,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   }
 
   void clearCue() {
-    stale?.cancel();
+    stale.cancel();
     coach.gap();
     performance.gap();
     voice.stop();
@@ -481,9 +483,10 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
       );
       if (message != null) unawaited(voice.say(message));
     }
-    stale?.cancel();
-    if (coach.reliable) {
-      stale = Timer(const Duration(milliseconds: 350), () {
+    if (!coach.reliable) {
+      stale.cancel();
+    } else {
+      stale.refresh(() {
         if (mounted) setState(clearCue);
       });
     }
@@ -651,7 +654,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     stability.gap();
     clearCue();
     if (watch.elapsed == Duration.zero) resetCalibration();
-    expiry?.cancel();
+    expiry.cancel();
     lostSince = null;
     previous = null;
     viewCheck.reset();
@@ -758,7 +761,6 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
               if (measuring && watch.isRunning) {
                 cadence.add(frameClock.elapsedMilliseconds - captureMs);
               }
-              expiry?.cancel();
               previous =
                   captureMs - lastSample < 200 &&
                       lastRotation == rotation &&
@@ -766,7 +768,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                   ? pose
                   : null;
               lastSample = captureMs;
-              expiry = Timer(const Duration(milliseconds: 550), () {
+              expiry.refresh(() {
                 if (mounted && token == generation && cycle == epoch) {
                   setState(() {
                     ready.reset();
