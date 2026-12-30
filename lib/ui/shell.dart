@@ -79,24 +79,8 @@ class _ShellState extends State<Shell> {
               .push(MaterialPageRoute(builder: (_) => AnalyticsPage(j))),
     ),
   );
-  Widget panel(Widget child, {bool hero = false}) => Container(
-    width: double.infinity,
-    clipBehavior: Clip.antiAlias,
-    padding: const EdgeInsets.all(18),
-    margin: const EdgeInsets.only(bottom: 14),
-    decoration: BoxDecoration(
-      color: hero ? null : colors.surface,
-      borderRadius: BorderRadius.circular(26),
-      gradient: hero
-          ? const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xff142c3c), Color(0xff123d42)],
-            )
-          : null,
-    ),
-    child: Material(type: MaterialType.transparency, child: child),
-  );
+  Widget panel(Widget child, {bool hero = false}) =>
+      TrainingSurface(child, featured: hero);
   Widget headline(String text) => Padding(
     padding: const EdgeInsets.only(top: 8, bottom: 14),
     child: Text(

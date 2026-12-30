@@ -1,10 +1,10 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-const midnight = Color(0xff09121d);
+const midnight = Color(0xff080f18);
 const aqua = Color(0xff61f0c5);
 const lilac = Color(0xffbda7ff);
-const slate = Color(0xff142331);
+const slate = Color(0xff121f2e);
 
 void pulse(BuildContext context, {bool confirm = false}) {
   if (MediaQuery.disableAnimationsOf(context)) return;
@@ -39,6 +39,11 @@ ThemeData fitnessTheme(Brightness brightness) {
   final tt = theme.textTheme;
   return theme.copyWith(
     textTheme: tt.copyWith(
+      headlineSmall: tt.headlineSmall?.copyWith(
+        fontWeight: FontWeight.w800,
+        letterSpacing: -.7,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
       titleLarge: tt.titleLarge?.copyWith(
         fontWeight: FontWeight.w700,
         letterSpacing: -.6,
@@ -211,4 +216,72 @@ class WeekBars extends StatelessWidget {
       ],
     );
   }
+}
+
+class TrainingSurface extends StatelessWidget {
+  const TrainingSurface(this.child, {super.key, this.featured = false});
+  final Widget child;
+  final bool featured;
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context), colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(18),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: featured
+              ? aqua.withAlpha(78)
+              : colors.outlineVariant.withAlpha(155),
+        ),
+        color: featured ? null : colors.surface.withAlpha(240),
+        gradient: featured
+            ? const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xff102438), Color(0xff123c3b)],
+              )
+            : null,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(dark ? 48 : 12),
+            offset: const Offset(0, 6),
+            blurRadius: 18,
+          ),
+        ],
+      ),
+      child: Material(type: MaterialType.transparency, child: child),
+    );
+  }
+}
+
+class ModeStrip extends StatelessWidget {
+  const ModeStrip(this.labels, this.selected, this.onChange, {super.key});
+  final List<String> labels;
+  final int selected;
+  final ValueChanged<int> onChange;
+  @override
+  Widget build(BuildContext context) => Wrap(
+    spacing: 6,
+    runSpacing: 4,
+    children: [
+      for (int i = 0; i < labels.length; i++)
+        ChoiceChip(
+          label: Text(labels[i]),
+          selected: selected == i,
+          showCheckmark: false,
+          materialTapTargetSize: MaterialTapTargetSize.padded,
+          onSelected: (_) {
+            if (i != selected) {
+              pulse(context);
+              onChange(i);
+            }
+          },
+        ),
+    ],
+  );
 }

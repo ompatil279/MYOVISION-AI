@@ -59,6 +59,10 @@ class Myovision extends StatelessWidget {
       theme: fitnessTheme(Brightness.light),
       darkTheme: fitnessTheme(Brightness.dark),
       themeMode: journal.theme,
+      themeAnimationDuration:
+          MediaQuery.maybeOf(context)?.disableAnimations == true
+          ? Duration.zero
+          : const Duration(milliseconds: 200),
       home: Shell(journal),
     ),
   );
