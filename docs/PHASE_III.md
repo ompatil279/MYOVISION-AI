@@ -54,3 +54,18 @@ The capture harness renders ten PNG screens and 61 comparison frames in build/ph
 - [ ] Verify practice leaves no history. Review replay consent, deletion, exported data, network traffic with optional sync off, platform vault and backups.
 - [ ] Record device, OS, lighting and session length. Measure frame timing percentiles, camera-to-cue delay, memory, battery change and thermal throttling. Repeat under sustained load.
 - [ ] On macOS restore the iOS dependencies, configure Runner signing in Xcode and run on an iPhone. Runner keeps deployment target 15.0 and NSCameraUsageDescription. No iOS build or signing was performed here.
+
+## Android debug build receipt
+
+MYOVISION-Phase-III-debug.apk · 184,500,061 bytes
+SHA-256 `9e427a4f594466c9b1827d9c2d8c56f9bc6fdeb3493381b59c3258441fe1b594`
+
+The Flutter debug assembly was built from application revision 694aad0. This package reuses the existing Phase II Android host (SHA-256 `0af6b2aede31ab6c64bec2f12c15ff3d3c3a569fdce45acfc70fa6db00dedf4b`) with its Flutter asset entries replaced from the new assembly. The native project was not rebuilt through Gradle. The archive was realigned and signed with a new debug certificate. It cannot update the Phase II APK in place. Use a clean test device or emulator. Uninstalling can erase history. No installation, launch or release signing was tested.
+
+```sh
+zipalign -c -P 16 4 "$APK"
+python scripts/verify_apk.py "$APK"
+python scripts/verify_debug_payload.py "$APK" "$PHASE_II_APK" build/android-out
+```
+
+Verified v2/v3 signatures, archive integrity, camera and network permission allowlist, disabled backup and cleartext, bundled anatomy and both model files. The additional check compared all 183 ZIP names, each non-signature entry against its source and the changed kernel. The original Phase II APK failed the new-kernel comparison as expected. Run these checks against the exact build output. A fresh compilation can differ in debug paths.

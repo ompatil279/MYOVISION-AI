@@ -129,3 +129,5 @@ Accessibility • Initial full run exposed four layout failures after adding coa
 Regression • All 160 Flutter tests passed and dart analyze lib test reported no issues. Separate screenshot harness passed with 10 rendered PNGs and 61 synthetic playback frames. SQLite preferences tested with TestVault. No physical-device results implied.
 
 Validation report • See [Phase III coverage, measurement definitions and phone checklist](docs/PHASE_III.md). Partial features and native validation gaps remain open.
+
+Android build • Phase III debug APK verified against assembly and reused Phase II native host. New debug key, clean installation required. Hash and checks in docs/PHASE_III.md. Physical installation, native rebuild and iOS remain unverified.
