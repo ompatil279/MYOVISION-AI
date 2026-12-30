@@ -14,14 +14,18 @@ def verify(apk, host, output):
     prefix = "assets/flutter_assets/"
     with ZipFile(apk) as app, ZipFile(host) as original:
         names = set(app.namelist())
-        if len(names) != len(app.namelist()) or names != set(original.namelist()):
+        # The CI host may omit JAR signatures that apksigner adds locally.
+        metadata = {"META-INF/ANDROIDD.RSA", "META-INF/ANDROIDD.SF", "META-INF/MANIFEST.MF"}
+        if (len(names) != len(app.namelist())
+                or len(set(original.namelist())) != len(original.namelist())
+                or names - metadata != set(original.namelist()) - metadata):
             raise ValueError("Unexpected ZIP inventory")
         kernel = prefix + "kernel_blob.bin"
         if kernel not in names or app.getinfo(kernel).file_size == 0:
             raise ValueError("Missing debug kernel")
         for name in sorted(names):
             # Signing metadata is regenerated. Verify signatures with apksigner.
-            if name in {"META-INF/ANDROIDD.RSA", "META-INF/ANDROIDD.SF", "META-INF/MANIFEST.MF"}:
+            if name in metadata:
                 continue
             if name.startswith(prefix):
                 relative = Path(name.removeprefix("assets/"))

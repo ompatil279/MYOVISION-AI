@@ -53,3 +53,13 @@ python -m unittest scripts.test_ios_smoke
 The Android debug APK from artifact 18243787611 contains the Phone test UI and native device channel. Verified the downloaded ZIP against GitHub's artifact digest and checked the APK signature, 16 KiB alignment, permissions, archive and bundled models. Debug signing differs from Phase III. Use a clean test device to avoid removing history.
 
 APK SHA-256 `259f6f45c86998e51c89b8722dfa8edbb27bb45cd45459c0b720c68960729c3a`
+
+## Tempo build · 31 December 2026
+
+- In Movement Lab select Timing and a 2–6 second target. For regular sets choose a target in camera layers before starting. The target is optional and can carry over between sets during the same camera session. The timeline compares full cycles including pauses. Within 15% is a pacing preference, not an exercise safety rule. It excludes partials, holds and insufficiently tracked reps. Spoken timing feedback is English and suppressed during quiet mode or higher priority corrections.
+- In a routine with consecutive sets of the same exercise, enable Hands-free repeat in camera layers or during rest. When rest ends, the camera reopens only with the app in front and workout screen visible. The countdown requires at least five seconds of clear tracking. Exercise changes, opening the saved movement report or leaving the app disable repetition of this workflow. It is off by default.
+- In Phone test choose Review and optionally enter observer totals. Export phone test opens the system file picker. The readable CSV contains one test summary, no frames, profile data or joint trajectories. Blank readings mean unassessed. Test results are otherwise discarded on exit.
+
+The local debug APK uses Flutter code at 9f9d056 and the native Android host from c7cf6f7. The signature matches the earlier Phase III debug build but differs from the Phone Test CI APK. Do not uninstall a build with important history. Use a separate clean device to test when signatures differ. Alignment, Android signatures, permissions, model files and non-signature payloads were checked. The additional verifier excludes three named signing files from ZIP inventory comparison. The Flutter suite passed 172 tests, Dart analysis was clean and three Python build-script tests passed. No phone, speech, file-picker or iOS device verification is implied.
+
+APK SHA-256 `bd796bc4670638935968053432a6decb322ed22e6f10ed8a70ae8e9bd60c648c`
