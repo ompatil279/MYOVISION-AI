@@ -1,3 +1,4 @@
+import 'context_key.dart';
 import 'analytics.dart';
 import 'journal.dart';
 import '../vision/loading.dart';
@@ -5,7 +6,8 @@ import '../vision/motion.dart';
 import '../vision/twin.dart';
 
 class TwinSet {
-  TwinSet(this.summary, this.entry, this.heat, this.preview);
+  TwinSet(this.summary, this.entry, this.heat, this.preview, [this.contextKey]);
+  final MatchKey? contextKey;
   final SetSummary summary;
   final Entry entry;
   final bool heat;
@@ -25,6 +27,7 @@ class TwinSet {
       entry,
       sample != null,
       sample,
+      matchKey(entry.lift, data),
     );
   }
 }
@@ -42,6 +45,18 @@ Future<List<TwinSet>> twinHistory(Journal j) async {
 class Reference {
   Reference(this.lift, this.twin, List<TwinSet> sets)
     : prior = sets.skip(1).where((s) => s.entry.lift == lift).take(12).toList();
+  Reference.matched(this.lift, this.twin, List<TwinSet> sets)
+    : prior = sets.isEmpty || sets.first.contextKey == null
+          ? []
+          : sets
+                .skip(1)
+                .where(
+                  (s) =>
+                      s.entry.time.isBefore(sets.first.entry.time) &&
+                      s.contextKey == sets.first.contextKey,
+                )
+                .take(12)
+                .toList();
   final Lift lift;
   final Twin twin;
   final List<TwinSet> prior;

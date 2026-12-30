@@ -508,7 +508,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         ..['fullReps'] = counter.reps
         ..['eventVersion'] = 1
         ..['events'] = counter.timeline(coach.variation.title)
-        ..['view'] = lastView
+        ..['view'] = mixedView ? null : lastView
         ..['repMetrics'] = counter.details[counter.selected]
         ..['twin'] = widget.journal.twin.encode()
         ..['workout'] = workoutId
@@ -618,6 +618,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   }
 
   String? lastView;
+  bool mixedView = false;
   void stop() {
     ready.cancel();
     generation++;
@@ -814,7 +815,12 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                 return;
               }
               if (watch.isRunning) {
-                lastView = viewCheck.current;
+                if (lastView != null &&
+                    viewCheck.current != null &&
+                    lastView != viewCheck.current) {
+                  mixedView = true;
+                }
+                lastView ??= viewCheck.current;
                 final prior = counter.reps;
                 final setMs = watch.elapsedMilliseconds;
                 counter.update(points, setMs);
@@ -918,6 +924,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         performance = Performance();
         watch.reset();
         lastView = null;
+        mixedView = false;
         cadence = Cadence();
         stability = StabilityEngine();
         loadingModel = LoadEngine(retain: loadingModel.retain);

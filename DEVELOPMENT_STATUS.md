@@ -107,3 +107,5 @@ Rep event v1 stores accepted attempts, side, elapsed times, minimum landmark qua
 Movement reports include an interactive v1 timeline, cue list, duration bars, first and last full rep comparison and direct replay for retained full clips. Legacy reports remain unchanged. Eight event, timeline and analytics tests passed.
 
 Lab uses the existing demonstration, coach, clear-view countdown and technical overlay for three reps or ten hold seconds. Review skips journal writes, recording and records. Drill selection changes the pre-practice guidance, not the underlying detection rules. Four navigation tests passed using a camera stub. Practice completion with real frames remains unverified.
+
+Digital twin pattern medians now require three comparable prior sets and reject mismatched view, variation, side, setup and recorded load. Missing v1 context and mixed detected views are excluded. Eight comparison and twin tests passed. Personal references do not change coaching rules.

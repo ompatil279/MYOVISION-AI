@@ -163,7 +163,7 @@ class _TwinViewState extends State<TwinView> {
     final sets = widget.records.where((s) => s.entry.lift == lift).toList();
     final current = sets.isEmpty ? null : sets[selected];
     final options = sets.where((s) => s.heat && s != current).toList();
-    final ref = Reference(lift, draft, sets.skip(selected).toList());
+    final ref = Reference.matched(lift, draft, sets.skip(selected).toList());
     final cm = j.height;
     final arcValue = draft.arcs[lift.name];
     return Theme(
@@ -481,7 +481,7 @@ class _TwinViewState extends State<TwinView> {
                           const SizedBox(height: 10),
                         ],
                         Text(
-                          'Each median needs three usable observations among up to 12 earlier sets of this exercise. Different loads, variations or camera angles can affect comparisons.',
+                          'Medians need three earlier comparable sets among up to 12 matches. Exercise, variation, view, tracked side, equipment and recorded weights must match. Uncertain or older observations stay blank.',
                           style: _hint,
                         ),
                       ]),
