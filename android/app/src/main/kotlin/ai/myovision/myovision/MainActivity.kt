@@ -88,6 +88,27 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         journalChannel(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "myovision/device")
+            .setMethodCallHandler { call, reply ->
+                if (call.method != "sample") {
+                    reply.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val battery = registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+                val level = battery?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1) ?: -1
+                val scale = battery?.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1) ?: -1
+                val plug = battery?.getIntExtra(android.os.BatteryManager.EXTRA_PLUGGED, -1) ?: -1
+                val thermal = if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    val manager = getSystemService(android.os.PowerManager::class.java)
+                    manager?.currentThermalStatus
+                } else null
+                reply.success(mapOf(
+                    "level" to if (scale > 0 && level in 0..scale) (100.0 * level / scale + 0.5).toInt() else null,
+                    "unplugged" to (plug == 0),
+                    "thermal" to thermal,
+                    "os" to "Android"
+                ))
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "myovision/reports")
             .setMethodCallHandler { call, result ->
                 if (call.method != "saveCsv") {

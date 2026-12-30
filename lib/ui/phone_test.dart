@@ -1,3 +1,5 @@
+import '../vision/device_trial.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -6,6 +8,7 @@ import '../vision/motion.dart';
 
 class Trial {
   final cadence = Cadence();
+  final device = DeviceTrial();
   int visible = 0;
   final lenses = <String>{};
   void observe({
@@ -78,6 +81,7 @@ class _Review extends State<TrialReview> {
               'Visibility measures tracking coverage. It cannot verify joint position.',
             ),
           ],
+          Text(trial.device.summary),
           const Divider(height: 32),
           if (widget.lift.timed) ...[
             field('Observed hold in whole seconds', (v) => full = v),

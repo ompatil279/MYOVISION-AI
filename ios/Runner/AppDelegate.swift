@@ -119,6 +119,27 @@ import UIKit
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
     journalChannel(engineBridge.applicationRegistrar.messenger())
+    let deviceChannel = FlutterMethodChannel(name: "myovision/device",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger())
+    deviceChannel.setMethodCallHandler { call, reply in
+      guard call.method == "sample" else { reply(FlutterMethodNotImplemented); return }
+      #if targetEnvironment(simulator)
+      reply(nil)
+      #else
+      let device = UIDevice.current
+      let prior = device.isBatteryMonitoringEnabled
+      device.isBatteryMonitoringEnabled = true
+      defer { device.isBatteryMonitoringEnabled = prior }
+      var sample: [String: Any] = [
+        "os": "iOS",
+        "unplugged": device.batteryState == .unplugged,
+        "thermal": ProcessInfo.processInfo.thermalState.rawValue
+      ]
+      let level = device.batteryLevel
+      if level >= 0 && level <= 1 { sample["level"] = Int((level * 100).rounded()) }
+      reply(sample)
+      #endif
+    }
     let files = FlutterMethodChannel(name: "myovision/reports",
       binaryMessenger: engineBridge.applicationRegistrar.messenger())
     files.setMethodCallHandler { [weak self] call, reply in

@@ -135,3 +135,5 @@ Android build • Phase III debug APK verified against assembly and reused Phase
 Device validation • Simulator installation and 10-second app process check added after iOS compilation. Simulator selection unit test passed on Linux. Native execution and physical iPhone installation still pending.
 
 Phone test • Manual exercise selection, no automatic target, processed-frame coverage and observer count differences for full and partial reps or hold seconds. Separate from journal and scores. Flutter tests exercise count errors and stale results. Physical accuracy remains unmeasured.
+
+Device telemetry • Android and iOS adapters sample only during Phone test. Battery drop is suppressed for short, charging, incomplete or rising readings. Thermal categories are platform-specific. 164 Flutter tests passed with clean analysis including simulated channel errors. Native CI and unplugged phone measurements are separate gates.

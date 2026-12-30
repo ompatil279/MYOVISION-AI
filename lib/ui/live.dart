@@ -647,6 +647,11 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         pulse(context, confirm: true);
         unawaited(voice.say('Rest timer complete.'));
       }
+      if (trial != null &&
+          watch.isRunning &&
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+        unawaited(trial!.device.poll(frameClock.elapsedMilliseconds));
+      }
       if (watch.isRunning || resting) setState(() {});
     });
     if (!resting) start();
@@ -680,6 +685,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     widget.journal.plane = false;
     WidgetsBinding.instance.removeObserver(this);
     timer.cancel();
+    trial?.device.closed = true;
     stop();
     super.dispose();
   }
@@ -847,6 +853,11 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                 if (ready.observe(points, captureMs, counter.manual)) {
                   pulse(context, confirm: true);
                   watch.start();
+                  if (trial != null) {
+                    unawaited(
+                      trial!.device.poll(frameClock.elapsedMilliseconds),
+                    );
+                  }
                   unawaited(voice.say('Start'));
                 } else if (ready.remaining != before &&
                     ready.remaining != null &&
@@ -931,6 +942,14 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     stop();
     setState(() => saving = true);
     try {
+      if (trial != null) {
+        await trial!.device.poll(
+          frameClock.elapsedMilliseconds,
+          finalReading: true,
+        );
+        if (!mounted) return;
+        trial!.device.closed = true;
+      }
       savedReport = snapshot();
       if (trial != null) {
         savedReport!["observedSeconds"] = seconds;
@@ -1520,6 +1539,11 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                         ready.arm();
                       } else {
                         watch.start();
+                        if (trial != null) {
+                          unawaited(
+                            trial!.device.poll(frameClock.elapsedMilliseconds),
+                          );
+                        }
                       }
                     });
                   },
