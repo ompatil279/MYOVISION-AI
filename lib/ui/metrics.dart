@@ -1,3 +1,4 @@
+import 'attempts.dart';
 import '../vision/cadence.dart';
 import '../vision/twin.dart';
 import 'performance_report.dart';
@@ -223,6 +224,7 @@ Future<void> showMetrics(BuildContext context, Report r) async {
             if (r['effort'] != null)
               Text("Self-rated effort · ${r['effort']}/10"),
             if (r['note'] != null) Text("Your note · ${r['note']}"),
+            Attempts(r),
             if (r['performance'] != null) PerformanceReport(r['performance']),
             if (r['partialReps'] != null)
               Text(
