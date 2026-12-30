@@ -155,3 +155,5 @@ Calendar comparisons • Estimated one-to-one matching by local date and exercis
 Weekly view • A Monday–Sunday navigator shows matched days and target totals through today. Home links to the next scheduled day and can copy today's unlogged sets when no checkpoint is active. Week rollover and five layout cases passed.
 
 Per-set rest is available in the routine editor and live inter-set timer. Older two-field plans keep the session default. Static analysis clean and 19 focused tests passed including small-screen editing and rest persistence. Device timing remains unverified.
+
+Calendar date options now support replacing today or a future session with a different draft. Confirmation and cancellation, saved rest and preservation of the following week covered by widget testing. 12 focused tests passed and analysis clean. Physical device checks pending.

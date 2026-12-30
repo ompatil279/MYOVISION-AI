@@ -18,6 +18,58 @@ class ProgramCalendar extends StatefulWidget {
 class _ProgramState extends State<ProgramCalendar> {
   int period = 0;
   bool busy = false;
+  Future<void> replaceDay(DateTime day) async {
+    if (busy || widget.draft.isEmpty) return;
+    final days = widget.j.schedule;
+    final original = days[day];
+    if (original == null) return;
+    final label = MaterialLocalizations.of(context).formatFullDate(day);
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        scrollable: true,
+        title: const Text('Replace this session?'),
+        content: Text(
+          '$label\n${original.length} scheduled → ${widget.draft.length} in draft. Other dates, saved results and any paused routine stay unchanged.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Replace date'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirm != true || busy) return;
+    setState(() => busy = true);
+    try {
+      if (!identical(widget.j.schedule, days)) {
+        throw StateError('Calendar changed');
+      }
+      await widget.j.scheduleDays({...days, day: widget.draft});
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Updated $label')));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not update this date. Check the calendar and retry.',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
   Future<void> update({DateTime? from, bool remove = false}) async {
     if (busy) return;
     setState(() => busy = true);
@@ -150,9 +202,13 @@ class _ProgramState extends State<ProgramCalendar> {
                 ),
                 onTap: () => Navigator.pop(context, days[day]),
                 trailing: PopupMenuButton<String>(
+                  tooltip:
+                      "Session options for ${MaterialLocalizations.of(context).formatFullDate(day)}",
                   enabled: !busy,
                   onSelected: (v) {
-                    if (v == 'remaining') {
+                    if (v == 'replace') {
+                      replaceDay(day);
+                    } else if (v == 'remaining') {
                       Navigator.pop(context, progress[day]!.unlogged);
                     } else {
                       update(from: day, remove: v == 'Remove');
@@ -164,6 +220,14 @@ class _ProgramState extends State<ProgramCalendar> {
                       const PopupMenuItem(
                         value: 'remaining',
                         child: Text('Copy unlogged sets'),
+                      ),
+                    if (!day.isBefore(DateUtils.dateOnly(DateTime.now())) &&
+                        widget.draft.isNotEmpty &&
+                        PlannedSet.encode(widget.draft) !=
+                            PlannedSet.encode(days[day]!))
+                      const PopupMenuItem(
+                        value: 'replace',
+                        child: Text('Replace with draft'),
                       ),
                     for (final v in ['Move', 'Remove'])
                       PopupMenuItem(value: v, child: Text(v)),

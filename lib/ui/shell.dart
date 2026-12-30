@@ -638,7 +638,9 @@ class _ShellState extends State<Shell> {
                       builder: (_) => Planner(j, initial: today.unlogged),
                     ),
                   ),
-                  child: Text('Review ${today.unlogged.length} unlogged sets'),
+                  child: Text(
+                    'Review unlogged sets (${today.unlogged.length})',
+                  ),
                 ),
             ],
           ),
