@@ -4,6 +4,22 @@ import 'package:myovision/vision/motion.dart';
 
 void main() {
   test(
+    'filter both roles and preserve recent order without expanding empty pins',
+    () {
+      expect(discover(null, '', selection: []), isEmpty);
+      expect(
+        discover(
+          Gear.dumbbells,
+          'curl',
+          muscle: 'Biceps',
+          selection: [Lift.hammer, Lift.pull, Lift.curl],
+        ),
+        [Lift.hammer, Lift.curl],
+      );
+      expect(discover(Gear.body, '', muscle: 'Biceps'), isEmpty);
+    },
+  );
+  test(
     'equipment intersects search and keeps no-gear training independent',
     () {
       expect(discover(Gear.body, 'curl'), isEmpty);

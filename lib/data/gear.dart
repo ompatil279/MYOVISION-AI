@@ -33,10 +33,17 @@ enum Gear {
   final List<Lift> lifts;
 }
 
-Iterable<Lift> discover(Gear? gear, String query) {
+Iterable<Lift> discover(
+  Gear? gear,
+  String query, {
+  String? muscle,
+  Iterable<Lift>? selection,
+}) {
   final term = query.trim().toLowerCase();
-  return (gear?.lifts ?? Lift.values).where(
+  return (selection ?? gear?.lifts ?? Lift.values).where(
     (x) =>
+        (gear == null || gear.lifts.contains(x)) &&
+        (muscle == null || muscle == x.primary || muscle == x.secondary) &&
         '${x.title} ${x.primary} ${x.secondary}'.toLowerCase().contains(term),
   );
 }

@@ -111,3 +111,5 @@ Lab uses the existing demonstration, coach, clear-view countdown and technical o
 Digital twin pattern medians now require three comparable prior sets and reject mismatched view, variation, side, setup and recorded load. Missing v1 context and mixed detected views are excluded. Eight comparison and twin tests passed. Personal references do not change coaching rules.
 
 Routine recovery • 10 focused tests passed and analysis clean. Planned workouts resume at the next set with original rest deadline. Mid-set work and subsequent rest edits are not restored. Device termination and vault behavior need phone tests.
+
+Discovery • Verified exact primary and secondary matches, recent ordering and empty pins with search, equipment and narrow/wide navigation. Recent shows the last six distinct recorded exercises.

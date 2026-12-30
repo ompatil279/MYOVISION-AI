@@ -34,6 +34,8 @@ class _ShellState extends State<Shell> {
   Lift lift = Lift.squat;
   String query = '';
   Gear? gear;
+  String? muscle;
+  int collection = 0;
   static const labels = [
     'Home',
     'Library',
@@ -629,7 +631,19 @@ class _ShellState extends State<Shell> {
     MaterialPageRoute(builder: (_) => AnalyticsPage(j)),
   );
   List<Widget> library() {
-    final matches = discover(gear, query);
+    final matches = discover(
+      gear,
+      query,
+      muscle: muscle,
+      selection: switch (collection) {
+        1 => j.favourites,
+        2 => j.entries.map((e) => e.lift).toSet().take(6),
+        _ => null,
+      },
+    );
+    final groups =
+        Lift.values.expand((x) => [x.primary, x.secondary]).toSet().toList()
+          ..sort();
     return [
       TextField(
         onChanged: (v) => setState(() => query = v.toLowerCase().trim()),
@@ -658,6 +672,25 @@ class _ShellState extends State<Shell> {
             DropdownMenuItem(value: g, child: Text(g.label)),
         ],
         onChanged: (v) => setState(() => gear = v),
+      ),
+      DropdownButton<String>(
+        value: muscle,
+        hint: const Text('All muscles'),
+        isExpanded: true,
+        itemHeight: null,
+        items: [
+          const DropdownMenuItem<String>(
+            value: null,
+            child: Text('All muscles'),
+          ),
+          for (final g in groups) DropdownMenuItem(value: g, child: Text(g)),
+        ],
+        onChanged: (v) => setState(() => muscle = v),
+      ),
+      ModeStrip(
+        const ['All', 'Pinned', 'Recent'],
+        collection,
+        (v) => setState(() => collection = v),
       ),
       if (gear != null)
         const Text(
