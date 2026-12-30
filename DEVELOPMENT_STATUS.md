@@ -149,3 +149,5 @@ Tempo • Select 2–6 seconds before a set in Layers or practise Timing in Move
 Hands-free repeat • Optional for adjacent identical exercises in a plan. Rest expiry reopens the camera only on the current foreground route and arms at least five seconds of clear tracking. Defaults off and disarms on exercise changes, leaving the app or opening a saved report. Rest semantics now use a numeric progress value. 17 focused tests passed with camera stubs, including background and opt-out paths.
 
 Tempo debug build • 172 Flutter tests and three Python script tests passed. Static analysis clean. Verified signed payload with the Phone Test native host and a fresh Flutter assembly. Android file picker, live coaching and hands-free behavior still require device validation. See docs/DEVICE_VALIDATION.md.
+
+Calendar comparisons • Estimated one-to-one matching by local date and exercise in time order. Uses recorded seconds for holds, reps otherwise. Each saved attempt counts once, even when short. Copy unlogged sets creates a draft without changing history. Ten focused tests passed. Separate same-day sessions can contribute.

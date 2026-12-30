@@ -1,3 +1,5 @@
+import '../data/plan_progress.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/journal.dart';
@@ -59,6 +61,7 @@ class _ProgramState extends State<ProgramCalendar> {
   @override
   Widget build(BuildContext context) {
     final days = widget.j.schedule;
+    final progress = compareSchedule(days, widget.j.entries);
     final dates = days.keys.toList()..sort();
     return Scaffold(
       appBar: AppBar(title: const Text('Training calendar')),
@@ -107,6 +110,10 @@ class _ProgramState extends State<ProgramCalendar> {
             ),
             const Divider(),
             if (dates.isEmpty) const Text('No sessions scheduled'),
+            if (dates.isNotEmpty)
+              const Text(
+                'Estimated matches use each exercise’s saved sets in local day order. Other workouts can count. A shorter set is still logged.',
+              ),
             for (final day in dates)
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -114,12 +121,38 @@ class _ProgramState extends State<ProgramCalendar> {
                 title: Text(
                   MaterialLocalizations.of(context).formatFullDate(day),
                 ),
-                subtitle: Text(days[day]!.map((e) => e.description).join('\n')),
+                subtitle: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      progress[day]!.summary,
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    LinearProgressIndicator(
+                      value: progress[day]!.met / days[day]!.length,
+                      semanticsLabel: 'Targets met',
+                    ),
+                    for (int i = 0; i < days[day]!.length; i++)
+                      Text(progress[day]!.line(i)),
+                  ],
+                ),
                 onTap: () => Navigator.pop(context, days[day]),
                 trailing: PopupMenuButton<String>(
                   enabled: !busy,
-                  onSelected: (v) => update(from: day, remove: v == 'Remove'),
+                  onSelected: (v) {
+                    if (v == 'remaining') {
+                      Navigator.pop(context, progress[day]!.unlogged);
+                    } else {
+                      update(from: day, remove: v == 'Remove');
+                    }
+                  },
                   itemBuilder: (_) => [
+                    if (progress[day]!.logged > 0 &&
+                        progress[day]!.unlogged.isNotEmpty)
+                      const PopupMenuItem(
+                        value: 'remaining',
+                        child: Text('Copy unlogged sets'),
+                      ),
                     for (final v in ['Move', 'Remove'])
                       PopupMenuItem(value: v, child: Text(v)),
                   ],
