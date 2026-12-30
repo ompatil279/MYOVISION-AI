@@ -163,3 +163,5 @@ Planner debug build • 179 Flutter tests and three Python tests passed. Dart an
 Lowering target • Optional whole seconds within the full rep target. Uses estimated eccentric time including pauses. Low-quality and partial reps are skipped. Missing splits retain whole-cycle feedback. Fifteen focused tests passed and analysis clean. Spoken output and phase accuracy on phones remain unverified.
 
 Timeline review • Saved lowering splits have their own eligible count and per-attempt comparison. Next partial and Next timing miss wrap around and scroll into view. Nine focused tests passed including narrow-screen testing. Static analysis clean.
+
+Angle comparison • Select a later rep and compare its recorded joint-angle samples with the first eligible earlier rep for that side and variation. Time normalized within each cycle. No new recording required. All 184 Flutter tests passed and Dart analysis clean. Camera angle accuracy remains unverified.

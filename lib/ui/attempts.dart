@@ -1,3 +1,4 @@
+import '../vision/trace_reference.dart';
 import '../vision/tempo.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -161,7 +162,11 @@ class _AttemptsState extends State<Attempts> {
             if (row['tracked'] == true &&
                 row['trace'] is List &&
                 row['trace'].length >= 2)
-              AngleTrace(row['trace'], key: ValueKey(index)),
+              AngleTrace(
+                row['trace'],
+                reference: earlierTrace(rows, index),
+                key: ValueKey(index),
+              ),
             if (row['conMs'] != null)
               Text(
                 'Estimated concentric ${seconds(row["conMs"])} · eccentric ${seconds(row["eccMs"])}\nSplit at the furthest angle. Pauses included.',
@@ -205,7 +210,8 @@ class _AttemptsState extends State<Attempts> {
 }
 
 class AngleTrace extends StatefulWidget {
-  const AngleTrace(this.points, {super.key});
+  const AngleTrace(this.points, {this.reference, super.key});
+  final Map? reference;
   final List points;
   @override
   State<AngleTrace> createState() => _TraceState();
@@ -213,10 +219,17 @@ class AngleTrace extends StatefulWidget {
 
 class _TraceState extends State<AngleTrace> {
   int index = 0;
+  bool compare = false;
   @override
   Widget build(BuildContext context) {
     final points = widget.points;
     final i = index.clamp(0, points.length - 1);
+    final reference = widget.reference;
+    final List? other = compare && reference != null
+        ? reference['trace']
+        : null;
+    final fraction = points[i][0] / points.last[0];
+    final j = other == null ? 0 : nearestSample(other, fraction);
     final label =
         '${points[i][1]}° at ${(points[i][0] / 1000).toStringAsFixed(2)} s';
     return Column(
@@ -227,7 +240,21 @@ class _TraceState extends State<AngleTrace> {
           'Joint angle · $label',
           style: Theme.of(context).textTheme.titleMedium,
         ),
-        const Text('0–180° · elapsed time →'),
+        if (reference != null)
+          FilterChip(
+            label: Text('Compare with rep ${reference["rep"]}'),
+            selected: compare,
+            onSelected: (v) => setState(() => compare = v),
+          ),
+        if (other != null) ...[
+          Text(
+            'Rep ${reference!["rep"]} · ${other[j][1]}° at ${(other[j][0] / 1000).toStringAsFixed(2)} s',
+          ),
+          Text(
+            'Dotted line · nearest sample at ${(fraction * 100).round()}% of each rep. Pauses included.',
+          ),
+        ] else
+          const Text('0–180° · elapsed time →'),
         RepaintBoundary(
           child: CustomPaint(
             size: const Size(double.infinity, 108),
@@ -235,6 +262,9 @@ class _TraceState extends State<AngleTrace> {
               points,
               i,
               Theme.of(context).colorScheme.primary,
+              other,
+              j,
+              Theme.of(context).colorScheme.onSurface,
             ),
           ),
         ),
@@ -252,7 +282,10 @@ class _TraceState extends State<AngleTrace> {
 }
 
 class _AnglePlot extends CustomPainter {
-  _AnglePlot(this.rows, this.i, this.color);
+  _AnglePlot(this.rows, this.i, this.color, this.other, this.j, this.ink);
+  final List? other;
+  final int j;
+  final Color ink;
   final List rows;
   final int i;
   final Color color;
@@ -274,9 +307,28 @@ class _AnglePlot extends CustomPainter {
       canvas.drawLine(point(k - 1), point(k), paint);
     }
     canvas.drawCircle(point(i), 5, paint);
+    final ref = other;
+    if (ref == null) return;
+    Offset at(int k) =>
+        Offset(6 + w * ref[k][0] / ref.last[0], 6 + h * (1 - ref[k][1] / 180));
+    paint.color = ink;
+    for (int k = 1; k < ref.length; k++) {
+      final a = at(k - 1), b = at(k);
+      final steps = ((b - a).distance / 6).ceil();
+      for (int n = 0; n < steps; n++) {
+        canvas.drawCircle(Offset.lerp(a, b, n / steps)!, 1.25, paint);
+      }
+    }
+    paint.style = PaintingStyle.stroke;
+    canvas.drawCircle(at(j), 7, paint);
   }
 
   @override
   bool shouldRepaint(_AnglePlot old) =>
-      old.rows != rows || old.i != i || old.color != color;
+      old.other != other ||
+      old.ink != ink ||
+      old.j != j ||
+      old.rows != rows ||
+      old.i != i ||
+      old.color != color;
 }
