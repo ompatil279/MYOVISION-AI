@@ -181,3 +181,5 @@ Phone test • Even brief manual pauses and camera interruptions invalidate the 
 Phone test v2 • Side-specific coverage, lighting exclusions, battery endpoints and eligibility reason. 192 Flutter tests, three Python checks and the optional eight-case pose fixture passed. Analysis clean. Local APK checked. No connected phone or physical trial data. See docs/DEVICE_VALIDATION.md.
 
 Named routines • Storage and reopen tested with SQLite and a test vault. Copies retain targets and rest settings, duplicate names are rejected and deleting a copy leaves the active routine intact. Nine focused tests passed. Library UI integration follows.
+
+Saved routines • Save a named copy, inspect its targets and rest presets, load or append it to a draft, and confirm deletion. Undo checks for intervening edits. Nine focused tests and analysis passed, including small-screen editing, append, undo and cancellation.

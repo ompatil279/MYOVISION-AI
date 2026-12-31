@@ -1,3 +1,4 @@
+import 'plan_library.dart';
 import 'calendar.dart';
 import 'suggest.dart';
 
@@ -74,7 +75,9 @@ class _PlannerState extends State<Planner> {
           action: SnackBarAction(
             label: 'Undo',
             onPressed: () {
-              if (mounted && !saving) {
+              if (mounted &&
+                  !saving &&
+                  PlannedSet.encode(steps) == PlannedSet.encode(picked)) {
                 setState(() {
                   steps
                     ..clear()
@@ -226,7 +229,7 @@ class _PlannerState extends State<Planner> {
                     padding: const EdgeInsets.all(16),
                     children: [
                       Text(
-                        '${steps.length} planned sets',
+                        '${steps.length} planned ${steps.length == 1 ? "set" : "sets"}',
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
                       const Text(
@@ -242,6 +245,19 @@ class _PlannerState extends State<Planner> {
                             useSafeArea: true,
                             isScrollControlled: true,
                             builder: (_) => SuggestSheet(widget.journal),
+                          ),
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.bookmarks_outlined),
+                        label: const Text('Saved routines'),
+                        onPressed: () async => replaceDraft(
+                          await Navigator.push<List<PlannedSet>>(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  PlanLibrary(widget.journal, steps),
+                            ),
                           ),
                         ),
                       ),
