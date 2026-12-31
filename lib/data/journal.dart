@@ -68,6 +68,45 @@ class Journal extends ChangeNotifier {
     notifyListeners();
   }
 
+  final _savingPlans = <String>{};
+  final _planFields = <String, String>{};
+  final _plans = <String, List<PlannedSet>>{};
+  Map<String, List<PlannedSet>> get plans => Map.unmodifiable(_plans);
+  static const _prefix = 'plan/';
+  Future<void> storePlan(String name, List<PlannedSet> steps) async {
+    final key = name.trim();
+    if (key.isEmpty || key.characters.length > 40 || steps.isEmpty) {
+      throw ArgumentError('Invalid plan');
+    }
+    final copy = List<PlannedSet>.unmodifiable(steps);
+    if (_plans.containsKey(key) || !_savingPlans.add(key)) {
+      throw ArgumentError('Name already exists');
+    }
+    try {
+      final field = '$_prefix${DateTime.now().microsecondsSinceEpoch}';
+      final value = await vault.seal(
+        'pref/$field',
+        jsonEncode([key, PlannedSet.encode(copy)]),
+      );
+      await db.insert('settings', {
+        'key': field,
+        'value': value,
+      }, conflictAlgorithm: ConflictAlgorithm.abort);
+      _planFields[key] = field;
+      _plans[key] = copy;
+    } finally {
+      _savingPlans.remove(key);
+    }
+    notifyListeners();
+  }
+
+  Future<void> deletePlan(String key) async {
+    await db.delete('settings', where: 'key=?', whereArgs: [_planFields[key]]);
+    _planFields.remove(key);
+    _plans.remove(key);
+    notifyListeners();
+  }
+
   List<PlannedSet> routine = const [];
   Future<void> saveRoutine(List<PlannedSet> steps) async {
     final copy = List<PlannedSet>.unmodifiable(steps);
@@ -258,6 +297,19 @@ class Journal extends ChangeNotifier {
       j.schedule = CalendarPlan.read(p['calendar']);
       j.pending = Checkpoint.read(p['checkpoint']);
       j.routine = PlannedSet.decode(p['routine']);
+      for (final entry in p.entries.where((e) => e.key.startsWith(_prefix))) {
+        try {
+          if (jsonDecode(entry.value) case [String name, String encoded]) {
+            final plan = PlannedSet.decode(encoded);
+            if (plan.isNotEmpty && PlannedSet.encode(plan) == encoded) {
+              j._plans[name] = plan;
+              j._planFields[name] = entry.key;
+            }
+          }
+        } on FormatException {
+          continue;
+        }
+      }
       if (p['twin'] != null) j.twin = Twin.read(jsonDecode(p['twin']!));
       j.setup =
           Setup.values.where((e) => e.name == p['equipment']).firstOrNull ??
