@@ -85,3 +85,13 @@ APK SHA-256 `94b9fdcd0f99afcda60d648ee0d490676832c974db9be30b4606712130bd9686`
 Local debug APK at 44f5191 uses the Phone Test native Android host and a fresh Flutter assembly. Verified signature, alignment, permission list, models and packaged payload. Certificate matches Planner. The earlier Planner run 52850782674 passed iOS simulator compilation, installation and launch. The checks above still need physical phones.
 
 APK SHA-256 `08412680b3e0b42c49400782f304667f133028f4019281c26e51d9669968c9fe`
+
+## Rest and next-set review
+
+1. Plan a squat, a curl and another squat. Give each of the first two sets at least 30 seconds of rest. After the first set, check the camera guidance for curls and expand Later sets. After curls, compare the previous squat result with the next target. Holds use seconds.
+2. Enable Announce next set before 10 seconds remain. With voice available and quiet mode off, listen for the upcoming exercise and target at 8–10 seconds left. Check that backgrounding the app or opening a report suppresses the preview while away. The preview is optional for this workout and separate from automatic camera restart.
+3. Extend rest, reopen the saved routine and check the remaining time against elapsed wall time. Try shortening rest and skipping it. Reopening after skip should go straight to the next camera setup. Only saved set boundaries resume. Rest edits are saved locally and the resume window is at most an hour.
+
+Android debug build uses Flutter code at b593fb6 and the earlier Phone Test Android native host. Signature matches Split. Verified ZIP alignment, signature, model hashes, permissions and 183-entry package contents. These checks do not establish phone performance or speech behavior.
+
+APK SHA-256 `609064e7e4a949c5ca63992d8dd307827d6c0131f999dc351eb370751ae16c9e`
