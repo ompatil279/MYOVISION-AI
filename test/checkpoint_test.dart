@@ -27,13 +27,18 @@ void main() {
       final e = (lift: Lift.squat, seconds: 21, reps: 4, time: DateTime(2026));
       await j.save(e, expected: initial, restSeconds: 60);
       await expectLater(j.save(e, expected: initial), throwsStateError);
+      final saved = j.pending!;
+      final extended = await j.updateRest(saved, saved.restUntil + 30000);
+      await expectLater(j.updateRest(saved, 0), throwsStateError);
+      expect(j.pending!.encode(), extended.encode());
       await j.db.close();
       final k = await open();
       expect(k.entries, hasLength(1));
       expect(k.pending!.done, [4]);
       expect(k.pending!.next.lift, Lift.plank);
-      expect(k.pending!.remaining(e.time.millisecondsSinceEpoch + 15000), 45);
-      final last = k.pending!;
+      expect(k.pending!.remaining(e.time.millisecondsSinceEpoch + 15000), 75);
+      final last = await k.updateRest(k.pending!, 0);
+      expect(k.pending!.remaining(0), 0);
       await k.save((
         lift: Lift.plank,
         seconds: 10,
@@ -42,6 +47,7 @@ void main() {
       ), expected: last);
       expect(k.pending, isNull);
       expect(k.entries, hasLength(2));
+      await expectLater(k.updateRest(last, 10000), throwsStateError);
       await k.startRoutine(plan);
       await k.clear();
       expect(k.pending, isNull);

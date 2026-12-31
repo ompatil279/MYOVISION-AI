@@ -675,6 +675,34 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   int get seconds => counter.selected == Lift.plank
       ? counter.holdMs ~/ 1000
       : watch.elapsed.inSeconds;
+  Future<void> restWrites = Future.value();
+  void rememberRest({bool skipped = false}) {
+    if (checkpoint == null || checkpoint!.done.isEmpty) return;
+    final journal = widget.journal;
+    final deadline = skipped
+        ? 0
+        : DateTime.now().millisecondsSinceEpoch +
+              ((rest.end ?? 0) - frameClock.elapsedMilliseconds).clamp(
+                0,
+                3600000,
+              );
+    restWrites = restWrites.then((_) async {
+      try {
+        checkpoint = await journal.updateRest(checkpoint!, deadline);
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Rest changed here. Could not save it for restart.',
+              ),
+            ),
+          );
+        }
+      }
+    });
+  }
+
   void nextSet({bool automatic = false}) {
     voice.stop();
     if (complete || !resting || saving) return;
@@ -682,6 +710,9 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     if (automatic) {
       if (ready.seconds < 5) ready.seconds = 5;
       ready.arm();
+    }
+    if (rest.remaining(frameClock.elapsedMilliseconds) > 0) {
+      rememberRest(skipped: true);
     }
     rest.skip();
     setState(() {
@@ -1089,6 +1120,8 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         savedReport!["observedSeconds"] = seconds;
       }
       if (!widget.practice) {
+        await restWrites;
+        if (!mounted) return;
         await widget.journal.save(
           (
             lift: counter.selected!,
@@ -1382,6 +1415,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                               voice.stop();
                               rest.seconds = n;
                               rest.start(frameClock.elapsedMilliseconds);
+                              rememberRest();
                             }),
                           ),
                       ],
@@ -1393,19 +1427,27 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                         OutlinedButton(
                           onPressed: left == 0
                               ? null
-                              : () => setState(
-                                  () => rest.adjust(
+                              : () => setState(() {
+                                  voice.stop();
+                                  rest.adjust(
                                     frameClock.elapsedMilliseconds,
                                     -15,
-                                  ),
-                                ),
+                                  );
+                                  rememberRest();
+                                }),
                           child: const Text('−15 s'),
                         ),
                         OutlinedButton(
-                          onPressed: () => setState(() {
-                            voice.stop();
-                            rest.adjust(frameClock.elapsedMilliseconds, 30);
-                          }),
+                          onPressed: planned && left > 3570
+                              ? null
+                              : () => setState(() {
+                                  voice.stop();
+                                  rest.adjust(
+                                    frameClock.elapsedMilliseconds,
+                                    30,
+                                  );
+                                  rememberRest();
+                                }),
                           child: const Text('+30 s'),
                         ),
                       ],
@@ -1453,7 +1495,11 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                   TextButton(
                     onPressed: () async {
                       repeatEnabled = false;
-                      if (planned) await widget.journal.endRoutine(workoutId);
+                      if (planned) {
+                        final journal = widget.journal;
+                        await restWrites;
+                        await journal.endRoutine(workoutId);
+                      }
                       if (context.mounted) Navigator.pop(context, true);
                     },
                     child: Text(

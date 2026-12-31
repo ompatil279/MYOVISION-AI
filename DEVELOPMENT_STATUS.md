@@ -171,3 +171,5 @@ Split debug APK • 184 Flutter tests and three Python tests passed. Static anal
 Rest preview • Enable Announce next set during routine rest. One preview at 8–10 seconds remaining on intervals of at least 15 seconds. Requires voice, foreground and non-quiet mode. Timer, rep and hold unit tests passed. Device speech unverified.
 
 Next set card • Displays the latest completed result for the same exercise in this routine, camera positioning when changing exercises and an expandable list of upcoming sets. Tested with large text, simulated resume and hands-free transitions. Fifteen focused tests passed and analysis clean.
+
+Routine resume • Save adjusted deadlines locally in order. Reject stale checkpoints and clear remaining rest on skip. Adjusted routine rest is limited to the existing one-hour resume window. 13 focused tests passed including SQLite reopen and simulated camera transitions. Analysis clean.

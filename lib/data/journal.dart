@@ -319,6 +319,41 @@ class Journal extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<Checkpoint> updateRest(Checkpoint expected, int deadline) async {
+    if (deadline < 0 || expected.done.isEmpty) {
+      throw ArgumentError('Invalid rest');
+    }
+    final updated = Checkpoint(
+      expected.id,
+      expected.plan,
+      expected.done,
+      deadline,
+    );
+    await db.transaction((txn) async {
+      final rows = await txn.query(
+        'settings',
+        where: 'key=?',
+        whereArgs: ['checkpoint'],
+      );
+      if (rows.isEmpty ||
+          await vault.open('pref/checkpoint', rows.single['value']) !=
+              expected.encode()) {
+        throw StateError('Stale routine');
+      }
+      await txn.update(
+        'settings',
+        {'value': await vault.seal('pref/checkpoint', updated.encode())},
+        where: 'key=?',
+        whereArgs: ['checkpoint'],
+      );
+    });
+    if (pending?.encode() == expected.encode()) {
+      pending = updated;
+      notifyListeners();
+    }
+    return updated;
+  }
+
   Future<void> endRoutine(String id) async {
     if (pending?.id != id) return;
     await _write({'checkpoint': ''});

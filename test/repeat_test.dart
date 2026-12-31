@@ -40,9 +40,15 @@ void main() {
         const PlannedSet(Lift.squat, 5),
         PlannedSet(mode == 'different' ? Lift.curl : Lift.squat, 6),
       ];
-      final checkpoint = Checkpoint('id', plan, [
-        5,
-      ], DateTime.now().millisecondsSinceEpoch + 10000);
+      await t.runAsync(() async {
+        await j.startRoutine(plan);
+        await j.save(
+          (lift: Lift.squat, seconds: 12, reps: 5, time: DateTime.now()),
+          expected: j.pending!,
+          restSeconds: 10,
+        );
+      });
+      final checkpoint = j.pending!;
       await t.pumpWidget(
         MaterialApp(
           home: Live(j, plan.last.lift, plan: plan, checkpoint: checkpoint),
@@ -81,7 +87,14 @@ void main() {
       await t.pump(const Duration(seconds: 2));
       await t.pump();
       expect(camera.attempts, mode == 'enabled' ? 1 : 0);
-      expect(j.entries, isEmpty);
+      for (int i = 0; i < 30 && j.pending == checkpoint; i++) {
+        await t.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)),
+        );
+        await t.pump();
+      }
+      expect(j.pending!.restUntil, lessThan(checkpoint.restUntil));
+      expect(j.entries, hasLength(1));
       await t.pumpWidget(const SizedBox());
     });
   }
