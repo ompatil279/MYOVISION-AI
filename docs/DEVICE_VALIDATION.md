@@ -107,3 +107,13 @@ APK SHA-256 `609064e7e4a949c5ca63992d8dd307827d6c0131f999dc351eb370751ae16c9e`
 - Manual pauses, background stops and camera interruptions invalidate the battery comparison even within one sampling interval. Review waits for a pending poll before requesting the endpoint. Battery_status explains unavailable readings. Battery_start_pct, battery_end_pct and battery_drop_pp stay blank when the trial is invalid. Treat a zero-point change as unresolved at the OS reporting resolution. Thermal summaries remain available independently.
 
 The locally signed validation APK uses the existing Phone Test native host with a fresh Flutter debug assembly. The signature matches Rest. Verified package alignment, signing, model hashes and the 183-entry package inventory. SHA-256 `5abe90b3d44dfb6a67cfed742da2d33116e7a41cb67f9b78fde9bdf88c347282`.
+
+## Saved routines and circuits · 1 January 2027
+
+1. Open My routine, add two sets, choose Saved routines and save a named copy. Reopen the app and confirm the targets and rest presets remain available. Try saving the same name again. The existing copy should stay intact.
+2. Expand a saved copy, append it and use Undo. Load it again and cancel the deletion prompt. Named copies are stored separately from the active routine and history. Remove a copy through its own delete button.
+3. Open a set's actions menu and choose Build a circuit. Select the last set, total rounds and rest between rounds. Confirm the preview and apply. Only the chosen block should repeat. The final round keeps its original rest preset. Applied rounds are ordinary editable sets, compatible with the calendar and resume flow. A routine can contain up to 60 sets.
+
+The local Android debug package combines the new Flutter assembly with the existing Phone Test host. The signing certificate matches Validation. Package checks covered alignment, signature, models and the 183-entry payload inventory. Physical-device checks remain open.
+
+APK SHA-256 `12d5fbb85d60ff423b5006028b99b22d1533e09d3628834279454d92b29680ca`

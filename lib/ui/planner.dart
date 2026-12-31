@@ -1,3 +1,4 @@
+import 'circuit.dart';
 import 'plan_library.dart';
 import 'calendar.dart';
 import 'suggest.dart';
@@ -283,19 +284,39 @@ class _PlannerState extends State<Planner> {
                             onTap: () => edit(i),
                             trailing: PopupMenuButton<String>(
                               tooltip: 'Set ${i + 1} actions',
-                              onSelected: (action) => setState(() {
-                                switch (action) {
-                                  case 'copy':
-                                    steps.insert(i + 1, steps[i]);
-                                  case 'up':
-                                    steps.insert(i - 1, steps.removeAt(i));
-                                  case 'down':
-                                    steps.insert(i + 1, steps.removeAt(i));
-                                  case 'remove':
-                                    steps.removeAt(i);
+                              onSelected: (action) async {
+                                if (action == 'circuit') {
+                                  replaceDraft(
+                                    await showModalBottomSheet<
+                                      List<PlannedSet>
+                                    >(
+                                      context: context,
+                                      isScrollControlled: true,
+                                      useSafeArea: true,
+                                      builder: (_) => CircuitSheet(steps, i),
+                                    ),
+                                  );
+                                  return;
                                 }
-                              }),
+                                setState(() {
+                                  switch (action) {
+                                    case 'copy':
+                                      steps.insert(i + 1, steps[i]);
+                                    case 'up':
+                                      steps.insert(i - 1, steps.removeAt(i));
+                                    case 'down':
+                                      steps.insert(i + 1, steps.removeAt(i));
+                                    case 'remove':
+                                      steps.removeAt(i);
+                                  }
+                                });
+                              },
                               itemBuilder: (_) => [
+                                if (!full)
+                                  const PopupMenuItem(
+                                    value: 'circuit',
+                                    child: Text('Build a circuit'),
+                                  ),
                                 if (!full)
                                   const PopupMenuItem(
                                     value: 'copy',

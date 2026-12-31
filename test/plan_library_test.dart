@@ -45,6 +45,16 @@ void main() {
       expect(find.text('2 planned sets'), findsOneWidget);
       await tap('Undo');
       expect(find.text('1 planned set'), findsOneWidget);
+      await t.tap(find.byTooltip('Set 1 actions'));
+      await t.pumpAndSettle();
+      await tap('Build a circuit');
+      await tap('3');
+      await tap('90s');
+      await tap('Apply circuit');
+      expect(find.text('3 planned sets'), findsOneWidget);
+      expect(find.textContaining('Then rest 90 s'), findsWidgets);
+      await tap('Undo');
+      expect(find.text('1 planned set'), findsOneWidget);
       expect(j.routine, isEmpty);
       expect(j.plans['Leg day']!.single.restAfter, 90);
       await tap('Saved routines');

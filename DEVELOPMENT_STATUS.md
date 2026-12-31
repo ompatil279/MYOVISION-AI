@@ -183,3 +183,5 @@ Phone test v2 • Side-specific coverage, lighting exclusions, battery endpoints
 Named routines • Storage and reopen tested with SQLite and a test vault. Copies retain targets and rest settings, duplicate names are rejected and deleting a copy leaves the active routine intact. Nine focused tests passed. Library UI integration follows.
 
 Saved routines • Save a named copy, inspect its targets and rest presets, load or append it to a draft, and confirm deletion. Undo checks for intervening edits. Nine focused tests and analysis passed, including small-screen editing, append, undo and cancellation.
+
+Circuit builder • Choose 2–6 rounds, preserve outside sets and preview the total. Adjustable rest applies only between rounds. All 197 Flutter tests and three Python checks passed. Dart analysis clean. Local signed APK verified. See docs/DEVICE_VALIDATION.md for physical checks still pending.
