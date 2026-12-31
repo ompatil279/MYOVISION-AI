@@ -95,3 +95,15 @@ APK SHA-256 `08412680b3e0b42c49400782f304667f133028f4019281c26e51d9669968c9fe`
 Android debug build uses Flutter code at b593fb6 and the earlier Phone Test Android native host. Signature matches Split. Verified ZIP alignment, signature, model hashes, permissions and 183-entry package contents. These checks do not establish phone performance or speech behavior.
 
 APK SHA-256 `609064e7e4a949c5ca63992d8dd307827d6c0131f999dc351eb370751ae16c9e`
+
+## Validation update · 31 December 2026
+
+[Run 52916260377](https://github.com/ompatil279/MYOVISION-AI/actions/runs/52916260377) passed API, Android debug APK build and artifact upload, iOS simulator compilation, installation and launch at 30a11b8. The local CPU reference check reproduced all eight table rows above, using the same photograph and source hashes. This checks software regression only. ADB listed zero attached devices. No physical results were collected.
+
+### Phone test v2
+
+- Select an exercise in Movement Lab, open Phone test and keep the phone unplugged. Use one view. After the countdown, start with a no-rep interval and independently count any subsequent reps. For battery evidence leave the camera running continuously for several minutes. A person may simply stand in view. Choose Review and enter the independent counts, then Export phone test. No video is needed.
+- The CSV starts with phone-test-v2. The new left_usable and right_usable columns count processed frames with latency at most 300 ms, light in the app's 48–222 band, a visible torso and the selected exercise's measurable angle and required side landmarks scoring at least 0.80. Both_usable counts the intersection. Either-side coverage is (left_usable + right_usable − both_usable) / processed when processed is positive. Poor_light_on_time excludes late frames. These are coverage indicators only. A high score does not establish joint angle accuracy, exercise recognition or agreement with a human.
+- Manual pauses, background stops and camera interruptions invalidate the battery comparison even within one sampling interval. Review waits for a pending poll before requesting the endpoint. Battery_status explains unavailable readings. Battery_start_pct, battery_end_pct and battery_drop_pp stay blank when the trial is invalid. Treat a zero-point change as unresolved at the OS reporting resolution. Thermal summaries remain available independently.
+
+The locally signed validation APK uses the existing Phone Test native host with a fresh Flutter debug assembly. The signature matches Rest. Verified package alignment, signing, model hashes and the 183-entry package inventory. SHA-256 `5abe90b3d44dfb6a67cfed742da2d33116e7a41cb67f9b78fde9bdf88c347282`.

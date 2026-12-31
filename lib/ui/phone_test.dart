@@ -1,3 +1,4 @@
+import '../vision/tracking.dart';
 import '../vision/device_trial.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -10,11 +11,14 @@ class Trial {
   final cadence = Cadence();
   final device = DeviceTrial();
   int visible = 0;
+  int left = 0, right = 0, both = 0, poorLight = 0;
+  int get either => left + right - both;
+
   final lenses = <String>{};
   String csv(Lift lift, Map report, int? full, int? partial) {
     final timing = cadence.report();
     final fields = <String, Object?>{
-      'schema': 'phone-test-v1',
+      'schema': 'phone-test-v2',
       'exercise': lift.name,
       'camera_inputs': lenses.join(' | '),
       'processed': cadence.samples,
@@ -29,6 +33,13 @@ class Trial {
       'thermal_samples': device.thermalSamples,
       'peak_thermal': device.peakLabel,
       'battery_drop_pp': device.drop,
+      'battery_status': device.batteryStatus,
+      'battery_start_pct': device.drop == null ? null : device.first,
+      'battery_end_pct': device.drop == null ? null : device.last,
+      'left_usable': left,
+      'right_usable': right,
+      'both_usable': both,
+      'poor_light_on_time': poorLight,
       'app_full': lift.timed ? null : report['fullReps'],
       'observer_full': lift.timed ? null : full,
       'app_partial': lift.timed ? null : report['partialReps'],
@@ -43,12 +54,24 @@ class Trial {
 
   void observe({
     required int latency,
-    required bool torso,
+    required Tracking points,
+    required Lift exercise,
     required bool front,
     required int rotation,
   }) {
     cadence.add(latency);
-    if (latency <= 300 && torso) visible++;
+    if (latency <= 300) {
+      if (points.visible) visible++;
+      if (points.light < 48 || points.light > 222) {
+        poorLight++;
+      } else if (points.visible) {
+        final a = Features(points, 0).quality(exercise) >= .8;
+        final b = Features(points, 1).quality(exercise) >= .8;
+        if (a) left++;
+        if (b) right++;
+        if (a && b) both++;
+      }
+    }
     lenses.add('${front ? "Front" : "Rear"} · $rotation° input rotation');
   }
 }
@@ -127,6 +150,18 @@ class _Review extends State<TrialReview> {
           else ...[
             Text(
               'Torso visible in ${trial.visible}/$count processed frames within 300 ms · ${trial.cadence.stale} late',
+            ),
+            Text(
+              'Exercise landmarks · ${trial.either}/$count usable',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            LinearProgressIndicator(value: trial.either / count),
+            Text(
+              'Left ${trial.left} · Right ${trial.right} · Both ${trial.both}',
+            ),
+            Text('Poor light · ${trial.poorLight} on-time frames'),
+            const Text(
+              'Usable requires a measurable exercise angle on at least one side, required landmark scores ≥0.80, adequate light and processing within 300 ms.',
             ),
             if (trial.cadence.report() case final Map timing)
               Text(timingText(timing)),

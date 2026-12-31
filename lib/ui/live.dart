@@ -942,7 +942,8 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                 cadence.add(elapsed);
                 trial?.observe(
                   latency: elapsed,
-                  torso: points.visible,
+                  points: points,
+                  exercise: widget.lift!,
                   front: front,
                   rotation: rotation,
                 );
@@ -1237,6 +1238,12 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   }
 
   String technicalReadout() {
+    final test = trial;
+    if (test != null) {
+      final device = test.device;
+      final remaining = (60 - watch.elapsed.inSeconds).clamp(0, 60);
+      return 'Usable ${test.either}/${test.cadence.samples} · ${device.problem ?? (remaining > 0 ? "Battery check in ${remaining}s" : "Review for battery result")}';
+    }
     final last = counter.details[counter.selected]?[counter.reps.toString()];
     final gap = stability.signals.containsKey(PatternFlag.difference);
     return [

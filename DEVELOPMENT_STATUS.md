@@ -177,3 +177,5 @@ Routine resume • Save adjusted deadlines locally in order. Reject stale checkp
 Rest debug build • 189 Flutter tests and three Python tests passed. Analysis clean. Android package and payload verified. Phone speech, physical camera accuracy, battery, thermal behavior and physical iOS installation remain unverified.
 
 Phone test • Even brief manual pauses and camera interruptions invalidate the battery comparison. Review waits for in-flight polling. 11 focused tests passed and analysis clean. Previous main run 52916260377 passed Android build, iOS simulator build/install/launch and API checks. Physical measurements still unavailable.
+
+Phone test v2 • Side-specific coverage, lighting exclusions, battery endpoints and eligibility reason. 192 Flutter tests, three Python checks and the optional eight-case pose fixture passed. Analysis clean. Local APK checked. No connected phone or physical trial data. See docs/DEVICE_VALIDATION.md.
