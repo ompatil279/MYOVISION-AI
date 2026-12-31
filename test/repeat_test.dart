@@ -48,6 +48,14 @@ void main() {
           home: Live(j, plan.last.lift, plan: plan, checkpoint: checkpoint),
         ),
       );
+      expect(find.text('Next · ${plan.last.description}'), findsOneWidget);
+      expect(
+        find.text('Last Squat · 5 / 5 reps'),
+        mode == 'different' ? findsNothing : findsOneWidget,
+      );
+      if (mode == 'different') {
+        expect(find.text(Lift.curl.view), findsOneWidget);
+      }
       final toggle = find.text('Hands-free repeat');
       expect(toggle, mode == 'different' ? findsNothing : findsOneWidget);
       if (mode == 'enabled' || mode == 'background') {

@@ -169,3 +169,5 @@ Angle comparison • Select a later rep and compare its recorded joint-angle sam
 Split debug APK • 184 Flutter tests and three Python tests passed. Static analysis clean. Local Android package checked against the native host. Physical camera accuracy, speech, thermal behavior, battery use and iPhone installation remain pending. Prior Planner iOS simulator launch succeeded in run 52850782674.
 
 Rest preview • Enable Announce next set during routine rest. One preview at 8–10 seconds remaining on intervals of at least 15 seconds. Requires voice, foreground and non-quiet mode. Timer, rep and hold unit tests passed. Device speech unverified.
+
+Next set card • Displays the latest completed result for the same exercise in this routine, camera positioning when changing exercises and an expandable list of upcoming sets. Tested with large text, simulated resume and hands-free transitions. Fifteen focused tests passed and analysis clean.

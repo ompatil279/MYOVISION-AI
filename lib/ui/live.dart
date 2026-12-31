@@ -1,3 +1,4 @@
+import 'set_preview.dart';
 import '../vision/tempo.dart';
 import 'phone_test.dart';
 import '../vision/deadline.dart';
@@ -1312,11 +1313,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                         value: sets / widget.plan.length,
                       ),
                     ),
-                    if (!complete)
-                      Text(
-                        'Next · ${widget.plan[sets].description}',
-                        textAlign: TextAlign.center,
-                      ),
+                    if (!complete) SetPreview(widget.plan, achieved),
                     if (complete)
                       for (int i = 0; i < achieved.length; i++)
                         ListTile(
