@@ -9,12 +9,21 @@ class RestTimer {
   int? end;
   int span = 60;
   bool _announced = false;
+  bool _previewed = false;
+  // Consume even in the background. Never queue speech after the window.
+  bool takePreview(int now) {
+    if (end == null || _previewed || remaining(now) > 10) return false;
+    _previewed = true;
+    return span >= 15 && remaining(now) >= 8;
+  }
+
   int? interval;
   void start(int now, {int? overrideSeconds}) {
     interval = overrideSeconds ?? seconds;
     span = interval!;
     end = now + span * 1000;
     _announced = false;
+    _previewed = false;
   }
 
   // Only change this interval. Preserve fractional seconds and the preset.

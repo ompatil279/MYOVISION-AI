@@ -655,6 +655,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     goal = step.target;
   }
 
+  bool previewEnabled = false;
   bool repeatEnabled = false;
   bool samePair(int next) =>
       planned &&
@@ -745,6 +746,17 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     timer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
+      if (resting &&
+          planned &&
+          !complete &&
+          rest.takePreview(frameClock.elapsedMilliseconds) &&
+          previewEnabled &&
+          !widget.journal.quiet &&
+          !saving &&
+          WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
+          ModalRoute.isCurrentOf(context) == true) {
+        unawaited(voice.say(widget.plan[sets].spokenPreview));
+      }
       if (resting &&
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
           rest.takeAlert(frameClock.elapsedMilliseconds)) {
@@ -1402,6 +1414,18 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                       ],
                     ),
                     const Text('Adjust this rest only'),
+                    if (planned && left > 10)
+                      FilterChip(
+                        avatar: const Icon(Icons.record_voice_over_outlined),
+                        label: const Text('Announce next set'),
+                        selected: previewEnabled,
+                        onSelected:
+                            voice.enabled &&
+                                voice.ready &&
+                                !widget.journal.quiet
+                            ? (v) => setState(() => previewEnabled = v)
+                            : null,
+                      ),
                     if (left > 0 && samePair(sets))
                       repeatControl((v) => setState(() => repeatEnabled = v)),
                   ],

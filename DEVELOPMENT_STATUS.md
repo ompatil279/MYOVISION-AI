@@ -167,3 +167,5 @@ Timeline review • Saved lowering splits have their own eligible count and per-
 Angle comparison • Select a later rep and compare its recorded joint-angle samples with the first eligible earlier rep for that side and variation. Time normalized within each cycle. No new recording required. All 184 Flutter tests passed and Dart analysis clean. Camera angle accuracy remains unverified.
 
 Split debug APK • 184 Flutter tests and three Python tests passed. Static analysis clean. Local Android package checked against the native host. Physical camera accuracy, speech, thermal behavior, battery use and iPhone installation remain pending. Prior Planner iOS simulator launch succeeded in run 52850782674.
+
+Rest preview • Enable Announce next set during routine rest. One preview at 8–10 seconds remaining on intervals of at least 15 seconds. Requires voice, foreground and non-quiet mode. Timer, rep and hold unit tests passed. Device speech unverified.

@@ -9,6 +9,11 @@ class PlannedSet {
   final Lift lift;
   final int target;
   String get unit => lift.timed ? 's' : 'reps';
+  String get spokenPreview {
+    final unit = lift.timed ? 'second' : 'rep';
+    return 'Up next. ${lift.title}. $target $unit${target == 1 ? "" : "s"}.';
+  }
+
   String get description => '${lift.title} · $target $unit';
   static const limit = 60;
   static String encode(List<PlannedSet> items) {
