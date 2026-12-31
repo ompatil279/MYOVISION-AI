@@ -636,6 +636,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     }
     setState(() {
       epoch++;
+      if (watch.isRunning) trial?.device.interrupt();
       watch.stop();
       counter.interrupt();
       bio.gap();
@@ -816,9 +817,10 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
 
   String? lastView;
   bool mixedView = false;
-  void stop() {
+  void stop({bool reviewing = false}) {
     ready.cancel();
     generation++;
+    if (!reviewing && watch.isRunning) trial?.device.interrupt();
     watch.stop();
     counter.interrupt();
     bio.gap();
@@ -1103,7 +1105,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
 
   Future<void> save() async {
     if (saving || counter.selected == null || seconds < 1) return;
-    stop();
+    stop(reviewing: true);
     setState(() => saving = true);
     try {
       if (trial != null) {
@@ -1518,6 +1520,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
       onPopInvokedWithResult: (didPop, _) async {
         if (didPop || saving) return;
         ready.cancel();
+        if (watch.isRunning) trial?.device.interrupt();
         watch.stop();
         counter.interrupt();
         bio.gap();
@@ -1732,6 +1735,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                     setState(() {
                       epoch++;
                       if (active) {
+                        if (watch.isRunning) trial?.device.interrupt();
                         watch.stop();
                         counter.interrupt();
                         bio.gap();

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:myovision/vision/device_trial.dart';
@@ -62,4 +64,42 @@ void main() {
     await missing.poll(0);
     expect(missing.summary, contains('thermal state · unavailable'));
   });
+
+  test(
+    'brief interruptions suppress drop but preserve the thermal evidence',
+    () {
+      final d = DeviceTrial();
+      for (int i = 0; i < 5; i++) {
+        d.record(i * 15000, sample(i));
+        if (i == 2) d.interrupt();
+      }
+      expect(d.drop, isNull);
+      expect(d.summary, contains('paused'));
+      expect(d.peakLabel, 'critical');
+    },
+  );
+  test(
+    'review waits for a pending periodic sample before the endpoint',
+    () async {
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      final gate = Completer<void>();
+      var calls = 0;
+      messenger.setMockMethodCallHandler(DeviceTrial.channel, (call) async {
+        if (++calls == 1) await gate.future;
+        return sample(calls);
+      });
+      addTearDown(
+        () => messenger.setMockMethodCallHandler(DeviceTrial.channel, null),
+      );
+      final d = DeviceTrial();
+      final first = d.poll(0);
+      final last = d.poll(120, finalReading: true);
+      gate.complete();
+      await Future.wait([first, last]);
+      expect(d.samples, 2);
+      expect(d.ended, 120);
+      expect(d.last, 88);
+    },
+  );
 }

@@ -175,3 +175,5 @@ Next set card • Displays the latest completed result for the same exercise in 
 Routine resume • Save adjusted deadlines locally in order. Reject stale checkpoints and clear remaining rest on skip. Adjusted routine rest is limited to the existing one-hour resume window. 13 focused tests passed including SQLite reopen and simulated camera transitions. Analysis clean.
 
 Rest debug build • 189 Flutter tests and three Python tests passed. Analysis clean. Android package and payload verified. Phone speech, physical camera accuracy, battery, thermal behavior and physical iOS installation remain unverified.
+
+Phone test • Even brief manual pauses and camera interruptions invalidate the battery comparison. Review waits for in-flight polling. 11 focused tests passed and analysis clean. Previous main run 52916260377 passed Android build, iOS simulator build/install/launch and API checks. Physical measurements still unavailable.

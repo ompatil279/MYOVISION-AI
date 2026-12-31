@@ -20,12 +20,30 @@ class DeviceTrial {
   int samples = 0, thermalSamples = 0;
   int? first, last, peak, started, ended;
   String? os;
-  bool clean = true, busy = false, closed = false;
+  bool closed = false;
+  Future<void>? _pending;
+  String? problem;
+  void interrupt() {
+    if (!closed) problem ??= 'test paused or camera interrupted';
+  }
+
+  String get batteryStatus =>
+      problem ?? (elapsedSeconds < 60 ? 'needs 60 s unplugged' : 'available');
+
   int next = 0;
 
   Future<void> poll(int now, {bool finalReading = false}) async {
-    if (closed || busy || (!finalReading && now < next)) return;
-    busy = true;
+    if (closed) return;
+    if (finalReading) await _pending;
+    if (closed || _pending != null || (!finalReading && now < next)) return;
+    try {
+      await (_pending = _read(now));
+    } finally {
+      _pending = null;
+    }
+  }
+
+  Future<void> _read(int now) async {
     next = now + 15000;
     Map? data;
     try {
@@ -34,15 +52,13 @@ class DeviceTrial {
           .timeout(const Duration(seconds: 1));
     } on Exception {
       data = null;
-    } finally {
-      busy = false;
     }
     if (!closed) record(now, data);
   }
 
   void record(int now, Map? data) {
     if (started != null && (now < ended! || now - ended! > 20000)) {
-      clean = false;
+      problem ??= 'sampling gap';
     }
     started ??= now;
     ended = now;
@@ -50,7 +66,7 @@ class DeviceTrial {
     final system = data?['os'];
     final names = states[system];
     if (names == null || (os != null && os != system)) {
-      clean = false;
+      problem ??= 'device reading unavailable';
       return;
     }
     os = system;
@@ -65,7 +81,11 @@ class DeviceTrial {
         value < 0 ||
         value > 100 ||
         (last != null && value > last!)) {
-      clean = false;
+      problem ??= data?['unplugged'] != true
+          ? 'charging or power state unknown'
+          : value is! int || value < 0 || value > 100
+          ? 'invalid battery reading'
+          : 'battery level increased';
       return;
     }
     first ??= value;
@@ -74,7 +94,7 @@ class DeviceTrial {
 
   int get elapsedSeconds => ((ended ?? 0) - (started ?? 0)) ~/ 1000;
   int? get drop =>
-      clean && first != null && samples >= 2 && elapsedSeconds >= 60
+      problem == null && first != null && samples >= 2 && elapsedSeconds >= 60
       ? first! - last!
       : null;
   String? get peakLabel => peak == null ? null : states[os]![peak!];
@@ -83,7 +103,7 @@ class DeviceTrial {
     final state = peak == null ? 'unavailable' : '$os · ${states[os]![peak!]}';
     final charge = drop != null
         ? '$first% → $last% · ${first! - last!} percentage points'
-        : 'unavailable · needs ≥60 s of uninterrupted unplugged samples';
+        : 'unavailable · $batteryStatus';
     return 'Device test · $seconds s\nPeak thermal state · $state ($thermalSamples/$samples samples)\nBattery drop · $charge\nWhole phone readings. A zero change may reflect rounding.';
   }
 }
