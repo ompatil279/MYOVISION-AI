@@ -1,3 +1,4 @@
+import 'motion_studio.dart';
 import '../data/plan_progress.dart';
 import 'first_session.dart';
 import '../vision/captions.dart';
@@ -668,6 +669,34 @@ class _ShellState extends State<Shell> {
         label: const Text('Movement Lab'),
         onPressed: () =>
             Navigator.push(context, MaterialPageRoute(builder: (_) => Lab(j))),
+      ),
+      TrainingSurface(
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(
+            Icons.multiline_chart_rounded,
+            color: aqua,
+            size: 32,
+          ),
+          title: const Text(
+            'Motion Studio',
+            style: TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 20,
+            ),
+          ),
+          subtitle: const Text(
+            'Compare sets · Replay angles · Practice',
+            style: TextStyle(color: Colors.white70),
+          ),
+          trailing: const Icon(Icons.arrow_forward_rounded, color: aqua),
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => MotionStudio(j)),
+          ),
+        ),
+        featured: true,
       ),
       manual(),
       if (first) week,

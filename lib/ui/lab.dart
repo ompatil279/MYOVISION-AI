@@ -1,3 +1,4 @@
+import 'motion_studio.dart';
 import 'pace_preview.dart';
 import '../data/pace_history.dart';
 import 'pace_card.dart';
@@ -33,7 +34,22 @@ class _LabState extends State<Lab> {
   int drill = 0, pace = 3, lowering = 0;
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Movement Lab')),
+    appBar: AppBar(
+      title: const Text('Movement Lab'),
+      actions: [
+        if (!lift.timed)
+          IconButton(
+            tooltip: 'Motion Studio',
+            icon: const Icon(Icons.multiline_chart_rounded),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => MotionStudio(widget.j, initial: lift),
+              ),
+            ),
+          ),
+      ],
+    ),
     body: SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(16),

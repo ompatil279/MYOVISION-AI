@@ -1,3 +1,6 @@
+import '../data/motion_archive.dart';
+import '../vision/motion_profile.dart';
+import 'motion_replay.dart';
 import '../vision/phase_lens.dart';
 import 'rhythm_strip.dart';
 import 'set_preview.dart';
@@ -58,8 +61,10 @@ class Live extends StatefulWidget {
     this.phoneTest = false,
     this.tempoSeconds = 0,
     this.loweringSeconds = 0,
+    this.reference,
     this.checkpoint,
   });
+  final MotionProfile? reference;
   final List<PlannedSet> plan;
   final bool practice;
   final bool phoneTest;
@@ -132,6 +137,24 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     // User-set pacing and form instructions take priority over passive trends.
     if (tempo == 0) {
       if (!guides) return null;
+      final reference = widget.reference;
+      if (reference != null) {
+        paceUntil = 0;
+        final label = reference.feedback(
+          row,
+          lift: l.name,
+          variation: coach.variation.title,
+          view: mixedView ? null : viewCheck.current,
+          setup: widget.journal.setup.label,
+          load: widget.journal.resistance,
+          body: Setup.body.label,
+        );
+        if (label != null) {
+          paceLabel = label;
+          paceUntil = ms + 2000;
+        }
+        return null;
+      }
       final attempts = counter.events[l]!;
       final change = phaseShift(attempts, attempts.length - 1, live: true);
       if (change == null) return null;
@@ -606,6 +629,39 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     height: widget.journal.height,
   );
   Report? savedReport;
+  MotionProfile? practiceResult;
+
+  Widget reviewReference(MotionProfile reference) {
+    final current = practiceResult;
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: current == null
+          ? Text(
+              'No matching comparison yet. Keep the ${reference.side.toLowerCase()} side visible for three full reps. Match ${reference.key.view} view and the recorded equipment and load.',
+            )
+          : OutlinedButton.icon(
+              icon: const Icon(Icons.multiline_chart_rounded),
+              label: const Text('Replay against reference'),
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                useSafeArea: true,
+                showDragHandle: true,
+                builder: (_) => SafeArea(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: MotionReplay(
+                      current,
+                      reference: reference,
+                      joint: widget.lift!.joint,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+    );
+  }
+
   int? lastRotation;
   double? previousAspect;
   Report snapshot() =>
@@ -620,6 +676,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         ..['loweringSeconds'] = counter.selected?.timed == true ? 0 : lowering
         ..['partialReps'] = counter.incomplete
         ..['fullReps'] = counter.reps
+        ..['motionSetup'] = widget.journal.setup.label
         ..['eventVersion'] = 1
         ..['events'] = counter.timeline(coach.variation.title)
         ..['view'] = mixedView ? null : lastView
@@ -776,6 +833,15 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     }
     if (planned) loadStep();
     if (widget.practice) {
+      final reference = widget.reference;
+      if (reference != null) {
+        coach = Coach(
+          Variation.values.firstWhere(
+            (v) => v.title == reference.key.variation,
+            orElse: () => Variation.standard,
+          ),
+        );
+      }
       goal = trial != null
           ? 0
           : widget.lift!.timed
@@ -1130,6 +1196,14 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
       }
       final restForSet = planned ? widget.plan[sets].restAfter : null;
       savedReport = snapshot();
+      final reference = widget.reference;
+      if (reference != null) {
+        practiceResult = profilesFor(
+          widget.lift!,
+          DateTime.now(),
+          savedReport,
+        ).where((p) => p.key == reference.key).firstOrNull;
+      }
       if (trial != null) {
         savedReport!["observedSeconds"] = seconds;
       }
@@ -1351,6 +1425,8 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (widget.reference case final reference?)
+                    reviewReference(reference),
                   if (trial != null && savedReport != null)
                     TrialReview(trial!, widget.lift!, savedReport!),
                   if (planned) ...[
@@ -1523,7 +1599,11 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                       if (context.mounted) Navigator.pop(context, true);
                     },
                     child: Text(
-                      widget.practice ? 'Back to lab' : 'Finish workout',
+                      widget.reference != null
+                          ? 'Back to studio'
+                          : widget.practice
+                          ? 'Back to lab'
+                          : 'Finish workout',
                     ),
                   ),
                 ],
@@ -1662,7 +1742,10 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                         ? caption(coach.current!)
                         : null,
                     onToggle: () => setState(voice.toggle),
-                    onVariation: watch.elapsed == Duration.zero && !active
+                    onVariation:
+                        widget.reference == null &&
+                            watch.elapsed == Duration.zero &&
+                            !active
                         ? (v) => setState(() => coach = Coach(v))
                         : null,
                   ),
