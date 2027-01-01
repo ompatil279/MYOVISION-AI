@@ -203,3 +203,7 @@ Phase Lens • Added phase comparison logic and regression cases. Compare the la
 Phase Lens • Passive two-second camera readout when guides are on, tempo is off and coaching checks allow. In the rep timeline, jump to a sustained shift or pin a rep and compare lowering and lifting on the same side and variation. Bars share a duration scale. No new storage or voice interruptions. Corrected Dart formatting after first CI failure. Four local Dart logic checks passed. Widget tests and builds await CI, physical camera timing unverified.
 
 Phase Lens validation • Formatting passed in CI. Corrected the remaining Flutter lint for the multiline eligibility guard and reran all four local checks successfully. Full CI results are tracked in GitHub Actions for this revision.
+
+### Motion Studio • comparison engine
+
+Implemented 41-point interpolation, pointwise quartiles, median recorded excursion and timing, angle gaps and context matching over up to 20 sets. Requires three complete same-side traces with minimum quality 0.80, no gaps over 300 ms, known camera view and explicit equipment. Five logic cases passed in a local Dart harness. Fractional elapsed time is not anatomical phase. Angular differences are descriptive only. Device accuracy unverified.
