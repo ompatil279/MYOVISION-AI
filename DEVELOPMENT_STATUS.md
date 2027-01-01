@@ -191,3 +191,5 @@ Rep rhythm • Shared tracking eligibility, consecutive target matches and media
 Camera deck • Latest attempt status, timing when assessed and an eight-attempt history in guided workouts. No additional camera inference. Checked light and dark layouts across five viewport and text scale combinations including landscape. Physical camera alignment still pending.
 
 Set rhythm report • Color and icon coded attempts, median after three eligible reps, change between first and last three after six, and a drill-down for consecutive timing hits. Includes pauses. Review works with event summaries alone, without video or pose recording. Eight focused tests passed and analysis clean. No physical device test.
+
+Pace history • Select up to eight qualifying sets among the latest 20 for one exercise. At least three well-tracked full reps per set. Compare medians only with matching variation, recorded load and view. No additional frame storage. Eligibility and timing tests passed.
