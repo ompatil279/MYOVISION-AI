@@ -189,31 +189,29 @@ class _MotionReplayState extends State<MotionReplay>
                     spacing: 16,
                     runSpacing: 5,
                     children: [
-                      Text(
-                        '━  ${read(a)}',
-                        style: const TextStyle(
-                          color: aqua,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      if (different)
-                        Text(
-                          '┄  ${read(b)}',
-                          style: const TextStyle(
-                            color: lilac,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                      _readout(read(a), aqua, false),
+                      if (different) _readout(read(b), lilac, true),
                     ],
                   ),
                   const SizedBox(height: 16),
                   Row(
                     children: [
-                      const SizedBox(
+                      SizedBox(
+                        width: 38,
                         height: 156,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [Text('180°'), Text('90°'), Text('0°')],
+                        child: DefaultTextStyle.merge(
+                          style: const TextStyle(
+                            color: Color(0xffd6e2f0),
+                            fontSize: 13,
+                          ),
+                          child: const Column(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Flexible(child: FittedBox(child: Text('180°'))),
+                              Flexible(child: FittedBox(child: Text('90°'))),
+                              Flexible(child: FittedBox(child: Text('0°'))),
+                            ],
+                          ),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -392,6 +390,33 @@ class _MotionReplayState extends State<MotionReplay>
       featured: true,
     );
   }
+
+  Widget _readout(String value, Color color, bool dashed) => Semantics(
+    label: '${dashed ? "Dashed comparison" : "Solid selection"} $value',
+    excludeSemantics: true,
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (int i = 0; i < (dashed ? 3 : 1); i++)
+          Container(
+            width: dashed ? 5 : 21,
+            height: 3,
+            margin: EdgeInsets.only(right: dashed ? 3 : 0),
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(3),
+            ),
+          ),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            value,
+            style: TextStyle(color: color, fontWeight: FontWeight.w700),
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _metric(String label, String value) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,

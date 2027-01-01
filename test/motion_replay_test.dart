@@ -87,4 +87,32 @@ void main() {
     expect(find.text('0.5×'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
+  testWidgets('light theme with large type keeps both curve labels readable', (
+    t,
+  ) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(320, 720);
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: ThemeData.light(),
+        home: Scaffold(
+          body: MediaQuery(
+            data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+            child: SingleChildScrollView(
+              child: MotionReplay(
+                profiles().single,
+                reference: profiles().single,
+                joint: 'Knee',
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.bySemanticsLabel(RegExp('Solid selection')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Dashed comparison')), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
 }
