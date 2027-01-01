@@ -10,9 +10,15 @@ class RepSplit {
     if (!eligibleCycle(row)) return null;
     final d = row['eccMs'], u = row['conMs'], side = row['side'];
     final variation = row['variation'];
-    if (d is! int || u is! int || d <= 0 || u <= 0 ||
-        d + u != row['ms'] || side is! int || (side != 0 && side != 1) ||
-        (variation != null && (variation is! String || variation.trim().isEmpty))) {
+    if (d is! int ||
+        u is! int ||
+        d <= 0 ||
+        u <= 0 ||
+        d + u != row['ms'] ||
+        side is! int ||
+        (side != 0 && side != 1) ||
+        (variation != null &&
+            (variation is! String || variation.trim().isEmpty))) {
       return null;
     }
     return RepSplit._(d, u, side, variation as String?);
@@ -38,8 +44,10 @@ PhaseShift? phaseShift(List<Map> rows, int end, {bool live = false}) {
   final window = <RepSplit>[];
   for (int i = end - 4; i <= end; i++) {
     final split = RepSplit.read(rows[i]);
-    if (split == null || (!live && split.variation == null) ||
-        (window.isNotEmpty && !window.first.matches(split))) return null;
+    if (split == null ||
+        (!live && split.variation == null) ||
+        (window.isNotEmpty && !window.first.matches(split)))
+      return null;
     window.add(split);
   }
   PhaseShift? best;

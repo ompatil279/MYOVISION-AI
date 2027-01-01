@@ -1,3 +1,5 @@
+import '../vision/phase_lens.dart';
+import 'phase_panel.dart';
 import '../vision/rhythm.dart';
 import 'rhythm_strip.dart';
 import 'rhythm_review.dart';
@@ -107,9 +109,12 @@ class _AttemptsState extends State<Attempts> {
     final splits = rows.map((r) => loweringPace(r, target, lowering)).toList();
     final eligible = splits.whereType<Pace>().length;
     final matched = splits.where((p) => p == Pace.matched).length;
-    final partials = <int>[], misses = <int>[];
+    final partials = <int>[], misses = <int>[], shifts = <int>[];
+    bool hasSplit = false;
     bool missed(Pace? pace) => pace != null && pace != Pace.matched;
     for (int i = 0; i < rows.length; i++) {
+      if (phaseShift(rows, i) != null) shifts.add(i);
+      if (rows[i]['eccMs'] != null) hasSplit = true;
       if (rows[i]['full'] == false) partials.add(i);
       if (missed(splits[i]) || missed(paceFor(rows[i], target))) misses.add(i);
     }
@@ -136,10 +141,12 @@ class _AttemptsState extends State<Attempts> {
                     ? 'Lowering · no eligible phase estimates'
                     : 'Lowering · $matched/$eligible estimated phases within 15% of $lowering s',
               ),
-            if (partials.isNotEmpty || misses.isNotEmpty)
+            if (partials.isNotEmpty || misses.isNotEmpty || shifts.isNotEmpty)
               Wrap(
                 spacing: 8,
                 children: [
+                  if (shifts.isNotEmpty)
+                    jump('Next phase change', shifts, index),
                   if (partials.isNotEmpty)
                     jump('Next partial', partials, index),
                   if (misses.isNotEmpty)
@@ -234,7 +241,9 @@ class _AttemptsState extends State<Attempts> {
                 reference: earlierTrace(rows, index),
                 key: ValueKey(index),
               ),
-            if (row['conMs'] != null)
+            if (hasSplit)
+              PhasePanel(rows, index, key: ObjectKey(data['events'])),
+            if (row['conMs'] != null && RepSplit.read(row) != null)
               Text(
                 'Estimated concentric ${seconds(row["conMs"])} · eccentric ${seconds(row["eccMs"])}\nSplit at the furthest angle. Pauses included.',
               ),

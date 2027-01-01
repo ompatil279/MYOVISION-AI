@@ -1,3 +1,4 @@
+import '../vision/phase_lens.dart';
 import 'rhythm_strip.dart';
 import 'set_preview.dart';
 import '../vision/tempo.dart';
@@ -116,8 +117,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   String? paceLabel;
   String? checkPace(int ms, int setMs) {
     final l = counter.selected;
-    if (tempo == 0 ||
-        l == null ||
+    if (l == null ||
         l.timed ||
         !coach.reliable ||
         coach.current != null ||
@@ -127,6 +127,16 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     }
     final row = counter.events[l]?.lastOrNull;
     if (row == null || row['end'] != setMs || row['rep'] != counter.reps) {
+      return null;
+    }
+    // User-set pacing and form instructions take priority over passive trends.
+    if (tempo == 0) {
+      if (!guides) return null;
+      final attempts = counter.events[l]!;
+      final change = phaseShift(attempts, attempts.length - 1, live: true);
+      if (change == null) return null;
+      paceLabel = 'Last two · ${change.label}';
+      paceUntil = ms + 2000;
       return null;
     }
     final pace = tempoCue(row, tempo, lowering);
