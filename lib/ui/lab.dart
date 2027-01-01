@@ -1,3 +1,4 @@
+import 'pace_preview.dart';
 import '../data/pace_history.dart';
 import 'pace_card.dart';
 import '../vision/tempo.dart';
@@ -37,25 +38,112 @@ class _LabState extends State<Lab> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text(
-            'Practise without adding sets, records or video to your history.',
-          ),
-          DropdownButton<Lift>(
-            isExpanded: true,
-            value: lift,
-            items: [
-              for (final l in Lift.values)
-                DropdownMenuItem(value: l, child: Text(l.title)),
-            ],
-            onChanged: (l) => setState(() {
-              lift = l!;
-              prior = recall(widget.j, lift);
-              history = drill == 3 && !lift.timed
-                  ? paceHistory(widget.j, lift)
-                  : null;
-              pace = 3;
-              lowering = 0;
-            }),
+          TrainingSurface(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.center_focus_strong,
+                      color: aqua,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'CAMERA PRACTICE',
+                        style: TextStyle(
+                          fontSize: 12,
+                          letterSpacing: 1.5,
+                          fontWeight: FontWeight.w800,
+                          color: aqua,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'About practice',
+                      icon: const Icon(
+                        Icons.info_outline_rounded,
+                        color: Colors.white70,
+                      ),
+                      onPressed: () => showDialog<void>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          scrollable: true,
+                          title: const Text('Camera practice'),
+                          content: const Text(
+                            'Practice sets stay out of your history. The timing chart reads previous saved workouts on this phone. You can preview the pace before turning on your camera.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx),
+                              child: const Text('Close'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                DropdownButtonHideUnderline(
+                  child: DropdownButton<Lift>(
+                    dropdownColor: slate,
+                    icon: const Icon(Icons.expand_more_rounded, color: aqua),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                    ),
+                    isExpanded: true,
+                    value: lift,
+                    items: [
+                      for (final l in Lift.values)
+                        DropdownMenuItem(
+                          value: l,
+                          child: Text(
+                            l.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (l) => setState(() {
+                      lift = l!;
+                      prior = recall(widget.j, lift);
+                      history = drill == 3 && !lift.timed
+                          ? paceHistory(widget.j, lift)
+                          : null;
+                      pace = 3;
+                      lowering = 0;
+                    }),
+                  ),
+                ),
+                Text(
+                  '${lift.primary}  ·  ${lift.secondary}',
+                  style: const TextStyle(color: Colors.white70),
+                ),
+                const SizedBox(height: 12),
+                const Divider(color: Colors.white24),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.visibility_outlined,
+                      size: 18,
+                      color: lilac,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        lift.view,
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            featured: true,
           ),
           ModeStrip(
             const ['Control', 'Alignment', 'Range', 'Timing', 'Past cue'],
@@ -78,6 +166,17 @@ class _LabState extends State<Lab> {
               ['Off', for (int i = 1; i < pace; i++) '${i}s down'],
               lowering,
               (i) => setState(() => lowering = i),
+            ),
+            FilledButton.tonalIcon(
+              icon: const Icon(Icons.slow_motion_video),
+              label: Text('Preview 3 reps · ${pace * 3} s'),
+              onPressed: () => showModalBottomSheet<void>(
+                context: context,
+                isScrollControlled: true,
+                useSafeArea: true,
+                showDragHandle: true,
+                builder: (_) => PacePreview(lift, pace, lowering),
+              ),
             ),
             FutureBuilder<List<PaceSet>>(
               key: ValueKey(lift),

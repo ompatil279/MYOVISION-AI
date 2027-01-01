@@ -195,3 +195,5 @@ Set rhythm report • Color and icon coded attempts, median after three eligible
 Pace history • Select up to eight qualifying sets among the latest 20 for one exercise. At least three well-tracked full reps per set. Compare medians only with matching variation, recorded load and view. No additional frame storage. Eligibility and timing tests passed.
 
 Movement Lab → Timing • Interactive local chart with median duration, within-set consistency and comparison context. Applying a compatible whole-second target clears the optional lowering target. SQLite filtering, bar selection on a narrow screen and practice navigation passed. Device validation pending.
+
+Movement Lab • Choose Timing, set the full cycle and optional lowering phase, then preview three reps before starting the camera. Pause, scrub or restart the guide. Backgrounding pauses playback. 87 local Flutter tests passed and analysis clean, including squat and curl order and practice launch. Physical phone feedback and timing remain unverified.
