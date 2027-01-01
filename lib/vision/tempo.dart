@@ -9,19 +9,20 @@ enum Pace {
 
 const tempos = [0, 2, 3, 4, 5, 6];
 
-/// A user-chosen whole-cycle comparison. Never changes form or rep validity.
-Pace? paceFor(Map? event, int target) {
-  if (target == 0 ||
-      !tempos.contains(target) ||
-      event == null ||
-      event['full'] != true ||
-      event['tracked'] != true) {
-    return null;
+bool eligibleCycle(Map? event) {
+  if (event == null || event['full'] != true || event['tracked'] != true) {
+    return false;
   }
   final q = event['quality'], ms = event['ms'];
-  if (q is! num || !q.isFinite || q < .8 || q > 1 || ms is! int || ms <= 0) {
+  return q is num && q.isFinite && q >= .8 && q <= 1 && ms is int && ms > 0;
+}
+
+/// A user-chosen whole-cycle comparison. Never changes form or rep validity.
+Pace? paceFor(Map? event, int target) {
+  if (target == 0 || !tempos.contains(target) || !eligibleCycle(event)) {
     return null;
   }
+  final ms = event!['ms'] as int;
   final delta = ms - 1000 * target;
   if (delta.abs() <= target * 150) return Pace.matched;
   return delta < 0 ? Pace.faster : Pace.slower;

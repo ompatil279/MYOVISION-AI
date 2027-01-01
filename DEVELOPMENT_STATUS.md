@@ -185,3 +185,5 @@ Named routines • Storage and reopen tested with SQLite and a test vault. Copie
 Saved routines • Save a named copy, inspect its targets and rest presets, load or append it to a draft, and confirm deletion. Undo checks for intervening edits. Nine focused tests and analysis passed, including small-screen editing, append, undo and cancellation.
 
 Circuit builder • Choose 2–6 rounds, preserve outside sets and preview the total. Adjustable rest applies only between rounds. All 197 Flutter tests and three Python checks passed. Dart analysis clean. Local signed APK verified. See docs/DEVICE_VALIDATION.md for physical checks still pending.
+
+Rep rhythm • Shared tracking eligibility, consecutive target matches and median duration comparisons using non-overlapping groups of three. A partial or uncertain attempt breaks the streak. Seven timing tests passed. No fatigue or force inference.
