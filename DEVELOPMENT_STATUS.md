@@ -197,3 +197,5 @@ Pace history • Select up to eight qualifying sets among the latest 20 for one 
 Movement Lab → Timing • Interactive local chart with median duration, within-set consistency and comparison context. Applying a compatible whole-second target clears the optional lowering target. SQLite filtering, bar selection on a narrow screen and practice navigation passed. Device validation pending.
 
 Movement Lab • Choose Timing, set the full cycle and optional lowering phase, then preview three reps before starting the camera. Pause, scrub or restart the guide. Backgrounding pauses playback. 87 local Flutter tests passed and analysis clean, including squat and curl order and practice launch. Physical phone feedback and timing remain unverified.
+
+Phase Lens • Added phase comparison logic and regression cases. Compare the last two splits with the preceding three-rep median on the same side. The 20% and 200 ms cutoffs are display heuristics. CI pending. No fatigue inference.
