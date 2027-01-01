@@ -283,7 +283,7 @@ class _MotionReplayState extends State<MotionReplay>
                           });
                         },
                         child: Text(
-                          '${speed}×',
+                          '$speed×',
                           style: const TextStyle(color: aqua),
                         ),
                       ),
