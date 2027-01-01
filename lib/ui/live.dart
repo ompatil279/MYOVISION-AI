@@ -1,3 +1,4 @@
+import 'rhythm_strip.dart';
 import 'set_preview.dart';
 import '../vision/tempo.dart';
 import 'phone_test.dart';
@@ -1621,6 +1622,17 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
           child: WorkoutDeck(
             saveLabel: widget.practice ? 'Review' : 'Save set',
             focus: display == 0,
+            rhythm:
+                guides &&
+                    active &&
+                    counter.selected?.timed == false &&
+                    (counter.events[counter.selected]?.isNotEmpty ?? false)
+                ? RhythmStrip(
+                    counter.events[counter.selected]!,
+                    tempo,
+                    lowering,
+                  )
+                : null,
             goal: goal,
             elapsedHold: counter.holdMs ~/ 1000,
             coach: !guides

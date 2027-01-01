@@ -18,6 +18,7 @@ class WorkoutDeck extends StatelessWidget {
     required this.save,
     required this.inspect,
     this.focus = false,
+    this.rhythm,
     this.saveLabel = 'Save set',
     this.angle,
     this.goal = 0,
@@ -26,6 +27,7 @@ class WorkoutDeck extends StatelessWidget {
     this.recording = false,
   });
   final Widget preview, coach;
+  final Widget? rhythm;
   final int reps, set, goal, elapsedHold;
   final String time, status, guidance, action;
   final String? angle;
@@ -164,7 +166,12 @@ class WorkoutDeck extends StatelessWidget {
     );
     final info = Material(
       color: slate,
-      borderRadius: BorderRadius.circular(16),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(
+          color: recording ? aqua.withAlpha(85) : Colors.white12,
+        ),
+      ),
       child: InkWell(
         onTap: inspect,
         borderRadius: BorderRadius.circular(16),
@@ -172,12 +179,19 @@ class WorkoutDeck extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           child: Row(
             children: [
-              Icon(
-                recording
-                    ? Icons.radio_button_checked
-                    : Icons.center_focus_strong,
-                size: 18,
-                color: aqua,
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: aqua.withAlpha(23),
+                ),
+                child: Icon(
+                  recording
+                      ? Icons.radio_button_checked
+                      : Icons.center_focus_strong,
+                  size: 18,
+                  color: aqua,
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(
@@ -263,7 +277,22 @@ class WorkoutDeck extends StatelessWidget {
                 ),
               ),
             ),
-            Positioned(bottom: 12, left: 12, right: 12, child: buttons),
+            Positioned(
+              bottom: 12,
+              left: 12,
+              right: 12,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (rhythm != null &&
+                      MediaQuery.sizeOf(context).height > 460) ...[
+                    IgnorePointer(child: rhythm),
+                    const SizedBox(height: 8),
+                  ],
+                  buttons,
+                ],
+              ),
+            ),
           ],
         ),
       );
@@ -280,7 +309,19 @@ class WorkoutDeck extends StatelessWidget {
             borderRadius: BorderRadius.circular(22),
             child: ColoredBox(
               color: Colors.black,
-              child: Center(child: preview),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Center(child: preview),
+                  if (rhythm != null)
+                    Positioned(
+                      left: 8,
+                      right: 8,
+                      bottom: 8,
+                      child: IgnorePointer(child: rhythm),
+                    ),
+                ],
+              ),
             ),
           );
           final readouts = Column(

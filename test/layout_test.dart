@@ -1,3 +1,6 @@
+import 'package:myovision/ui/rhythm_strip.dart';
+
+import 'tempo_test.dart' show row;
 import 'test_vault.dart';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -52,6 +55,7 @@ void main() {
             Scaffold(
               appBar: AppBar(title: const Text('Auto')),
               body: WorkoutDeck(
+                rhythm: RhythmStrip([row(3000)], 3, 0),
                 preview: const SizedBox.expand(key: ValueKey('lens')),
                 coach: CoachBar(
                   Coach(),
@@ -78,6 +82,7 @@ void main() {
         );
         await t.pumpAndSettle();
         expect(find.text('/ 20'), findsOneWidget);
+        expect(find.text('On target · 3.0s'), findsOneWidget);
         expect(find.text('Save set').hitTestable(), findsOneWidget);
         expect(find.text('Pause').hitTestable(), findsOneWidget);
         expect(

@@ -187,3 +187,5 @@ Saved routines • Save a named copy, inspect its targets and rest presets, load
 Circuit builder • Choose 2–6 rounds, preserve outside sets and preview the total. Adjustable rest applies only between rounds. All 197 Flutter tests and three Python checks passed. Dart analysis clean. Local signed APK verified. See docs/DEVICE_VALIDATION.md for physical checks still pending.
 
 Rep rhythm • Shared tracking eligibility, consecutive target matches and median duration comparisons using non-overlapping groups of three. A partial or uncertain attempt breaks the streak. Seven timing tests passed. No fatigue or force inference.
+
+Camera deck • Latest attempt status, timing when assessed and an eight-attempt history in guided workouts. No additional camera inference. Checked light and dark layouts across five viewport and text scale combinations including landscape. Physical camera alignment still pending.
