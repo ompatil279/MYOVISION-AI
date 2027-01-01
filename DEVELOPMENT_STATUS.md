@@ -189,3 +189,5 @@ Circuit builder • Choose 2–6 rounds, preserve outside sets and preview the t
 Rep rhythm • Shared tracking eligibility, consecutive target matches and median duration comparisons using non-overlapping groups of three. A partial or uncertain attempt breaks the streak. Seven timing tests passed. No fatigue or force inference.
 
 Camera deck • Latest attempt status, timing when assessed and an eight-attempt history in guided workouts. No additional camera inference. Checked light and dark layouts across five viewport and text scale combinations including landscape. Physical camera alignment still pending.
+
+Set rhythm report • Color and icon coded attempts, median after three eligible reps, change between first and last three after six, and a drill-down for consecutive timing hits. Includes pauses. Review works with event summaries alone, without video or pose recording. Eight focused tests passed and analysis clean. No physical device test.

@@ -1,3 +1,6 @@
+import '../vision/rhythm.dart';
+import 'rhythm_strip.dart';
+import 'rhythm_review.dart';
 import '../vision/trace_reference.dart';
 import '../vision/tempo.dart';
 
@@ -22,22 +25,65 @@ class _AttemptsState extends State<Attempts> {
     super.dispose();
   }
 
+  void select(int next) {
+    setState(() => selected = next);
+    if (!strip.hasClients) return;
+    final position = strip.position;
+    final offset = (60.0 * next + 30 - position.viewportDimension / 2).clamp(
+      0.0,
+      position.maxScrollExtent,
+    );
+    if (MediaQuery.disableAnimationsOf(context)) {
+      strip.jumpTo(offset);
+    } else {
+      strip.animateTo(
+        offset,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+      );
+    }
+  }
+
+  Future<void> review(Rhythm stats, List<Map> rows) async {
+    final chosen = await showModalBottomSheet<int>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(
+              'Best timing streak',
+              style: Theme.of(ctx).textTheme.headlineSmall,
+            ),
+            const Text(
+              'Consecutive reps within your timing targets. Tap a rep to inspect its recorded details.',
+            ),
+            for (int i = stats.start; i < stats.start + stats.best; i++)
+              ListTile(
+                leading: const Icon(Icons.check_circle_outline),
+                title: Text('Rep ${rows[i]["rep"]}'),
+                subtitle: Text(seconds(rows[i]['ms'])),
+                trailing: const Icon(Icons.arrow_forward_rounded),
+                onTap: () => Navigator.pop(ctx, i),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (mounted && chosen != null) select(chosen);
+  }
+
   Widget jump(String title, List<int> matches, int current) {
     final next = matches.firstWhere(
       (i) => i > current,
       orElse: () => matches.first,
     );
     return OutlinedButton(
-      onPressed: () {
-        setState(() => selected = next);
-        final position = strip.position;
-        final center = 60.0 * next + 30 - position.viewportDimension / 2;
-        strip.animateTo(
-          center.clamp(0.0, position.maxScrollExtent),
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOut,
-        );
-      },
+      onPressed: () => select(next),
       child: Text('$title (${matches.length})'),
     );
   }
@@ -57,6 +103,7 @@ class _AttemptsState extends State<Attempts> {
     final lowering = data['loweringSeconds'] is int
         ? data['loweringSeconds'] as int
         : 0;
+    final stats = Rhythm(rows, target, lowering);
     final splits = rows.map((r) => loweringPace(r, target, lowering)).toList();
     final eligible = splits.whereType<Pace>().length;
     final matched = splits.where((p) => p == Pace.matched).length;
@@ -103,7 +150,7 @@ class _AttemptsState extends State<Attempts> {
               'Select an attempt. Bar height shows duration within this set.',
             ),
             SizedBox(
-              height: 94,
+              height: 110,
               child: ListView.builder(
                 controller: strip,
                 itemExtent: 60,
@@ -111,10 +158,15 @@ class _AttemptsState extends State<Attempts> {
                 itemCount: rows.length,
                 itemBuilder: (_, i) {
                   final r = rows[i];
+                  final beat = classifyBeat(r, target, lowering);
+                  final ink = scheme.brightness == Brightness.dark
+                      ? beat.ink
+                      : Color.lerp(beat.ink, Colors.black, .48)!;
                   final label = r['full'] == true ? 'R${r["rep"]}' : 'Part';
                   return Semantics(
                     selected: index == i,
-                    label: 'Attempt ${i + 1}, ${seconds(r["ms"])}',
+                    label:
+                        'Attempt ${i + 1}, ${seconds(r["ms"])}, ${beat.title}',
                     child: InkWell(
                       onTap: () => setState(() => selected = i),
                       child: SizedBox(
@@ -122,17 +174,31 @@ class _AttemptsState extends State<Attempts> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.end,
                           children: [
-                            Container(
-                              width: 24,
+                            Icon(beat.icon, size: 16, color: ink),
+                            const SizedBox(height: 3),
+                            AnimatedContainer(
+                              duration: MediaQuery.disableAnimationsOf(context)
+                                  ? Duration.zero
+                                  : const Duration(milliseconds: 180),
+                              width: index == i ? 34 : 22,
                               height: 46 * r['ms'] / maxMs,
                               decoration: BoxDecoration(
-                                color: index == i
-                                    ? scheme.primary
-                                    : scheme.outline,
+                                color: index == i ? ink : ink.withAlpha(155),
                                 borderRadius: BorderRadius.circular(7),
                               ),
                             ),
-                            FittedBox(child: Text(label)),
+                            Flexible(
+                              child: FittedBox(
+                                child: Text(
+                                  label,
+                                  style: TextStyle(
+                                    fontWeight: index == i
+                                        ? FontWeight.w800
+                                        : FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -141,6 +207,7 @@ class _AttemptsState extends State<Attempts> {
                 },
               ),
             ),
+            RhythmReview(stats, () => review(stats, rows)),
             const Divider(),
             Text(
               'Attempt ${index + 1} · ${row["full"] ? "Full" : "Partial"} · ${seconds(row["ms"])}',
