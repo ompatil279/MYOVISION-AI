@@ -193,3 +193,5 @@ Camera deck • Latest attempt status, timing when assessed and an eight-attempt
 Set rhythm report • Color and icon coded attempts, median after three eligible reps, change between first and last three after six, and a drill-down for consecutive timing hits. Includes pauses. Review works with event summaries alone, without video or pose recording. Eight focused tests passed and analysis clean. No physical device test.
 
 Pace history • Select up to eight qualifying sets among the latest 20 for one exercise. At least three well-tracked full reps per set. Compare medians only with matching variation, recorded load and view. No additional frame storage. Eligibility and timing tests passed.
+
+Movement Lab → Timing • Interactive local chart with median duration, within-set consistency and comparison context. Applying a compatible whole-second target clears the optional lowering target. SQLite filtering, bar selection on a narrow screen and practice navigation passed. Device validation pending.

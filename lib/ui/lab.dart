@@ -1,3 +1,5 @@
+import '../data/pace_history.dart';
+import 'pace_card.dart';
 import '../vision/tempo.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -19,6 +21,14 @@ class Lab extends StatefulWidget {
 class _LabState extends State<Lab> {
   late Lift lift = widget.j.entries.firstOrNull?.lift ?? Lift.squat;
   late Future<String> prior = recall(widget.j, lift);
+  Future<List<PaceSet>>? history;
+  void selectDrill(int value) {
+    setState(() {
+      drill = value;
+      if (value == 3 && !lift.timed) history ??= paceHistory(widget.j, lift);
+    });
+  }
+
   int drill = 0, pace = 3, lowering = 0;
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -40,12 +50,17 @@ class _LabState extends State<Lab> {
             onChanged: (l) => setState(() {
               lift = l!;
               prior = recall(widget.j, lift);
+              history = drill == 3 && !lift.timed
+                  ? paceHistory(widget.j, lift)
+                  : null;
+              pace = 3;
+              lowering = 0;
             }),
           ),
           ModeStrip(
             const ['Control', 'Alignment', 'Range', 'Timing', 'Past cue'],
             drill,
-            (i) => setState(() => drill = i),
+            selectDrill,
           ),
           const SizedBox(height: 12),
           if (drill == 3 && !lift.timed) ...[
@@ -63,6 +78,34 @@ class _LabState extends State<Lab> {
               ['Off', for (int i = 1; i < pace; i++) '${i}s down'],
               lowering,
               (i) => setState(() => lowering = i),
+            ),
+            FutureBuilder<List<PaceSet>>(
+              key: ValueKey(lift),
+              future: history,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return const Text(
+                    'History unavailable. Set your timing manually.',
+                  );
+                }
+                if (!snapshot.hasData) return const LinearProgressIndicator();
+                return PaceCard(snapshot.requireData, (n) {
+                  pulse(context);
+                  setState(() {
+                    pace = n;
+                    lowering = 0;
+                  });
+                  ScaffoldMessenger.of(context)
+                    ..clearSnackBars()
+                    ..showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          'Practice set to $n s per rep. Lowering target cleared.',
+                        ),
+                      ),
+                    );
+                });
+              },
             ),
           ],
           TrainingSurface(
