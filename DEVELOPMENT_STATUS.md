@@ -201,3 +201,5 @@ Movement Lab • Choose Timing, set the full cycle and optional lowering phase, 
 Phase Lens • Added phase comparison logic and regression cases. Compare the last two splits with the preceding three-rep median on the same side. The 20% and 200 ms cutoffs are display heuristics. CI pending. No fatigue inference.
 
 Phase Lens • Passive two-second camera readout when guides are on, tempo is off and coaching checks allow. In the rep timeline, jump to a sustained shift or pin a rep and compare lowering and lifting on the same side and variation. Bars share a duration scale. No new storage or voice interruptions. Corrected Dart formatting after first CI failure. Four local Dart logic checks passed. Widget tests and builds await CI, physical camera timing unverified.
+
+Phase Lens validation • Formatting passed in CI. Corrected the remaining Flutter lint for the multiline eligibility guard and reran all four local checks successfully. Full CI results are tracked in GitHub Actions for this revision.

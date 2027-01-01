@@ -46,8 +46,9 @@ PhaseShift? phaseShift(List<Map> rows, int end, {bool live = false}) {
     final split = RepSplit.read(rows[i]);
     if (split == null ||
         (!live && split.variation == null) ||
-        (window.isNotEmpty && !window.first.matches(split)))
+        (window.isNotEmpty && !window.first.matches(split))) {
       return null;
+    }
     window.add(split);
   }
   PhaseShift? best;
