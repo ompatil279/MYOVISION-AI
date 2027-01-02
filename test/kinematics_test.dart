@@ -5,6 +5,18 @@ import 'package:myovision/vision/motion.dart';
 import 'coach_test.dart' show motion;
 
 void main() {
+  test('inclusive windows preserve gaps, exact edges and reversed bounds', () {
+    final s = Signal(null);
+    for (final t in [0, 100, 211, 1000, 9000]) {
+      s.frames.add(ObservationFrame(t, '', const [], const []));
+    }
+    const edges = [-10, 0, 1, 98, 100, 211, 313, 1000, 8999, 9000, 9001];
+    for (final a in edges) {
+      for (final b in edges) {
+        expect(s.window(a, b), s.frames.where((p) => p.ms >= a && p.ms <= b));
+      }
+    }
+  });
   test('consent, visibility, temporal gaps and all six bilateral axes', () {
     final log = PoseLog();
     void add(int ms, {bool consent = true, double q = .9}) => log.add(

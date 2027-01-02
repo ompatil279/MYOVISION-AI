@@ -165,7 +165,7 @@ class Signal {
   final frames = <ObservationFrame>[];
   final cues = <Map>[];
   bool limited = false;
-  ObservationFrame? near(int t) {
+  int _lowerBound(int t) {
     int a = 0, b = frames.length;
     while (a < b) {
       final mid = (a + b) ~/ 2;
@@ -175,6 +175,11 @@ class Signal {
         b = mid;
       }
     }
+    return a;
+  }
+
+  ObservationFrame? near(int t) {
+    int a = _lowerBound(t);
     if (a > 0 &&
         (a == frames.length || t - frames[a - 1].ms < frames[a].ms - t)) {
       a--;
@@ -184,8 +189,12 @@ class Signal {
         : null;
   }
 
-  List<ObservationFrame> window(int start, int end) =>
-      frames.where((p) => p.ms >= start && p.ms <= end).toList();
+  List<ObservationFrame> window(int start, int end) {
+    if (start > end || frames.isEmpty) return const [];
+    final first = _lowerBound(start);
+    final last = end >= frames.last.ms ? frames.length : _lowerBound(end + 1);
+    return frames.sublist(first, last);
+  }
 }
 
 /// Peak absolute displacement from the first sample, in elapsed milliseconds.

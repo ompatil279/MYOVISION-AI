@@ -71,7 +71,11 @@ class _InvestigatorState extends State<Investigator> {
     section =
         spans.keys.firstOrNull ??
         segmentsA.firstOrNull ??
-        (start: 0, end: signal.frames.lastOrNull?.ms ?? 1, index: 0);
+        (
+          start: 0,
+          end: signal.frames.lastOrNull?.ms.clamp(1, 2147483647) ?? 1,
+          index: 0,
+        );
     t = section.start;
   }
 
@@ -94,6 +98,8 @@ class _InvestigatorState extends State<Investigator> {
     if (scroll.hasClients) scroll.jumpTo(0);
   }
 
+  Segment? cached;
+  List<ObservationFrame> rows = const [], ref = const [];
   final scroll = ScrollController();
   @override
   void dispose() {
@@ -105,9 +111,12 @@ class _InvestigatorState extends State<Investigator> {
   @override
   Widget build(BuildContext context) {
     final a = section;
-    final rows = signal.window(a.start, a.end);
     final b = spans[a];
-    final ref = b == null ? <ObservationFrame>[] : other.window(b.start, b.end);
+    if (a != cached) {
+      rows = signal.window(a.start, a.end);
+      ref = b == null ? const [] : other.window(b.start, b.end);
+      cached = a;
+    }
     final pos = (t - a.start) / (a.end - a.start);
     final near = signal.near(t);
     final f = near != null && near.ms >= a.start && near.ms <= a.end
@@ -177,8 +186,10 @@ class _InvestigatorState extends State<Investigator> {
                             Expanded(
                               child: AspectRatio(
                                 aspectRatio: .8,
-                                child: CustomPaint(
-                                  painter: _Bones(f, markers, rows, chosen),
+                                child: RepaintBoundary(
+                                  child: CustomPaint(
+                                    painter: _Bones(f, markers, rows, chosen),
+                                  ),
                                 ),
                               ),
                             ),
@@ -409,7 +420,13 @@ class _Lines extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Lines old) => true;
+  bool shouldRepaint(_Lines old) =>
+      old.rows != rows ||
+      old.ref != ref ||
+      old.a != a ||
+      old.b != b ||
+      old.pos != pos ||
+      old.axis != axis;
 }
 
 class _Bones extends CustomPainter {
@@ -493,5 +510,10 @@ class _Bones extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Bones old) => true;
+  bool shouldRepaint(_Bones old) =>
+      old.frame != frame ||
+      old.rows != rows ||
+      old.axis != axis ||
+      old.ids.length != ids.length ||
+      !old.ids.containsAll(ids);
 }

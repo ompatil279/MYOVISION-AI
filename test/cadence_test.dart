@@ -2,6 +2,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:myovision/vision/cadence.dart';
 
 void main() {
+  test('backoff requires persistent loss, first reacquisition resets', () {
+    final cadence = Cadence();
+    for (int i = 0; i < 7; i++) {
+      cadence.visibility(false);
+    }
+    expect(cadence.interval(true), 30);
+    cadence.visibility(false);
+    expect(cadence.interval(true), 115);
+    expect(cadence.interval(false), 180);
+    cadence.visibility(true);
+    expect(cadence.interval(true), 30);
+  });
   test('withholds warmup, backs off costly frames, then recovers', () {
     final c = Cadence();
     for (int i = 0; i < 7; i++) {

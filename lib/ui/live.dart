@@ -955,6 +955,9 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     widget.custom?.running = false;
     ready.cancel();
     generation++;
+    busy = false;
+    nextFrame = 0;
+    cadence.visibility(true);
     if (!reviewing && watch.isRunning) trial?.device.interrupt();
     watch.stop();
     counter.interrupt();
@@ -1054,7 +1057,8 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         final cycle = epoch;
         busy = true;
         try {
-          final offset = switch (c.value.deviceOrientation) {
+          final orientation = c.value.deviceOrientation;
+          final offset = switch (orientation) {
             DeviceOrientation.portraitUp => 0,
             DeviceOrientation.landscapeLeft => 90,
             DeviceOrientation.portraitDown => 180,
@@ -1106,7 +1110,9 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                   });
                 }
               });
-              if (frameClock.elapsedMilliseconds - captureMs > 300) {
+              if (frameClock.elapsedMilliseconds - captureMs > 300 ||
+                  orientation != c.value.deviceOrientation) {
+                previous = null;
                 ready.reset();
                 viewCheck.reset();
                 widget.custom?.gap();
@@ -1118,10 +1124,12 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                 clearCue();
                 return;
               }
+              cadence.visibility(points.visible);
               pose = points;
               if (lastRotation != null &&
                   (lastRotation != rotation ||
                       previousAspect != points.aspect)) {
+                if (watch.isRunning) mixedView = true;
                 ready.reset();
                 viewCheck.reset();
                 calibration.baseline = null;
@@ -1245,7 +1253,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
             );
           }
         } finally {
-          busy = false;
+          if (token == generation) busy = false;
         }
       });
       if (token == generation) setState(() => loading = false);
