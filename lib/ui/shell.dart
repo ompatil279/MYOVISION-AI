@@ -212,7 +212,7 @@ class _ShellState extends State<Shell> {
                     final r = await j.report(e);
                     if (!mounted) return;
                     if (r != null) {
-                      await showMetrics(context, r);
+                      await showMetrics(context, r, journal: j, lift: e.lift);
                     } else {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(

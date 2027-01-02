@@ -1,3 +1,5 @@
+import 'investigator.dart';
+import '../vision/motion.dart';
 import 'attempts.dart';
 import '../vision/cadence.dart';
 import '../vision/twin.dart';
@@ -153,7 +155,12 @@ Future<bool?> editBody(BuildContext context, Journal j) async {
 
 String fmt(num? x, [String suffix = '', int digits = 1]) =>
     x == null ? '—' : '${x.toStringAsFixed(digits)}$suffix';
-Future<void> showMetrics(BuildContext context, Report r) async {
+Future<void> showMetrics(
+  BuildContext context,
+  Report r, {
+  Journal? journal,
+  Lift? lift,
+}) async {
   final scale = r['scale'] as double?;
   final paths = r['paths'] as Map,
       trails = r['trails'] as Map,
@@ -224,6 +231,18 @@ Future<void> showMetrics(BuildContext context, Report r) async {
             if (r['effort'] != null)
               Text("Self-rated effort · ${r['effort']}/10"),
             if (r['note'] != null) Text("Your note · ${r['note']}"),
+            if (r['signals'] != null)
+              FilledButton.icon(
+                onPressed: () => Navigator.push(
+                  ctx,
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        Investigator(r, lift: lift, journal: journal),
+                  ),
+                ),
+                icon: const Icon(Icons.timeline),
+                label: const Text('Form Investigator'),
+              ),
             Attempts(r),
             if (r['performance'] != null) PerformanceReport(r['performance']),
             if (r['partialReps'] != null)

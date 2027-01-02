@@ -14,14 +14,17 @@ import 'guide.dart';
 import 'live.dart';
 
 class Lab extends StatefulWidget {
-  const Lab(this.j, {super.key});
+  const Lab(this.j, {this.initial, this.tip, super.key});
+  final Lift? initial;
+  final String? tip;
   final Journal j;
   @override
   State<Lab> createState() => _LabState();
 }
 
 class _LabState extends State<Lab> {
-  late Lift lift = widget.j.entries.firstOrNull?.lift ?? Lift.squat;
+  late Lift lift =
+      widget.initial ?? widget.j.entries.firstOrNull?.lift ?? Lift.squat;
   late Future<String> prior = recall(widget.j, lift);
   Future<List<PaceSet>>? history;
   void selectDrill(int value) {
@@ -161,6 +164,12 @@ class _LabState extends State<Lab> {
             ),
             featured: true,
           ),
+          if (widget.initial == lift && widget.tip != null)
+            ListTile(
+              leading: const Icon(Icons.tips_and_updates_outlined),
+              title: const Text('Practice focus'),
+              subtitle: Text(widget.tip!),
+            ),
           ModeStrip(
             const ['Control', 'Alignment', 'Range', 'Timing', 'Past cue'],
             drill,
