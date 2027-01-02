@@ -1,3 +1,4 @@
+import 'blocks.dart';
 import 'creator.dart';
 import 'passport.dart';
 import 'motion_studio.dart';
@@ -714,6 +715,14 @@ class _ShellState extends State<Shell> {
         onPressed: () => Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => Creator(j)),
+        ),
+      ),
+      OutlinedButton.icon(
+        icon: const Icon(Icons.calendar_month),
+        label: const Text('Training blocks'),
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => Blocks(j)),
         ),
       ),
       manual(),

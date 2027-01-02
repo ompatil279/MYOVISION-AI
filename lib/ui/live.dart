@@ -716,6 +716,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         ..['repMetrics'] = counter.details[counter.selected]
         ..['twin'] = widget.journal.twin.encode()
         ..['workout'] = workoutId
+        ..['stepIndex'] = planned ? sets : null
         ..['performance'] = performance.report(coach.variation)
         ..['coach'] = coach.report()
         ..['heat'] = loadingModel.tape.report()
