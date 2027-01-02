@@ -1,4 +1,5 @@
 import 'blocks.dart';
+
 import 'creator.dart';
 import 'passport.dart';
 import 'motion_studio.dart';
@@ -762,7 +763,12 @@ class _ShellState extends State<Shell> {
       },
     );
     final groups =
-        Lift.values.expand((x) => [x.primary, x.secondary]).toSet().toList()
+        Lift.values
+            .expand(
+              (x) => [x.primary, x.secondary, ...anatomy[x]!.map((e) => e.$1)],
+            )
+            .toSet()
+            .toList()
           ..sort();
     return [
       TextField(
@@ -892,7 +898,19 @@ class _ShellState extends State<Shell> {
             height: 476,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(20),
-              child: Body(lift, twin: j.twin),
+              child: Body(
+                lift,
+                twin: j.twin,
+                days: muscleDays(j.entries, DateTime.now()),
+                discover: (name) {
+                  go(1);
+                  setState(() {
+                    muscle = name;
+                    gear = null;
+                    collection = 0;
+                  });
+                },
+              ),
             ),
           ),
           const Text(
@@ -1288,4 +1306,23 @@ class _ShellState extends State<Shell> {
       ),
     );
   }
+}
+
+Map<String, int> muscleDays(Iterable<Entry> entries, DateTime now) {
+  final seen = <String, Set<DateTime>>{};
+  final start = DateTime(now.year, now.month, now.day - 27);
+  for (final e in entries) {
+    if (e.time.isBefore(start) ||
+        e.time.isAfter(now) ||
+        (e.lift.timed ? e.seconds : e.reps) < 1) {
+      continue;
+    }
+    final day = DateUtils.dateOnly(e.time);
+    for (final name in functions.keys) {
+      if (anatomy[e.lift]!.any((m) => m.$1 == regionName(name, e.lift))) {
+        (seen[name] ??= {}).add(day);
+      }
+    }
+  }
+  return seen.map((name, dates) => MapEntry(name, dates.length));
 }

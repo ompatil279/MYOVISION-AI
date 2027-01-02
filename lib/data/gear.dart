@@ -1,3 +1,4 @@
+import '../vision/loading.dart';
 import '../vision/motion.dart';
 
 enum Gear {
@@ -43,7 +44,10 @@ Iterable<Lift> discover(
   return (selection ?? gear?.lifts ?? Lift.values).where(
     (x) =>
         (gear == null || gear.lifts.contains(x)) &&
-        (muscle == null || muscle == x.primary || muscle == x.secondary) &&
+        (muscle == null ||
+            muscle == x.primary ||
+            muscle == x.secondary ||
+            anatomy[x]!.any((e) => e.$1 == muscle)) &&
         '${x.title} ${x.primary} ${x.secondary}'.toLowerCase().contains(term),
   );
 }

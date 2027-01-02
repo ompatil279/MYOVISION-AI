@@ -44,6 +44,8 @@ class Body extends StatefulWidget {
     this.lift, {
     super.key,
     this.twin = Twin.standard,
+    this.days,
+    this.discover,
     this.compact = false,
     this.guide = true,
     this.frame,
@@ -51,6 +53,8 @@ class Body extends StatefulWidget {
   final Twin twin;
   final Lift? lift;
   final HeatFrame? frame;
+  final Map<String, int>? days;
+  final ValueChanged<String>? discover;
   final bool compact, guide;
   @override
   State<Body> createState() => _BodyState();
@@ -61,6 +65,7 @@ class _BodyState extends State<Body> {
   Offset pan = Offset.zero;
   Surface? surface;
   String? selected;
+  bool bones = false, isolate = false, frequency = false;
   void reset(double angle) => setState(() {
     yaw = angle;
     zoom = 1;
@@ -119,6 +124,9 @@ class _BodyState extends State<Body> {
                   selected == null ? null : regionName(selected!, widget.lift),
                   widget.guide,
                   widget.twin,
+                  bones,
+                  isolate,
+                  frequency ? widget.days : null,
                 ),
                 child: const SizedBox.expand(),
               ),
@@ -160,6 +168,10 @@ class _BodyState extends State<Body> {
                     onPressed: () => reset(face + pi),
                     child: const Text('Back', style: TextStyle(color: mint)),
                   ),
+                  TextButton(
+                    onPressed: () => reset(face + pi / 2),
+                    child: const Text('Side', style: TextStyle(color: mint)),
+                  ),
                   IconButton(
                     tooltip: 'Zoom out',
                     color: Colors.white,
@@ -182,6 +194,47 @@ class _BodyState extends State<Body> {
               ),
             ),
             Expanded(child: figure()),
+            if (widget.days != null)
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'Skeleton layer',
+                      onPressed: () => setState(() => bones = !bones),
+                      icon: Icon(
+                        Icons.accessibility_new,
+                        color: bones ? mint : Colors.white,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => setState(() => frequency = !frequency),
+                      child: Text(
+                        frequency ? 'Show muscle roles' : 'Training days',
+                        style: const TextStyle(color: mint),
+                      ),
+                    ),
+                    if (name != null) ...[
+                      TextButton(
+                        onPressed: () => setState(() => isolate = !isolate),
+                        child: Text(
+                          isolate ? 'Show all' : 'Isolate',
+                          style: const TextStyle(color: mint),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Related exercises',
+                        onPressed: () => widget.discover?.call(key!),
+                        icon: const Icon(Icons.search, color: mint),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            if (frequency)
+              Text(
+                '28 days · purple 1 → mint 7+ · ${name == null ? "select muscle" : "${widget.days?[name] ?? 0} training days"}',
+              ),
             if (!widget.guide) ...[
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,

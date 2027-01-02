@@ -201,7 +201,12 @@ class AtlasPainter extends CustomPainter {
     this.selected,
     this.guide, [
     this.twin = Twin.standard,
+    this.bones = false,
+    this.isolate = false,
+    this.days,
   ]);
+  final bool bones, isolate;
+  final Map<String, int>? days;
   final Twin twin;
   final Surface surface;
   final Lift? lift;
@@ -228,7 +233,16 @@ class AtlasPainter extends CustomPainter {
       final role = guide
           ? anatomy[lift]?.where((e) => e.$1 == key).firstOrNull?.$2
           : null;
-      final rgb = score != null
+      final frequency = days?[part.name] ?? 0;
+      final rgb = days != null
+          ? (frequency == 0
+                ? 0xff465369
+                : Color.lerp(
+                    const Color(0xff8370dd),
+                    const Color(0xff47ffca),
+                    (frequency / 7).clamp(0, 1),
+                  )!.toARGB32())
+          : score != null
           ? palette[band(score)]
           : switch (role) {
               Role.primary => 0xff54edce,
@@ -271,6 +285,11 @@ class AtlasPainter extends CustomPainter {
     final t = mesh.indices, heads = surface.heads;
     heads.fillRange(0, heads.length, -1);
     for (int i = 0; i < t.length; i += 3) {
+      if (isolate &&
+          selected != null &&
+          regionName(mesh.regions[mesh.owner[t[i]]].name, lift) != selected) {
+        continue;
+      }
       final a = t[i] * 2, b = t[i + 1] * 2, c = t[i + 2] * 2;
       if ((xy[b] - xy[a]) * (xy[c + 1] - xy[a + 1]) >=
           (xy[b + 1] - xy[a + 1]) * (xy[c] - xy[a])) {
@@ -292,6 +311,9 @@ class AtlasPainter extends CustomPainter {
       }
     }
     surface.count = count;
+    if (count == 0) {
+      return;
+    }
     final batch = ui.Vertices.raw(
       ui.VertexMode.triangles,
       xy,
@@ -300,10 +322,44 @@ class AtlasPainter extends CustomPainter {
     );
     canvas.drawVertices(batch, BlendMode.src, Paint()..isAntiAlias = false);
     batch.dispose();
+    if (bones) {
+      final pen = Paint()
+        ..strokeWidth = 2.2
+        ..color = Colors.white
+        ..strokeCap = StrokeCap.round;
+      Offset project(int id, Vector3 v) {
+        final link = links[id]!;
+        final p = view.transformed(link.rotation.transformed(v) + link.shift);
+        return Offset(
+          size.width / 2 + (p.x - (x0 + x1) / 2) * scale,
+          size.height / 2 - (p.y - (y0 + y1) / 2) * scale,
+        );
+      }
+
+      for (final side in [1, -1]) {
+        final points = [
+          project(2 * side, Vector3(.36 * side, -.07, 0)),
+          project(1 * side, Vector3(.29 * side, .19, 0)),
+          project(0, Vector3(.20 * side, .49, 0)),
+          project(0, Vector3(.09 * side, 0, 0)),
+          project(3 * side, Vector3(.11 * side, -.43, 0)),
+          project(4 * side, Vector3(.12 * side, -.84, 0)),
+        ];
+        for (int i = 0; i < points.length; i++) {
+          if (i > 0) {
+            canvas.drawLine(points[i - 1], points[i], pen);
+          }
+          canvas.drawCircle(points[i], 3.5, pen);
+        }
+      }
+    }
   }
 
   @override
   bool shouldRepaint(AtlasPainter old) =>
+      old.days != days ||
+      old.bones != bones ||
+      old.isolate != isolate ||
       old.twin != twin ||
       old.frame != frame ||
       old.yaw != yaw ||
