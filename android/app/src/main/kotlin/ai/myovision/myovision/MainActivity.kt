@@ -9,7 +9,7 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var speech: TextToSpeech? = null
-    private var export: Pair<String, MethodChannel.Result>? = null
+    private var export: Pair<ByteArray, MethodChannel.Result>? = null
 
     @Deprecated("Flutter activity result bridge")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -27,7 +27,7 @@ class MainActivity : FlutterActivity() {
         Thread {
             try {
                 checkNotNull(contentResolver.openOutputStream(uri, "wt")).use {
-                    it.write(pending.first.toByteArray(Charsets.UTF_8))
+                    it.write(pending.first)
                 }
                 runOnUiThread { pending.second.success(true) }
             } catch (e: Exception) {
@@ -111,17 +111,19 @@ class MainActivity : FlutterActivity() {
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "myovision/reports")
             .setMethodCallHandler { call, result ->
-                if (call.method != "saveCsv") {
+                if (call.method !in listOf("saveCsv","savePdf")) {
                     result.notImplemented()
                 } else if (export != null) {
                     result.error("busy", "Already exporting", null)
                 } else {
-                    export = Pair(call.arguments as String, result)
+                    val pdf = call.method == "savePdf"
+                    val bytes = if (pdf) call.arguments as ByteArray else (call.arguments as String).toByteArray(Charsets.UTF_8)
+                    export = Pair(bytes, result)
                     try {
                         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                             addCategory(Intent.CATEGORY_OPENABLE)
-                            type = "text/csv"
-                            putExtra(Intent.EXTRA_TITLE, "MYOVISION-workout.csv")
+                            type = if (pdf) "application/pdf" else "text/csv"
+                            putExtra(Intent.EXTRA_TITLE, if (pdf) "MYOVISION-workout.pdf" else "MYOVISION-workout.csv")
                         }
                         startActivityForResult(intent, 8042)
                     } catch (e: Exception) {

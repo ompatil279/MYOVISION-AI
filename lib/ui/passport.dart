@@ -1,3 +1,4 @@
+import '../data/technique_pdf.dart';
 import '../data/local_log.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -56,13 +57,13 @@ class _PassportState extends State<Passport> {
     if (mounted) refresh();
   }
 
-  Future<void> export(List<SessionMark> rows) async {
+  Future<void> export(List<SessionMark> rows, {bool pdf = false}) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Export readable CSV?'),
+        title: Text('Export readable ${pdf ? "PDF" : "CSV"}?'),
         content: Text(
-          'Includes dates, resistance, motion summaries and effort for ${rows.length} matched sets. Choose a private destination.',
+          'Includes dates, resistance, motion summaries and coaching counts for ${rows.length} matched sets. Choose a private destination.',
         ),
         actions: [
           TextButton(
@@ -80,8 +81,11 @@ class _PassportState extends State<Passport> {
     String msg;
     try {
       final saved = await const MethodChannel('myovision/reports')
-          .invokeMethod<bool>('saveCsv', progressCsv(rows));
-      msg = saved == true ? 'CSV saved' : 'Export cancelled';
+          .invokeMethod<bool>(
+            pdf ? 'savePdf' : 'saveCsv',
+            pdf ? techniquePdf(rows) : progressCsv(rows),
+          );
+      msg = saved == true ? 'Report saved' : 'Export cancelled';
     } catch (_) {
       msg = 'Could not export. Try a different location.';
     }
@@ -235,7 +239,12 @@ class _PassportState extends State<Passport> {
         TextButton.icon(
           onPressed: () => export(rows),
           icon: const Icon(Icons.file_download_outlined),
-          label: const Text('Export matched sets'),
+          label: const Text('Export matched sets · CSV'),
+        ),
+        TextButton.icon(
+          onPressed: () => export(rows, pdf: true),
+          icon: const Icon(Icons.picture_as_pdf_outlined),
+          label: const Text('Save technique report · PDF'),
         ),
       ],
     );

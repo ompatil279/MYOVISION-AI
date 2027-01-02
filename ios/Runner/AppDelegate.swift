@@ -84,7 +84,7 @@ import UIKit
     finishExport(!urls.isEmpty)
   }
 
-  private func saveCsv(_ text: String, reply: @escaping FlutterResult) {
+  private func saveFile(_ bytes: Data, name: String, reply: @escaping FlutterResult) {
     guard reportResult == nil,
           let host = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
             .flatMap({ $0.windows }).first(where: { $0.isKeyWindow })?.rootViewController,
@@ -92,9 +92,9 @@ import UIKit
       reply(FlutterError(code: "busy", message: "File picker unavailable", details: nil))
       return
     }
-    let file = FileManager.default.temporaryDirectory.appendingPathComponent("MYOVISION-workout.csv")
+    let file = FileManager.default.temporaryDirectory.appendingPathComponent(name)
     do {
-      try Data(text.utf8).write(to: file, options: [.atomic, .completeFileProtection])
+      try bytes.write(to: file, options: [.atomic, .completeFileProtection])
       let picker = UIDocumentPickerViewController(forExporting: [file], asCopy: true)
       reportFile = file
       reportResult = reply
@@ -143,11 +143,14 @@ import UIKit
     let files = FlutterMethodChannel(name: "myovision/reports",
       binaryMessenger: engineBridge.applicationRegistrar.messenger())
     files.setMethodCallHandler { [weak self] call, reply in
-      guard let self = self, call.method == "saveCsv", let csv = call.arguments as? String else {
+      guard let self = self else { reply(FlutterMethodNotImplemented); return }
+      if call.method == "saveCsv", let text = call.arguments as? String {
+        self.saveFile(Data(text.utf8), name: "MYOVISION-workout.csv", reply: reply)
+      } else if call.method == "savePdf", let bytes = call.arguments as? FlutterStandardTypedData {
+        self.saveFile(bytes.data, name: "MYOVISION-workout.pdf", reply: reply)
+      } else {
         reply(FlutterMethodNotImplemented)
-        return
       }
-      self.saveCsv(csv, reply: reply)
     }
     let channel = FlutterMethodChannel(name: "myovision/coach",
       binaryMessenger: engineBridge.applicationRegistrar.messenger())

@@ -227,3 +227,5 @@ Phase IV P05 • Schedule planner or circuit copies by block, date and session. 
 Phase IV P06 • Side view, selectable mesh isolation, rig overlay and 28-day unique training-day coloring from exercise roles. Tap search to discover matching exercises including stabilizers. Uses the bundled atlas. No force or engagement inferred from frequency. 13 tests passed with static analysis clean. Full exercise-specific 3D demonstrations remain open.
 
 Phase IV P07 • Gym launch starts Focus with five-second ready check, set and goal context, haptics and voice controls. Hindi and Marathi technique corrections request supported local voices with English fallback. Setup and other announcements stay English. 13 focused tests passed including mocked channels. Physical TTS and interruption checks pending. No microphone access or commands.
+
+Phase IV P08 • User-confirmed Passport PDF export includes only the selected group, with timing and range medians, spread, counts and explicit units. Six analytics tests passed including multi-page offsets. Analyzer clean. Device save and cancel paths await native validation.
