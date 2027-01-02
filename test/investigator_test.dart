@@ -1,3 +1,7 @@
+import 'package:myovision/vision/loading.dart';
+
+import 'motion_profile_test.dart' show cycle;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:myovision/ui/investigator.dart';
@@ -35,6 +39,48 @@ Map<String, dynamic> observed({bool consent = true}) {
 }
 
 void main() {
+  testWidgets(
+    'different durations synchronize by percentage only for a matched view',
+    (t) async {
+      Map paired(String view, int step) => {
+        ...observed(),
+        'eventVersion': 1,
+        'view': view,
+        'motionSetup': Setup.body.label,
+        'events': [
+          for (int i = 0; i < 3; i++)
+            {
+              ...cycle(80, step: step),
+              'start': i * step * 4,
+              'end': (i + 1) * step * 4,
+            },
+        ],
+      };
+      Future<void> show(String view) async {
+        await t.pumpWidget(
+          MaterialApp(
+            home: Investigator(
+              paired('Side', 200),
+              key: ValueKey(view),
+              reference: paired(view, 250),
+              lift: Lift.curl,
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+      }
+
+      await show('Side');
+      expect(find.text('Previous'), findsOneWidget);
+      t.widget<Slider>(find.byType(Slider)).onChanged!(.5);
+      await t.pump();
+      expect(find.text('Curling · 0.40 s'), findsOneWidget);
+      expect(find.text('Lowering · 0.50 s'), findsOneWidget);
+      await show('Diagonal');
+      expect(find.text('Previous'), findsNothing);
+      expect(find.textContaining('No compatible pose'), findsOneWidget);
+    },
+  );
   testWidgets('cue seeks synchronized skeleton chart and phase', (t) async {
     await t.pumpWidget(
       MaterialApp(home: Investigator(observed(), lift: Lift.curl)),

@@ -122,6 +122,62 @@ class _InvestigatorState extends State<Investigator> {
     final f = near != null && near.ms >= a.start && near.ms <= a.end
         ? near
         : null;
+    final pairedTime = b == null
+        ? null
+        : b.start + ((b.end - b.start) * pos).round();
+    final match = pairedTime == null ? null : other.near(pairedTime);
+    final previous =
+        b != null && match != null && match.ms >= b.start && match.ms <= b.end
+        ? match
+        : null;
+    final compare = b != null && ref.isNotEmpty;
+    Widget pane(
+      String label,
+      ObservationFrame? sample,
+      List<ObservationFrame> trace,
+      Color ink,
+    ) {
+      return Expanded(
+        child: Column(
+          children: [
+            Text(
+              label,
+              style: TextStyle(color: ink, fontWeight: FontWeight.w700),
+            ),
+            AspectRatio(
+              aspectRatio: .8,
+              child: sample == null
+                  ? const Center(
+                      child: Text(
+                        'Tracking gap',
+                        style: TextStyle(color: Colors.white70),
+                      ),
+                    )
+                  : RepaintBoundary(
+                      child: CustomPaint(
+                        painter: _Bones(
+                          sample,
+                          {chosen.center, chosen.center + 1},
+                          trace,
+                          chosen,
+                        ),
+                      ),
+                    ),
+            ),
+            Text(
+              '${sample?.phase ?? "—"} · ${sample == null ? "—" : (sample.ms / 1000).toStringAsFixed(2)} s',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white70),
+            ),
+            Text(
+              '${angle(sample?.angle(chosen, 0))}  /  ${angle(sample?.angle(chosen, 1))}',
+              style: TextStyle(fontWeight: FontWeight.w700, color: ink),
+            ),
+          ],
+        ),
+      );
+    }
+
     final focus =
         selection ??
         signal.cues.where((c) => (c['ms'] - t).abs() <= 100).firstOrNull;
@@ -167,6 +223,13 @@ class _InvestigatorState extends State<Investigator> {
                       ],
                     ),
                   ),
+                if (widget.reference != null && !compare)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      'No compatible pose samples for this attempt. Showing the selected set alone.',
+                    ),
+                  ),
                 if (signal.frames.isNotEmpty) ...[
                   TrainingSurface(
                     Column(
@@ -181,52 +244,83 @@ class _InvestigatorState extends State<Investigator> {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: AspectRatio(
-                                aspectRatio: .8,
-                                child: RepaintBoundary(
-                                  child: CustomPaint(
-                                    painter: _Bones(f, markers, rows, chosen),
+                        if (compare) ...[
+                          Text(
+                            '${chosen.title} · left / right',
+                            style: const TextStyle(color: Colors.white70),
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              pane('Selected', f, rows, aqua),
+                              const SizedBox(width: 12),
+                              pane('Previous', previous, ref, lilac),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          const Text(
+                            'Aligned by elapsed percentage. Movement phases can differ.',
+                            style: TextStyle(color: Colors.white70),
+                          ),
+                          Wrap(
+                            spacing: 6,
+                            children: [
+                              for (final j in AxisJoint.values)
+                                ChoiceChip(
+                                  label: Text(j.title),
+                                  selected: j == chosen,
+                                  onSelected: (_) => setState(() => chosen = j),
+                                ),
+                            ],
+                          ),
+                        ] else
+                          Row(
+                            children: [
+                              Expanded(
+                                child: AspectRatio(
+                                  aspectRatio: .8,
+                                  child: RepaintBoundary(
+                                    child: CustomPaint(
+                                      painter: _Bones(f, markers, rows, chosen),
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text(
-                                    'Left    /    Right',
-                                    style: TextStyle(color: Colors.white70),
-                                  ),
-                                  for (final j in AxisJoint.values)
-                                    InkWell(
-                                      onTap: () => setState(() => chosen = j),
-                                      child: Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          vertical: 5,
-                                        ),
-                                        child: Text(
-                                          '${j.title}\n${angle(f?.angle(j, 0))}  /  ${angle(f?.angle(j, 1))}',
-                                          style: TextStyle(
-                                            color: j == chosen
-                                                ? aqua
-                                                : Colors.white,
-                                            fontWeight: j == chosen
-                                                ? FontWeight.bold
-                                                : FontWeight.normal,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'Left    /    Right',
+                                      style: TextStyle(color: Colors.white70),
+                                    ),
+                                    for (final j in AxisJoint.values)
+                                      InkWell(
+                                        onTap: () => setState(() => chosen = j),
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 5,
+                                          ),
+                                          child: Text(
+                                            '${j.title}\n${angle(f?.angle(j, 0))}  /  ${angle(f?.angle(j, 1))}',
+                                            style: TextStyle(
+                                              color: j == chosen
+                                                  ? aqua
+                                                  : Colors.white,
+                                              fontWeight: j == chosen
+                                                  ? FontWeight.bold
+                                                  : FontWeight.normal,
+                                            ),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
+                            ],
+                          ),
                         if (k != null && h != null)
                           Text(
                             'Peak change · left ${k - a.start} ms · right ${h - a.start} ms',
