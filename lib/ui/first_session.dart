@@ -1,3 +1,5 @@
+import 'body.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/adaptive.dart';
@@ -42,6 +44,76 @@ class _SetupState extends State<FirstSession> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            TrainingSurface(
+              LayoutBuilder(
+                builder: (ctx, box) {
+                  final showFigure =
+                      box.maxWidth >= 260 &&
+                      MediaQuery.textScalerOf(ctx).scale(16) < 25;
+                  return Row(
+                    children: [
+                      Expanded(
+                        flex: 6,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'STARTER PLAN',
+                              style: TextStyle(
+                                color: aqua,
+                                letterSpacing: 1.4,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            AnimatedSwitcher(
+                              duration: StudioStyle.motion(
+                                ctx,
+                                StudioStyle.switchTime,
+                              ),
+                              child: Text(
+                                lift.title,
+                                key: ValueKey(lift),
+                                style: StudioStyle.display,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              'First movement · ${plan.length} sets in your draft',
+                              style: const TextStyle(color: Colors.white70),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (showFigure)
+                        Expanded(
+                          flex: 5,
+                          child: SizedBox(
+                            height: 140,
+                            child: CustomPaint(
+                              painter: const Orbit(),
+                              child: AnimatedSwitcher(
+                                duration: StudioStyle.motion(
+                                  ctx,
+                                  StudioStyle.enterTime,
+                                ),
+                                child: Body(
+                                  lift,
+                                  key: ValueKey(lift),
+                                  compact: true,
+                                  twin: widget.j.twin,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+              featured: true,
+            ),
             Text('Choose a focus', style: title),
             ModeStrip(
               const ['Balanced', 'Upper body', 'Lower body'],

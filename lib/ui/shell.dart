@@ -353,13 +353,7 @@ class _ShellState extends State<Shell> {
                   const SizedBox(height: 14),
                   Text(
                     first ? 'Your first set' : 'Train with AI',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 27,
-                      height: 1.08,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -.9,
-                    ),
+                    style: StudioStyle.display,
                   ),
                   const SizedBox(height: 10),
                   Text(
@@ -676,65 +670,61 @@ class _ShellState extends State<Shell> {
             ),
           ),
         ),
-      OutlinedButton.icon(
-        icon: const Icon(Icons.center_focus_strong),
-        label: const Text('Movement Lab'),
-        onPressed: () =>
-            Navigator.push(context, MaterialPageRoute(builder: (_) => Lab(j))),
-      ),
-      TrainingSurface(
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(
-            Icons.multiline_chart_rounded,
-            color: aqua,
-            size: 32,
-          ),
-          title: const Text(
-            'Motion Studio',
-            style: TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-              fontSize: 20,
-            ),
-          ),
-          subtitle: const Text(
-            'Compare sets · Replay angles · Practice',
-            style: TextStyle(color: Colors.white70),
-          ),
-          trailing: const Icon(Icons.arrow_forward_rounded, color: aqua),
-          onTap: () => Navigator.push(
+      headline('Movement studio'),
+      AdaptiveCards([
+        shortcut(
+          'Motion Studio',
+          Icons.multiline_chart_rounded,
+          colors.primary,
+          () => Navigator.push(
             context,
             MaterialPageRoute(builder: (_) => MotionStudio(j)),
           ),
         ),
-        featured: true,
-      ),
-      OutlinedButton.icon(
-        icon: const Icon(Icons.show_chart),
-        label: const Text('Technique Passport'),
-        onPressed: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => Passport(j)),
+        shortcut(
+          'Technique Passport',
+          Icons.auto_graph_rounded,
+          colors.secondary,
+          () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => Passport(j)),
+          ),
         ),
-      ),
-      OutlinedButton.icon(
-        icon: const Icon(Icons.add_circle_outline),
-        label: const Text('Exercise Creator'),
-        onPressed: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => Creator(j)),
+        shortcut(
+          'Movement Lab',
+          Icons.center_focus_strong,
+          colors.primary,
+          () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => Lab(j)),
+          ),
         ),
-      ),
-      OutlinedButton.icon(
-        icon: const Icon(Icons.calendar_month),
-        label: const Text('Training blocks'),
-        onPressed: () => Navigator.push(
-          context,
-          MaterialPageRoute(builder: (_) => Blocks(j)),
+        shortcut(
+          'Exercise Creator',
+          Icons.tune_rounded,
+          colors.secondary,
+          () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => Creator(j)),
+          ),
         ),
-      ),
-      manual(),
+        shortcut(
+          'Training blocks',
+          Icons.calendar_month,
+          colors.primary,
+          () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => Blocks(j)),
+          ),
+        ),
+        shortcut(
+          'Choose an exercise',
+          Icons.grid_view_rounded,
+          colors.secondary,
+          () => go(1),
+        ),
+      ], minimum: 150),
+      const SizedBox(height: StudioStyle.inset),
       if (first) week,
       for (final name in j.modules)
         if (sections.containsKey(name) && !(first && name == 'Weekly view'))
@@ -747,14 +737,6 @@ class _ShellState extends State<Shell> {
     ];
   }
 
-  Widget manual() => Padding(
-    padding: const EdgeInsets.only(bottom: 12),
-    child: TextButton.icon(
-      icon: const Icon(Icons.grid_view_rounded),
-      label: const Text('Choose an exercise'),
-      onPressed: () => go(1),
-    ),
-  );
   void analytics() => Navigator.push(
     context,
     MaterialPageRoute(builder: (_) => AnalyticsPage(j)),
@@ -1221,7 +1203,7 @@ class _ShellState extends State<Shell> {
               child: AnimatedSwitcher(
                 duration: MediaQuery.disableAnimationsOf(context)
                     ? Duration.zero
-                    : const Duration(milliseconds: 220),
+                    : StudioStyle.switchTime,
                 transitionBuilder: (w, a) => FadeTransition(
                   opacity: a,
                   child: SlideTransition(

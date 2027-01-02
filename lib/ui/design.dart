@@ -1,10 +1,26 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-const midnight = Color(0xff080f18);
+const midnight = Color(0xff070b12);
 const aqua = Color(0xff61f0c5);
-const lilac = Color(0xffbda7ff);
-const slate = Color(0xff121f2e);
+const lilac = Color(0xffb3b6ff);
+const slate = Color(0xff161c26);
+
+abstract final class StudioStyle {
+  static const gap = 12.0, inset = 18.0, radius = 24.0, depth = 18.0;
+  static const switchTime = Duration(milliseconds: 240);
+  static const enterTime = Duration(milliseconds: 360);
+  static const display = TextStyle(
+    color: Colors.white,
+    fontSize: 28,
+    height: 1.06,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -.9,
+    fontFeatures: [FontFeature.tabularFigures()],
+  );
+  static Duration motion(BuildContext context, Duration duration) =>
+      MediaQuery.disableAnimationsOf(context) ? Duration.zero : duration;
+}
 
 void pulse(BuildContext context, {bool confirm = false}) {
   if (MediaQuery.disableAnimationsOf(context)) return;
@@ -17,7 +33,7 @@ void pulse(BuildContext context, {bool confirm = false}) {
 
 ThemeData fitnessTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
-  final bg = dark ? midnight : const Color(0xfff1f4f8);
+  final bg = dark ? midnight : const Color(0xfff6f5ef);
   final base = ColorScheme.fromSeed(
     seedColor: const Color(0xff008878),
     brightness: brightness,
@@ -60,6 +76,17 @@ ThemeData fitnessTheme(Brightness brightness) {
       surfaceTintColor: Colors.transparent,
       centerTitle: false,
     ),
+    focusColor: colors.primary.withAlpha(45),
+    hoverColor: colors.secondary.withAlpha(20),
+    chipTheme: theme.chipTheme.copyWith(
+      selectedColor: colors.secondaryContainer,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    ),
+    sliderTheme: theme.sliderTheme.copyWith(
+      trackHeight: 5,
+      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 9),
+      inactiveTrackColor: colors.outlineVariant,
+    ),
     dividerTheme: DividerThemeData(color: colors.outlineVariant, thickness: .8),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: colors.surface,
@@ -72,6 +99,10 @@ ThemeData fitnessTheme(Brightness brightness) {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: bg,
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: colors.primary, width: 2),
+      ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
         borderSide: BorderSide.none,
@@ -114,8 +145,8 @@ class AdaptiveCards extends StatelessWidget {
           .clamp(1, limit);
       final w = (b.maxWidth - 12 * (n - 1)) / n;
       return Wrap(
-        spacing: 12,
-        runSpacing: 12,
+        spacing: StudioStyle.gap,
+        runSpacing: StudioStyle.gap,
         children: [
           for (final child in children) SizedBox(width: w, child: child),
         ],
@@ -229,10 +260,10 @@ class TrainingSurface extends StatelessWidget {
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(StudioStyle.inset),
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(StudioStyle.radius),
         border: Border.all(
           color: featured
               ? aqua.withAlpha(78)
@@ -243,14 +274,14 @@ class TrainingSurface extends StatelessWidget {
             ? const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xff102438), Color(0xff123c3b)],
+                colors: [Color(0xff152637), Color(0xff10312e)],
               )
             : null,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withAlpha(dark ? 48 : 12),
             offset: const Offset(0, 6),
-            blurRadius: 18,
+            blurRadius: StudioStyle.depth,
           ),
         ],
       ),
