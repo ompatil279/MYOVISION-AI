@@ -64,10 +64,12 @@ class Live extends StatefulWidget {
     this.phoneTest = false,
     this.tempoSeconds = 0,
     this.loweringSeconds = 0,
+    this.gym = false,
     this.custom,
     this.reference,
     this.checkpoint,
   });
+  final bool gym;
   final AngleTrial? custom;
   final MotionProfile? reference;
   final List<PlannedSet> plan;
@@ -104,6 +106,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
       widget.journal.captions.render(cue, counter.selected);
   final voice = CoachVoice();
   int display = 1;
+  bool haptics = true;
   final previewKey = GlobalKey();
   double heatOpacity = .85;
   void switchMode(int mode) {
@@ -266,6 +269,17 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                     display,
                     (v) => change(() => switchMode(v)),
                   ),
+                  SwitchListTile(
+                    title: const Text('Workout haptics'),
+                    value: haptics,
+                    onChanged: (v) => change(() => haptics = v),
+                  ),
+                  if (display == 0)
+                    SwitchListTile(
+                      title: const Text('Voice coaching'),
+                      value: voice.enabled,
+                      onChanged: (_) => change(voice.toggle),
+                    ),
                   if (muscles) ...[
                     Text('Overlay opacity · ${(heatOpacity * 100).round()}%'),
                     Slider(
@@ -574,7 +588,9 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     if (previous != null && coach.current == null) voice.stop();
     if (cue != null) {
       nextPrompt = captureMs + 6500;
-      unawaited(voice.say(cue.tip));
+      unawaited(
+        voice.correction(widget.journal.captions.name, caption(cue), cue.tip),
+      );
     }
     final poorLight = points.lighting != 'Light OK';
     if (!points.visible ||
@@ -853,6 +869,10 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    if (widget.gym) {
+      switchMode(0);
+      ready.seconds = 5;
+    }
     if (checkpoint != null) {
       sets = checkpoint!.done.length;
       achieved.addAll(checkpoint!.done);
@@ -904,7 +924,9 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
       if (resting &&
           WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed &&
           rest.takeAlert(frameClock.elapsedMilliseconds)) {
-        pulse(context, confirm: true);
+        if (haptics) {
+          pulse(context, confirm: true);
+        }
         if (repeatEnabled &&
             samePair(sets) &&
             !saving &&
@@ -1140,7 +1162,9 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
               if (ready.armed) {
                 final before = ready.remaining;
                 if (ready.observe(points, captureMs, counter.manual)) {
-                  pulse(context, confirm: true);
+                  if (haptics) {
+                    pulse(context, confirm: true);
+                  }
                   watch.start();
                   if (trial != null) {
                     unawaited(
@@ -1165,7 +1189,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                 final prior = counter.reps;
                 final setMs = watch.elapsedMilliseconds;
                 counter.update(points, setMs);
-                if (counter.reps > prior) pulse(context);
+                if (haptics && counter.reps > prior) pulse(context);
                 bio.add(points, captureMs, counter.reps);
                 stability.add(
                   points,
@@ -1282,7 +1306,9 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         if (checkpoint != null) checkpoint = widget.journal.pending;
       }
       if (!mounted) return;
-      pulse(context, confirm: true);
+      if (haptics) {
+        pulse(context, confirm: true);
+      }
       unawaited(
         voice.say(
           widget.practice
@@ -1869,6 +1895,8 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
           child: WorkoutDeck(
             saveLabel: widget.practice ? 'Review' : 'Save set',
             focus: display == 0,
+            focusInfo:
+                'Set ${sets + 1}${planned ? " / ${widget.plan.length}" : ""}${goal > 0 ? " · Goal $goal" : ""}${planned && sets + 1 < widget.plan.length ? " · Next ${widget.plan[sets + 1].lift.title}" : ""}',
             rhythm:
                 guides &&
                     active &&
@@ -2000,7 +2028,9 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                 : error != null
                 ? start
                 : () {
-                    pulse(context, confirm: true);
+                    if (haptics) {
+                      pulse(context, confirm: true);
+                    }
                     setState(() {
                       epoch++;
                       if (active) {

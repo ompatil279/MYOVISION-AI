@@ -31,6 +31,17 @@ class CoachVoice {
     }
   }
 
+  Future<void> correction(String language, String text, String fallback) async {
+    if (!enabled || !ready) return;
+    if (language == 'english') {
+      await say(fallback);
+      return;
+    }
+    if (!await _send(language == 'hindi' ? 'sayHi' : 'sayMr', text)) {
+      await say(fallback);
+    }
+  }
+
   void stop() {
     if (ready) _send('stop');
   }

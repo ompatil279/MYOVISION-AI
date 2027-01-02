@@ -159,8 +159,10 @@ import UIKit
       case "stop":
         self.speech.stopSpeaking(at: .immediate)
         result(true)
-      case "say":
-        guard let voice = self.voice, let text = call.arguments as? String else {
+      case "say", "sayHi", "sayMr":
+        let lang = call.method == "sayHi" ? "hi" : "mr"
+        let preferred = call.method == "say" ? self.voice : AVSpeechSynthesisVoice.speechVoices().first { $0.language.hasPrefix(lang + "-") }
+        guard let voice = preferred, let text = call.arguments as? String else {
           result(false)
           return
         }

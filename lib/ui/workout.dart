@@ -17,6 +17,7 @@ class WorkoutDeck extends StatelessWidget {
     required this.toggle,
     required this.save,
     required this.inspect,
+    this.focusInfo,
     this.focus = false,
     this.rhythm,
     this.saveLabel = 'Save set',
@@ -31,6 +32,7 @@ class WorkoutDeck extends StatelessWidget {
   final int reps, set, goal, elapsedHold;
   final String time, status, guidance, action;
   final String? angle;
+  final String? focusInfo;
   final bool hold, recording, focus;
   final String saveLabel;
   final VoidCallback? toggle, save;
@@ -284,6 +286,29 @@ class WorkoutDeck extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (focusInfo != null &&
+                      MediaQuery.sizeOf(context).height > 460)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      margin: const EdgeInsets.only(bottom: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.black87,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Text(
+                        focusInfo!,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
                   if (rhythm != null &&
                       MediaQuery.sizeOf(context).height > 460) ...[
                     IgnorePointer(child: rhythm),

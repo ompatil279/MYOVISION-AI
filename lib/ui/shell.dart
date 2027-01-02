@@ -403,6 +403,14 @@ class _ShellState extends State<Shell> {
           ),
           const SizedBox(height: 12),
           start(),
+          TextButton.icon(
+            icon: const Icon(Icons.fullscreen),
+            label: const Text('Gym mode · 5 s clear view'),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => Live(j, null, gym: true)),
+            ),
+          ),
           if (first)
             const Padding(
               padding: EdgeInsets.only(top: 12),
@@ -1047,7 +1055,7 @@ class _ShellState extends State<Shell> {
             onChanged: (v) => update(j.coachOptions(language: v)),
           ),
           const Text(
-            'Spoken cues and camera setup remain in English. Mute speech in the live coach.',
+            'Technique speech uses available local voices with English fallback. Setup and timer speech remain English.',
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,

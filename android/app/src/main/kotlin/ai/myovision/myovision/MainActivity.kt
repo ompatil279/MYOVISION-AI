@@ -150,6 +150,26 @@ class MainActivity : FlutterActivity() {
                         }
                     }
                     "stop" -> { speech?.stop(); result.success(true) }
+                    "sayHi", "sayMr" -> {
+                        val engine = speech
+                        val lang = if (call.method == "sayHi") "hi" else "mr"
+                        val candidate = engine?.voices?.firstOrNull {
+                            it.locale.language == lang && !it.isNetworkConnectionRequired &&
+                                "notInstalled" !in it.features.orEmpty()
+                        }
+                        val previous = engine?.voice
+                        if (!ready || engine == null || candidate == null || previous == null) {
+                            result.success(false)
+                        } else {
+                            val spoken = try {
+                                engine.setVoice(candidate) == TextToSpeech.SUCCESS &&
+                                    engine.speak(call.arguments as String, TextToSpeech.QUEUE_FLUSH, null, "correction") == TextToSpeech.SUCCESS
+                            } finally {
+                                engine.setVoice(previous)
+                            }
+                            result.success(spoken)
+                        }
+                    }
                     "say" -> result.success(ready && speech?.speak(
                         call.arguments as String, TextToSpeech.QUEUE_FLUSH, null, "cue"
                     ) == TextToSpeech.SUCCESS)
