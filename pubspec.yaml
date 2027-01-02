@@ -5,6 +5,7 @@ version: 0.1.0+1
 environment:
   sdk: ^3.13.0
 dependencies:
+  cryptography: ^2.9.0
   flutter:
     sdk: flutter
   camera: ^0.12.0

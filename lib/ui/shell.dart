@@ -1,3 +1,4 @@
+import 'portable.dart';
 import 'blocks.dart';
 
 import 'creator.dart';
@@ -1057,7 +1058,18 @@ class _ShellState extends State<Shell> {
         children: [
           headline('Privacy'),
           const Text(
-            'Video is processed on this device and discarded. Your device encrypts journal entries and measurements. CSV exports are readable files. Clearing sets removes reports. Clear measurements separately in Profile.',
+            'Video is processed on this device and discarded. Your device encrypts journal entries and measurements. CSV and PDF exports are readable files. Clearing sets removes reports. Clear measurements separately in Profile.',
+          ),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.lock_outline),
+            title: const Text('Workout vault'),
+            subtitle: const Text('Encrypted backup and selective restore'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => PortableVault(j)),
+            ),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,

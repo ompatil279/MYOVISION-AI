@@ -1,3 +1,4 @@
+import UniformTypeIdentifiers
 import CryptoKit
 import Security
 import AVFoundation
@@ -77,19 +78,59 @@ import UIKit
   }
 
   func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-    finishExport(false)
+    if reportFile == nil {
+      let reply = reportResult
+      reportResult = nil
+      reply?(nil)
+    } else {
+      finishExport(false)
+    }
   }
 
   func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-    finishExport(!urls.isEmpty)
+    if reportFile != nil {
+      finishExport(!urls.isEmpty)
+      return
+    }
+    let reply = reportResult
+    reportResult = nil
+    guard let url = urls.first else { reply?(nil); return }
+    vaultQueue.async {
+      let scoped = url.startAccessingSecurityScopedResource()
+      defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+      do {
+        let stream = try FileHandle(forReadingFrom: url)
+        defer { try? stream.close() }
+        let limit = 16 * 1024 * 1024
+        var data = Data()
+        while let chunk = try stream.read(upToCount: 32768), !chunk.isEmpty {
+          guard data.count + chunk.count <= limit else { throw CocoaError(.fileReadTooLarge) }
+          data.append(chunk)
+        }
+        let result = data
+        DispatchQueue.main.async { reply?(FlutterStandardTypedData(bytes: result)) }
+      } catch {
+        DispatchQueue.main.async {
+          reply?(FlutterError(code: "read", message: "Could not read backup", details: nil))
+        }
+      }
+    }
   }
 
-  private func saveFile(_ bytes: Data, name: String, reply: @escaping FlutterResult) {
+  private func saveFile(_ bytes: Data?, name: String, reply: @escaping FlutterResult) {
     guard reportResult == nil,
           let host = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene })
             .flatMap({ $0.windows }).first(where: { $0.isKeyWindow })?.rootViewController,
           host.presentedViewController == nil else {
       reply(FlutterError(code: "busy", message: "File picker unavailable", details: nil))
+      return
+    }
+    guard let bytes = bytes else {
+      let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.data], asCopy: false)
+      reportResult = reply
+      picker.delegate = self
+      picker.modalPresentationStyle = .fullScreen
+      host.present(picker, animated: true)
       return
     }
     let file = FileManager.default.temporaryDirectory.appendingPathComponent(name)
@@ -144,7 +185,11 @@ import UIKit
       binaryMessenger: engineBridge.applicationRegistrar.messenger())
     files.setMethodCallHandler { [weak self] call, reply in
       guard let self = self else { reply(FlutterMethodNotImplemented); return }
-      if call.method == "saveCsv", let text = call.arguments as? String {
+      if call.method == "openVault" {
+        self.saveFile(nil, name: "", reply: reply)
+      } else if call.method == "saveVault", let bytes = call.arguments as? FlutterStandardTypedData {
+        self.saveFile(bytes.data, name: "MYOVISION-sets.bin", reply: reply)
+      } else if call.method == "saveCsv", let text = call.arguments as? String {
         self.saveFile(Data(text.utf8), name: "MYOVISION-workout.csv", reply: reply)
       } else if call.method == "savePdf", let bytes = call.arguments as? FlutterStandardTypedData {
         self.saveFile(bytes.data, name: "MYOVISION-workout.pdf", reply: reply)

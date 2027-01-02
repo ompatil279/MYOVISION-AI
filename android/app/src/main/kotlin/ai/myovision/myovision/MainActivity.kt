@@ -9,11 +9,11 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var speech: TextToSpeech? = null
-    private var export: Pair<ByteArray, MethodChannel.Result>? = null
+    private var export: Pair<ByteArray?, MethodChannel.Result>? = null
 
     @Deprecated("Flutter activity result bridge")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (requestCode != 8042) {
+        if (requestCode != 8042 && requestCode != 8043) {
             super.onActivityResult(requestCode, resultCode, data)
             return
         }
@@ -21,17 +21,32 @@ class MainActivity : FlutterActivity() {
         export = null
         val uri = data?.data
         if (resultCode != Activity.RESULT_OK || uri == null) {
-            pending.second.success(false)
+            pending.second.success(if (requestCode == 8043) null else false)
             return
         }
         Thread {
             try {
-                checkNotNull(contentResolver.openOutputStream(uri, "wt")).use {
-                    it.write(pending.first)
+                if (requestCode == 8043) {
+                    val buffer = java.io.ByteArrayOutputStream()
+                    checkNotNull(contentResolver.openInputStream(uri)).use { input ->
+                        val chunk = ByteArray(32 * 1024)
+                        while (true) {
+                            val n = input.read(chunk)
+                            if (n < 0) break
+                            check(n > 0 && buffer.size() + n <= 16 * 1024 * 1024)
+                            buffer.write(chunk, 0, n)
+                        }
+                    }
+                    val bytes = buffer.toByteArray()
+                    runOnUiThread { pending.second.success(bytes) }
+                } else {
+                    checkNotNull(contentResolver.openOutputStream(uri, "wt")).use {
+                        it.write(checkNotNull(pending.first))
+                    }
+                    runOnUiThread { pending.second.success(true) }
                 }
-                runOnUiThread { pending.second.success(true) }
             } catch (e: Exception) {
-                runOnUiThread { pending.second.error("write", "Could not save report", null) }
+                runOnUiThread { pending.second.error("io", "Could not transfer file", null) }
             }
         }.start()
     }
@@ -111,21 +126,37 @@ class MainActivity : FlutterActivity() {
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "myovision/reports")
             .setMethodCallHandler { call, result ->
-                if (call.method !in listOf("saveCsv","savePdf")) {
+                if (call.method !in listOf("saveCsv", "savePdf", "saveVault", "openVault")) {
                     result.notImplemented()
                 } else if (export != null) {
-                    result.error("busy", "Already exporting", null)
+                    result.error("busy", "Picker already active", null)
                 } else {
-                    val pdf = call.method == "savePdf"
-                    val bytes = if (pdf) call.arguments as ByteArray else (call.arguments as String).toByteArray(Charsets.UTF_8)
+                    val reading = call.method == "openVault"
+                    val bytes = when (call.method) {
+                        "openVault" -> null
+                        "saveCsv" -> (call.arguments as String).toByteArray(Charsets.UTF_8)
+                        else -> call.arguments as ByteArray
+                    }
                     export = Pair(bytes, result)
                     try {
-                        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                        val intent = Intent(if (reading) Intent.ACTION_OPEN_DOCUMENT else Intent.ACTION_CREATE_DOCUMENT).apply {
                             addCategory(Intent.CATEGORY_OPENABLE)
-                            type = if (pdf) "application/pdf" else "text/csv"
-                            putExtra(Intent.EXTRA_TITLE, if (pdf) "MYOVISION-workout.pdf" else "MYOVISION-workout.csv")
+                            type = when (call.method) {
+                                "openVault" -> "*/*"
+                                "savePdf" -> "application/pdf"
+                                "saveCsv" -> "text/csv"
+                                else -> "application/octet-stream"
+                            }
+                            if (!reading) {
+                                val name = when (call.method) {
+                                    "savePdf" -> "MYOVISION-workout.pdf"
+                                    "saveCsv" -> "MYOVISION-workout.csv"
+                                    else -> "MYOVISION-sets.bin"
+                                }
+                                putExtra(Intent.EXTRA_TITLE, name)
+                            }
                         }
-                        startActivityForResult(intent, 8042)
+                        startActivityForResult(intent, if (reading) 8043 else 8042)
                     } catch (e: Exception) {
                         export = null
                         result.error("picker", "No file picker", null)
