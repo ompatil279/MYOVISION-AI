@@ -193,6 +193,21 @@ class Surface {
   }
 }
 
+// The original foot loft begins at y = -0.82 m. Keep it attached at the
+// distal end of the shin while changing its orientation in educational poses.
+Link guideFoot(Link shin, GuidePose pose, int side) {
+  if (!pose.levelFoot(side)) return shin;
+  final pivot = Vector3(.12 * side, -.84, 0);
+  final rotation = Matrix3.rotationX(pose.footPitch);
+  return (
+    rotation: rotation,
+    shift:
+        shin.shift +
+        shin.rotation.transformed(pivot) -
+        rotation.transformed(pivot),
+  );
+}
+
 class AtlasPainter extends CustomPainter {
   AtlasPainter(
     this.surface,
@@ -233,16 +248,7 @@ class AtlasPainter extends CustomPainter {
           part.count == 40 &&
           part.name.isEmpty &&
           (v[3 * part.start + 1] + .82).abs() < .001) {
-        final pivot = Vector3(.12 * part.side, -.84, 0);
-        final rotation = link.rotation.clone()
-          ..multiply(Matrix3.rotationX((frame as GuidePose).footPitch));
-        link = (
-          rotation: rotation,
-          shift:
-              link.shift +
-              link.rotation.transformed(pivot) -
-              rotation.transformed(pivot),
-        );
+        link = guideFoot(link, frame as GuidePose, part.side);
       }
       final m = (view.clone()..multiply(link.rotation)).storage;
       final d = view.transformed(link.shift);

@@ -1,3 +1,5 @@
+import 'package:vector_math/vector_math_64.dart' show Vector3;
+
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +11,35 @@ import 'package:myovision/vision/motion.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('feet stay level through standing guides and meet the ankle through calf raises', () {
+    for (final lift in [
+      Lift.squat,
+      Lift.row,
+      Lift.deadlift,
+      Lift.calf,
+      Lift.lunge,
+    ]) {
+      for (final side in [1, -1]) {
+        for (final t in [0.0, .25, .5, .75, 1.0]) {
+          final pose = GuidePose.at(lift, t);
+          final shin = rig(pose)[4 * side]!;
+          final foot = guideFoot(shin, pose, side);
+          final pivot = Vector3(.12 * side, -.84, 0);
+          final ankle = shin.rotation.transformed(pivot) + shin.shift;
+          final joined = foot.rotation.transformed(pivot) + foot.shift;
+          expect(ankle.distanceTo(joined), lessThan(1e-9));
+          final toe = foot.rotation.transformed(Vector3(0, 0, 1));
+          if (lift == Lift.calf && t == .5) {
+            expect(toe.y, lessThan(-.45));
+          } else if (lift == Lift.lunge && side == -1) {
+            expect(foot, shin);
+          } else if (lift != Lift.calf) {
+            expect(toe.y, closeTo(0, .001));
+          }
+        }
+      }
+    }
+  });
   test('each exercise articulates its primary axis or holds a plank, without scores', () async {
     final surface = Surface(await Atlas.shared);
     for (final l in Lift.values) {

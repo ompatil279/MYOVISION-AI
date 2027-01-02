@@ -72,6 +72,7 @@ class _CreatorState extends State<Creator> {
                 'Exercise definition',
                 style: Theme.of(ctx).textTheme.headlineSmall,
               ),
+              const SizedBox(height: 16),
               for (int i = 0; i < fields.length; i++)
                 TextFormField(
                   initialValue: fields[i],

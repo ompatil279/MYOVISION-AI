@@ -8,8 +8,16 @@ import '../vision/motion.dart';
 /// Educational joint directions for the original segmented atlas only.
 /// No scores, athlete samples or saved frames are produced by this model.
 class GuidePose extends HeatFrame {
-  GuidePose(List<int?> points, this.footPitch) : super(0, points, const {});
+  GuidePose(List<int?> points, this.footPitch, this.lift)
+    : super(0, points, const {});
   final double footPitch;
+  final Lift lift;
+
+  bool levelFoot(int side) => switch (lift) {
+    Lift.legCurl || Lift.legExtension || Lift.plank || Lift.push => false,
+    Lift.lunge => side == 1,
+    _ => true,
+  };
 
   factory GuidePose.at(Lift lift, double progress) {
     final u = (1 - cos(progress.clamp(0, 1) * 2 * pi)) / 2;
@@ -111,6 +119,6 @@ class GuidePose extends HeatFrame {
       put(8 + side, knee);
       put(10 + side, knee + shin * .41);
     }
-    return GuidePose(data, lift == Lift.calf ? rad(30 * u) : 0);
+    return GuidePose(data, lift == Lift.calf ? rad(30 * u) : 0, lift);
   }
 }
