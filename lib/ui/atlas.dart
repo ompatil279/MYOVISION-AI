@@ -1,3 +1,5 @@
+import 'guide_pose.dart';
+
 import 'dart:typed_data';
 import 'dart:convert';
 import 'dart:math';
@@ -222,7 +224,26 @@ class AtlasPainter extends CustomPainter {
     final v = mesh.vertices, n = mesh.normals;
     double x0 = 10, x1 = -10, y0 = 10, y1 = -10;
     for (final part in mesh.regions) {
-      final link = links[part.bone * part.side]!;
+      var link = links[part.bone * part.side]!;
+      // Original GLB foot loft starts at y = -0.82 m. The ankle pivot is
+      // only animated by the teaching model. Recorded poses have no toe rig.
+      if (guide &&
+          frame is GuidePose &&
+          part.bone == 4 &&
+          part.count == 40 &&
+          part.name.isEmpty &&
+          (v[3 * part.start + 1] + .82).abs() < .001) {
+        final pivot = Vector3(.12 * part.side, -.84, 0);
+        final rotation = link.rotation.clone()
+          ..multiply(Matrix3.rotationX((frame as GuidePose).footPitch));
+        link = (
+          rotation: rotation,
+          shift:
+              link.shift +
+              link.rotation.transformed(pivot) -
+              rotation.transformed(pivot),
+        );
+      }
       final m = (view.clone()..multiply(link.rotation)).storage;
       final d = view.transformed(link.shift);
       final key = regionName(part.name, lift);

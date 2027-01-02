@@ -47,6 +47,7 @@ class Body extends StatefulWidget {
     this.days,
     this.discover,
     this.compact = false,
+    this.initialYaw = 0,
     this.guide = true,
     this.frame,
   });
@@ -56,12 +57,14 @@ class Body extends StatefulWidget {
   final Map<String, int>? days;
   final ValueChanged<String>? discover;
   final bool compact, guide;
+  final double initialYaw;
   @override
   State<Body> createState() => _BodyState();
 }
 
 class _BodyState extends State<Body> {
-  double yaw = 0, zoom = 1, start = 1;
+  late double yaw = widget.initialYaw;
+  double zoom = 1, start = 1;
   Offset pan = Offset.zero;
   Surface? surface;
   String? selected;

@@ -1,3 +1,5 @@
+import 'atlas_guide.dart';
+
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
@@ -32,6 +34,19 @@ class _MotionGuideState extends State<MotionGuide>
       children: [
         Text(l.view, style: Theme.of(context).textTheme.titleMedium),
         Text(pathTip(l)),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.view_in_ar_outlined),
+          label: const Text('Open 3D guide'),
+          onPressed: () {
+            if (controller.isAnimating) {
+              setState(() => controller.stop());
+            }
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => AtlasGuide(l)),
+            );
+          },
+        ),
         AnimatedBuilder(
           animation: controller,
           builder: (_, child) {
