@@ -217,3 +217,5 @@ Motion Studio replay • Inspected a Flutter-rendered simulated comparison and r
 Phase IV P01 • 19 focused tests passed and Dart analysis clean. Six projected angles per side, sampled phase and skeletal points share the set clock. Pose retention uses the existing per-workout replay opt-in and stops at 900 frames. Coach evidence is separate. No new inference calls or camera frames saved. Phone accuracy pending.
 
 Phase IV P02 • Five focused tests and static analysis passed. History → Movement report → Form Investigator. Tap or scrub joints, compare bilateral peak times, inspect cue timestamps, highlight regions and open the corresponding exercise in Lab. No poses are reconstructed from old summaries.
+
+Phase IV P03 / P08 • Passport scans up to 120 journal sets per exercise in 30, 90 or 365 days. Scrub median range or timing, see median absolute deviation, drill into prompts, compare matched attempts and explicitly export CSV. Practice summaries require a separate save and never count as workouts. Five focused tests passed, analysis clean. Physical controls unverified.

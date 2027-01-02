@@ -1,3 +1,4 @@
+import '../data/local_log.dart';
 import '../vision/kinematics.dart';
 import '../data/motion_archive.dart';
 import '../vision/motion_profile.dart';
@@ -630,6 +631,32 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     height: widget.journal.height,
   );
   PoseLog signals = PoseLog();
+  bool kept = false;
+  Future<void> keepPractice() async {
+    if (kept || savedReport == null) return;
+    final row = {
+      'lift': widget.lift!.name,
+      'stamp': DateTime.now().millisecondsSinceEpoch,
+      'reps': savedReport!['fullReps'],
+      'seconds': savedReport!['observedSeconds'],
+      'variation': savedReport!['coach']['variation'],
+    };
+    setState(() => kept = true);
+    try {
+      await widget.journal.amend(
+        Book.practice,
+        (items) => items.insert(0, row),
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(() => kept = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Unable to save practice summary')),
+        );
+      }
+    }
+  }
+
   Report? savedReport;
   MotionProfile? practiceResult;
 
@@ -1207,6 +1234,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         trial!.device.closed = true;
       }
       final restForSet = planned ? widget.plan[sets].restAfter : null;
+      kept = false;
       savedReport = snapshot();
       final reference = widget.reference;
       if (reference != null) {
@@ -1216,7 +1244,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
           savedReport,
         ).where((p) => p.key == reference.key).firstOrNull;
       }
-      if (trial != null) {
+      if (widget.practice) {
         savedReport!["observedSeconds"] = seconds;
       }
       if (!widget.practice) {
@@ -1584,6 +1612,15 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                           0)
                     Text(
                       "${savedReport!['fullReps']} full  ·  ${savedReport!['partialReps']} partial",
+                    ),
+                  if (widget.practice && trial == null && savedReport != null)
+                    TextButton(
+                      onPressed: kept ? null : keepPractice,
+                      child: Text(
+                        kept
+                            ? 'Practice summary saved'
+                            : 'Save counts to Passport only',
+                      ),
                     ),
                   if (savedReport != null)
                     TextButton.icon(

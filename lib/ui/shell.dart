@@ -1,3 +1,4 @@
+import 'passport.dart';
 import 'motion_studio.dart';
 import '../data/plan_progress.dart';
 import 'first_session.dart';
@@ -697,6 +698,14 @@ class _ShellState extends State<Shell> {
           ),
         ),
         featured: true,
+      ),
+      OutlinedButton.icon(
+        icon: const Icon(Icons.show_chart),
+        label: const Text('Technique Passport'),
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => Passport(j)),
+        ),
       ),
       manual(),
       if (first) week,
