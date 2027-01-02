@@ -1,3 +1,4 @@
+import '../vision/kinematics.dart';
 import '../data/motion_archive.dart';
 import '../vision/motion_profile.dart';
 import 'motion_replay.dart';
@@ -244,7 +245,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                     SwitchListTile(
                       title: const Text('Save 3D replay for this workout'),
                       subtitle: const Text(
-                        'Opt in before starting. Saves sampled poses and estimated bands locally with each set until deleted. No camera video or audio. Resets when you leave the workout.',
+                        'Opt in before starting. Saves sampled poses, joint angles, phases and estimated bands locally with each set until deleted. No camera video or audio. Resets when you leave the workout.',
                       ),
                       value: loadingModel.retain,
                       onChanged:
@@ -628,6 +629,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
     twin: widget.journal.twin,
     height: widget.journal.height,
   );
+  PoseLog signals = PoseLog();
   Report? savedReport;
   MotionProfile? practiceResult;
 
@@ -677,6 +679,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         ..['partialReps'] = counter.incomplete
         ..['fullReps'] = counter.reps
         ..['motionSetup'] = widget.journal.setup.label
+        ..['signals'] = signals.report(counter.selected)
         ..['eventVersion'] = 1
         ..['events'] = counter.timeline(coach.variation.title)
         ..['view'] = mixedView ? null : lastView
@@ -1126,6 +1129,15 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                   counter.reps,
                 );
                 final cue = updateCoach(points, captureMs);
+                signals.add(
+                  points,
+                  setMs,
+                  counter.selected,
+                  counter.phase,
+                  loadingModel.retain,
+                  cue == null ? null : coach.current,
+                  coach.reliable,
+                );
                 final pace = counter.reps > prior && cue == null
                     ? checkPace(captureMs, setMs)
                     : null;
@@ -1258,6 +1270,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
         cadence = Cadence();
         stability = StabilityEngine();
         loadingModel = LoadEngine(retain: loadingModel.retain);
+        signals = PoseLog();
         widget.journal.plane = false;
         resetCalibration();
       });
@@ -1312,6 +1325,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
       epoch++;
       if (loadingModel.set != null) {
         loadingModel = LoadEngine(retain: loadingModel.retain);
+        signals = PoseLog();
       }
       stability = StabilityEngine();
       clearCue();

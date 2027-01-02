@@ -213,3 +213,5 @@ Motion Studio • Open from Home or Movement Lab. Select a qualifying set and ma
 Motion Studio validation • Initial engine CI passed on Android. Fixed the speed label analyzer finding in the UI integration. Standalone replay analysis clean. See docs/MOTION_STUDIO.md for interpretation, capture requirements, controls and device validation limits. Full revision checks run in Actions.
 
 Motion Studio replay • Inspected a Flutter-rendered simulated comparison and replaced font-dependent line markers. Local harness passed five model tests, three widget tests and a rendering check including 320-pixel width, rotation and double text scale. CI covers report compatibility and the repository suite. No physical device results claimed.
+
+Phase IV P01 • 19 focused tests passed and Dart analysis clean. Six projected angles per side, sampled phase and skeletal points share the set clock. Pose retention uses the existing per-workout replay opt-in and stops at 900 frames. Coach evidence is separate. No new inference calls or camera frames saved. Phone accuracy pending.
