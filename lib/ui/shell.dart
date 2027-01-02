@@ -1,3 +1,4 @@
+import 'creator.dart';
 import 'passport.dart';
 import 'motion_studio.dart';
 import '../data/plan_progress.dart';
@@ -705,6 +706,14 @@ class _ShellState extends State<Shell> {
         onPressed: () => Navigator.push(
           context,
           MaterialPageRoute(builder: (_) => Passport(j)),
+        ),
+      ),
+      OutlinedButton.icon(
+        icon: const Icon(Icons.add_circle_outline),
+        label: const Text('Exercise Creator'),
+        onPressed: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => Creator(j)),
         ),
       ),
       manual(),

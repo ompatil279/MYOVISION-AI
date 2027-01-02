@@ -1,3 +1,4 @@
+import '../vision/custom.dart';
 import '../data/local_log.dart';
 import '../vision/kinematics.dart';
 import '../data/motion_archive.dart';
@@ -63,9 +64,11 @@ class Live extends StatefulWidget {
     this.phoneTest = false,
     this.tempoSeconds = 0,
     this.loweringSeconds = 0,
+    this.custom,
     this.reference,
     this.checkpoint,
   });
+  final AngleTrial? custom;
   final MotionProfile? reference;
   final List<PlannedSet> plan;
   final bool practice;
@@ -925,6 +928,8 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
   String? lastView;
   bool mixedView = false;
   void stop({bool reviewing = false}) {
+    widget.custom?.gap();
+    widget.custom?.running = false;
     ready.cancel();
     generation++;
     if (!reviewing && watch.isRunning) trial?.device.interrupt();
@@ -1067,6 +1072,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                   setState(() {
                     ready.reset();
                     viewCheck.reset();
+                    widget.custom?.gap();
                     pose = null;
                     previous = null;
                     counter.interrupt();
@@ -1080,6 +1086,7 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
               if (frameClock.elapsedMilliseconds - captureMs > 300) {
                 ready.reset();
                 viewCheck.reset();
+                widget.custom?.gap();
                 pose = null;
                 counter.interrupt();
                 stability.gap();
@@ -1102,6 +1109,16 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
                 stability.gap();
                 clearCue();
                 counter.interrupt();
+              }
+              if (widget.custom case final trial?) {
+                if (lastRotation != rotation ||
+                    previousAspect != points.aspect) {
+                  trial.gap();
+                }
+                lastRotation = rotation;
+                previousAspect = points.aspect;
+                trial.observe(points, captureMs);
+                return;
               }
               viewCheck.observe(points, captureMs);
               final suggestion = viewCheck.advice(counter.selected);
@@ -1453,6 +1470,94 @@ class _LiveState extends State<Live> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.custom case final session?) {
+      final d = session.d;
+      return Scaffold(
+        backgroundColor: midnight,
+        appBar: AppBar(
+          title: Text(d.name),
+          actions: [
+            if (canFlip && !session.running)
+              IconButton(
+                onPressed: loading ? null : flip,
+                icon: const Icon(Icons.cameraswitch),
+              ),
+          ],
+        ),
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: Center(
+                  child: error != null
+                      ? TextButton(
+                          onPressed: start,
+                          child: Text('Retry · $error'),
+                        )
+                      : loading || camera == null
+                      ? const CircularProgressIndicator()
+                      : CameraPreview(
+                          camera!,
+                          child: pose == null ? null : layers(pose!, false),
+                        ),
+                ),
+              ),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    children: [
+                      Text(
+                        'Experimental · ${d.side == 0 ? "Left" : "Right"} ${d.axis.title}',
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                      Text(
+                        '${session.angle?.round() ?? "—"}°   /   ${session.result} ${d.hold ? "s" : "reps"}',
+                        style: const TextStyle(
+                          color: mint,
+                          fontSize: 34,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      Text(
+                        session.guide,
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                      Text(
+                        'Start ${d.start}° · End ${d.end}° · ±9°',
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                      Wrap(
+                        spacing: 12,
+                        children: [
+                          FilledButton(
+                            onPressed: session.running || session.angle != null
+                                ? () => setState(() {
+                                    session.running = !session.running;
+                                    session.gap();
+                                  })
+                                : null,
+                            child: Text(
+                              session.running ? 'Pause' : 'Start trial',
+                            ),
+                          ),
+                          FilledButton.tonal(
+                            onPressed: session.samples.isEmpty
+                                ? null
+                                : () => Navigator.pop(context, session),
+                            child: const Text('Review trial'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final active = watch.isRunning;
     final view = counter.selected?.view ?? 'Keep hands and feet in view';
     if (resting) {
